@@ -44,7 +44,7 @@ internal static class Setup
                 }
             }
         }
-        foreach(string required in new[]{"manifest.json","dashboard.html","dashboard.mjs","content.js","model-worker.mjs",@"vendor\transformers.min.js",@"vendor\ocr\worker.min.js"})
+        foreach(string required in new[]{"manifest.json","dashboard.html","dashboard.mjs","popup.html","popup.mjs","popup.css","content.js","model-worker.mjs","archive.mjs",@"vendor\transformers.min.js",@"vendor\ocr\worker.min.js"})
             if(!File.Exists(Path.Combine(folder,required)))throw new InvalidDataException("Missing extension component: "+required);
     }
     static void Install()
@@ -79,7 +79,7 @@ internal static class Setup
         if(select.Items.Count>0)select.SelectedIndex=0;
         var install=new Button{Text="Install & open extensions",Left=28,Top=222,Width=280,Height=40,BackColor=Color.FromArgb(23,105,78),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
         var copy=new Button{Text="Copy extension folder",Left=321,Top=222,Width=270,Height=40,Enabled=false};
-        var instructions=new Label{Text="After installation:\r\n1. In your browser, enable Developer mode.\r\n2. Choose Load unpacked and select the installed extension folder.\r\n3. Pin Saved Organizer and open the dashboard.\r\n\r\nUpdates use the same folder. Reload the existing unpacked extension instead of deleting it.",Left=28,Top=279,Width=580,Height=155};
+        var instructions=new Label{Text="After installation:\r\n1. In your browser, enable Developer mode.\r\n2. Choose Load unpacked and select the installed extension folder.\r\n3. Pin Saved Organizer. Click its icon and choose Open dashboard.\r\n4. On an individual TikTok post, the icon also offers Capture visible frame.\r\n\r\nUpdates use the same folder. Reload the existing unpacked extension instead of deleting it.",Left=28,Top=279,Width=580,Height=155};
         var status=new Label{Text="Ready. Files will be installed in your local user profile.",Left=28,Top=438,Width=585,Height=27,ForeColor=Color.FromArgb(23,105,78)};
         form.Controls.AddRange(new Control[]{title,info,selectLabel,select,install,copy,instructions,status});
         copy.Click+=(s,e)=>{Clipboard.SetText(Target);status.Text="Extension folder copied. Paste it into the Load unpacked dialog.";};
@@ -98,3 +98,4 @@ internal static class Setup
         Application.Run(form);return 0;
     }
 }
+

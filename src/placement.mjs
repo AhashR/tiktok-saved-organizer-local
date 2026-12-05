@@ -4,17 +4,18 @@ import {list,put,get} from './db.mjs';
 // available in the public preview. The adapter below can be integration-tested
 // without writing to TikTok. Manual actions happen in TikTok's own interface.
 export const NATIVE_WRITE_RELEASED=false;
-export function manualPlacementGate({snapshot,account,video,collection,journal=[],now=Date.now()}){
+export function manualPlacementGate({snapshot,account,video,collection,journal=[],legacyJournal=[],now=Date.now()}){
   const inv=inventoryStatus(snapshot,account,now);if(!inv.ok)return inv;
   if(!video||video.favorite!==true||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection is not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Resolve the previous operation before preparing another'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','already_present'].includes(j.status)))return {ok:false,reason:'This operation was previously recorded; do not repeat it'};
+  if(legacyJournal.some(j=>j.collection===collection.name&&j.videoIds?.includes(video.id)&&['verified','uncertain','reconciled','reserved','uncertain_absent'].includes(j.status)))return {ok:false,reason:'The previous Organizer recorded this video and collection. Reconcile its historical journal before preparing another operation.'};
   return {ok:true,reason:'Manual placement preparation allowed'};
 }
-export async function prepareManual({account,video,collection,snapshot,readMembers}){
+export async function prepareManual({account,video,collection,snapshot,readMembers,legacyJournal=[]}){
   const journal=await list(account,'journal');
-  const g=manualPlacementGate({snapshot,account,video,collection,journal});
+  const g=manualPlacementGate({snapshot,account,video,collection,journal,legacyJournal});
   if(!g.ok)throw Error(g.reason);
   const before=await readMembers(collection.id);
   if(before?.complete!==true||before.collectionId!==collection.id||before.account!==account||!Array.isArray(before.ids)||new Set(before.ids).size!==before.ids.length||before.ids.some(x=>!validId(x)))throw Error('Incomplete collection before-state');
@@ -58,3 +59,4 @@ export async function executeSingleAddition({account,video,collection,prediction
   const result={...record,status:exactAddition(before,after,video.id)?'verified':'uncertain',after,error,checkedAt:new Date().toISOString()};
   await storage.put(result);return result;
 }
+

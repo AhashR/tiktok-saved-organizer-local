@@ -47,3 +47,4 @@ jobs:
           tag="preview-${GITHUB_SHA:0:12}"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "Local AI Organizer development preview (${GITHUB_SHA:0:12})" --notes "Experimental build. Local inference and manual placement only; native automatic placement is disabled. See README for installation and limitations." artifacts/*
+

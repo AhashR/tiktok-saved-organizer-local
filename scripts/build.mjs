@@ -8,7 +8,8 @@ if(!out.startsWith(join(root,'dist')))throw Error('Unexpected build output');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 await cp(join(root,'public'),out,{recursive:true});
 const copy=async(src,dst)=>{await mkdir(dirname(join(out,dst)),{recursive:true});await cp(join(root,src),join(out,dst),{recursive:true});};
-for(const name of ['core','db','models','model-client','dashboard','placement'])await copy('src/'+name+'.mjs',name+'.mjs');
+for(const name of ['core','db','models','model-client','dashboard','placement','popup'])await copy('src/'+name+'.mjs',name+'.mjs');
+await build({entryPoints:[join(root,'src','archive.mjs')],outfile:join(out,'archive.mjs'),bundle:true,format:'esm',platform:'browser',target:'chrome120',minify:true,legalComments:'inline'});
 await build({entryPoints:[join(root,'src','content.mjs')],outfile:join(out,'content.js'),bundle:true,format:'iife',platform:'browser',target:'chrome120',minify:false,legalComments:'inline'});
 await copy('node_modules/@huggingface/transformers/dist/transformers.min.js','vendor/transformers.min.js');
 for(const n of await readdir(join(root,'node_modules','onnxruntime-web','dist'))){
@@ -29,3 +30,4 @@ await copy('docs/MODELS.md','licenses/MODELS.md');
 const manifest=JSON.parse(await readFile(join(out,'manifest.json'),'utf8'));
 if(manifest.manifest_version!==3||manifest.host_permissions.some(x=>x.includes('localhost')||x.includes('127.0.0.1')))throw Error('Invalid manifest');
 console.log('Extension built: '+out);
+

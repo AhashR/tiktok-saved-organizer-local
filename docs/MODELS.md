@@ -12,3 +12,4 @@ All inference is on device in the Chromium extension. The initial text, vision a
 | ONNX Runtime Web | exact npm lockfile version | MIT; see included license |
 
 The pinned revisions are model-data versions, not a claim that every optional runtime combination has been certified. Quantized models and CPU fallback are used by default. Local model caching reduces repeat downloads. The model weights are not embedded in this source repository.
+

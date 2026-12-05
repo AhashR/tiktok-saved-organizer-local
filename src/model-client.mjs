@@ -172,6 +172,11 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
       try{images=[await boundedBlob(source.cover,8*1024*1024,['image/jpeg','image/png','image/webp'],signal)];output.mediaHashes.push(await sha256(await images[0].arrayBuffer()));warn('Only the video cover was available, not frames.');}catch(e){guard();warn(e);}
     }
   }
+  if(needImages&&source.manualFrame?.blob instanceof Blob){
+    images.push(source.manualFrame.blob);
+    if(source.manualFrame.sha256)output.mediaHashes.push(source.manualFrame.sha256);
+    output.manualFrameUsed=true;
+  }
   if(needAudio&&media){
     guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);if(hasAudibleSignal(audio)){output.transcript=clean(await models.speech(audio));if(output.transcript)output.transcriptSource='Local Whisper';}else warn('Near-silent audio; transcription suppressed.');}catch(e){guard();warn(e);}
   }
@@ -200,3 +205,33 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   }
   return output;
 }
+export async function captureNativeEvidence(source,signal,onProgress=()=>{}){
+  if(!source?.authentic||!source.id)throw Error('No verified TikTok source.');
+  const result={id:source.id,creator:source.creator,description:clean(source.description),mediaType:source.mediaType,photoCount:source.photoCount||0,checkedAt:source.checkedAt,sourceUrl:source.resolvedUrl,captionText:'',captionHash:null,slides:[],cover:null};
+  const track=source.captionTracks?.find(t=>/^(en|nl)(?:[-_]|$)/i.test(t.language))||source.captionTracks?.[0];
+  if(track){
+    const blob=await boundedBlob(track.url,512*1024,['text/','application/json','application/octet-stream'],signal);
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    result.captionText=parseCaptions(new TextDecoder().decode(bytes));
+    result.captionHash=await sha256(bytes);
+    result.captionLanguage=clean(track.language,40);
+  }
+  let total=0;
+  if(source.mediaType==='photo'){
+    for(let i=0;i<source.photoCount;i++){
+      if(signal?.aborted)throw signal.reason;
+      onProgress({message:'Exporting original photo slide '+(i+1)+' / '+source.photoCount});
+      const blob=await boundedBlob(source.imageUrls[i],8*1024*1024,['image/jpeg','image/png','image/webp'],signal);
+      const bytes=new Uint8Array(await blob.arrayBuffer());total+=bytes.byteLength;
+      if(total>100*1024*1024)throw Error('One carousel exceeds the 100 MB evidence-pack limit.');
+      result.slides.push({name:'slide-'+String(i+1).padStart(2,'0')+'.'+(blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg'),mime:blob.type,sha256:await sha256(bytes),bytes});
+    }
+    if(result.slides.length!==source.photoCount)throw Error('Not every original carousel slide could be exported.');
+  }else if(source.cover){
+    const blob=await boundedBlob(source.cover,8*1024*1024,['image/jpeg','image/png','image/webp'],signal);
+    const bytes=new Uint8Array(await blob.arrayBuffer());total+=bytes.byteLength;
+    result.cover={name:'cover.'+(blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg'),mime:blob.type,sha256:await sha256(bytes),bytes};
+  }
+  return result;
+}
+

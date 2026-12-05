@@ -18,3 +18,4 @@ The repository starts as a review-only development preview. Passing unit tests o
 - Audio container decoding and CDN access can fail; these remain diagnostic review states.
 - Backup restoration deliberately does not reauthorize writes or trust historical AI predictions.
 - The installer is unsigned and opens the official browser extension manager for the user's manual Load unpacked step.
+

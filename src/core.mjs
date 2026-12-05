@@ -58,16 +58,71 @@ export function parseFavoriteExport(data) {
   return {videos:[...found.values()],matchedSection,skipped};
 }
 export function parseLegacy(data){
-  const rows=Array.isArray(data)?data:Array.isArray(data?.videos)?data.videos:null;
+  const rows=Array.isArray(data)?data:Array.isArray(data?.videos)?data.videos:
+    data?.videos&&typeof data.videos==='object'?Object.entries(data.videos).map(([id,row])=>({...row,id:row?.id||id})):null;
   if(!rows)throw Error('Legacy import requires an array or a videos array.');
   const result=new Map();
   for(const row of rows){
     if(!row||typeof row!=='object')continue;
     const link=videoLink(row.url||row.link);
     if(!link||String(row.id)!==link.id)continue;
-    result.set(link.id,{...link,favorite:false,source:'legacy-import',description:clean(row.description),transcript:clean(row.transcript),legacySuggestion:clean(row.collection||row.category,200),legacyStatus:clean(row.status,100),authentic:false});
+    const historical=historicalClone(row,200000);
+    result.set(link.id,{...link,favorite:false,source:'legacy-import',legacyFavoriteCandidate:true,description:clean(row.description),transcript:clean(row.transcript),transcriptSource:clean(row.transcriptSource,100),creator:clean(row.author||row.creator,80),legacySuggestion:clean(row.collection||row.category,200),legacyStatus:clean(row.status,100),legacyConfidence:Number.isFinite(row.confidence)?Math.max(0,Math.min(1,row.confidence)):null,legacyReason:clean(row.reason,3000),legacyError:clean(row.error||row.previousError||row.metadataError,1000),legacyMetadataStatus:clean(row.metadataStatus,80),legacyMetadataAttempts:Number.isSafeInteger(row.metadataAttempts)?row.metadataAttempts:0,legacyMetadataCheckedAt:clean(row.metadataCheckedAt,100),legacyClassifiedAt:clean(row.classifiedAt,100),legacyClassificationSource:clean(row.classificationSource,120),legacySourceHash:clean(row.sourceHash,100),legacyRecord:historical,authentic:false,confirmed:false,status:'review'});
   }
   return [...result.values()];
+}
+function historicalClone(value,maxChars=200000){
+  try{
+    const seen=new WeakSet(),cleaned=(v,depth=0)=>{
+      if(v===null||typeof v==='boolean'||typeof v==='number')return v;
+      if(typeof v==='string')return v.slice(0,50000);
+      if(typeof v!=='object'||depth>10)return undefined;
+      if(seen.has(v))return undefined;seen.add(v);
+      if(Array.isArray(v))return v.slice(0,250).map(x=>cleaned(x,depth+1)).filter(x=>x!==undefined);
+      const out={};
+      for(const [k,x] of Object.entries(v)){
+        if(/token|cookie|password|authorization|secret|sessionkey|csrf/i.test(k))continue;
+        const next=cleaned(x,depth+1);if(next!==undefined)out[k]=next;
+      }
+      return out;
+    };
+    const out=cleaned(value),json=JSON.stringify(out);
+    if(json.length>maxChars)throw Error('Historical record exceeds safe import size');
+    return out;
+  }catch(e){if(e.message==='Historical record exceeds safe import size')return {truncated:true,reason:e.message};return null;}
+}
+export function parseScopeExclusions(data){
+  if(!data||!Array.isArray(data.records)||data.records.length>100||!Number.isSafeInteger(data.originalCount)||!Number.isSafeInteger(data.activeCount)||!Number.isSafeInteger(data.excludedCount)||data.originalCount!==data.activeCount+data.excludedCount||data.records.length!==data.excludedCount)throw Error('Invalid scope-exclusion file or inconsistent counts.');
+  const records=[],seen=new Set();
+  for(const row of data.records){
+    const link=videoLink(row?.url);
+    if(!validId(row?.id)||link?.id!==row.id||seen.has(row.id)||typeof row.disposition!=='string')throw Error('Invalid or duplicate scope exclusion.');
+    seen.add(row.id);records.push({id:row.id,url:link.url,disposition:clean(row.disposition,120),reason:clean(row.reason||row.disposition,500),record:historicalClone(row,50000),historicalOnly:true,authorization:false});
+  }
+  return {originalCount:data.originalCount,activeCount:data.activeCount,excludedCount:data.excludedCount,records,authorization:false,historicalOnly:true};
+}
+export function parsePhotoDecisionPlan(data){
+  if(!data||data.schemaVersion!==1||typeof data.scope!=='string'||!data.scope.toLowerCase().includes('photo')||!Array.isArray(data.rows)||data.rows.length>100||data.expectedTotal!==data.rows.length)throw Error('Invalid photo-decision plan.');
+  const rows=[],seen=new Set();
+  for(const row of data.rows){
+    const link=videoLink(row?.url);
+    if(!validId(row?.id)||link?.id!==row.id||seen.has(row.id)||!Number.isSafeInteger(row.imageCount)||row.imageCount<1)throw Error('Invalid or duplicate photo decision.');
+    seen.add(row.id);rows.push({id:row.id,url:link.url,collection:clean(row.collection,200),confidence:Number.isFinite(row.confidence)?row.confidence:null,reason:clean(row.reason,3000),reviewerApproved:row.reviewerApproved===true,fullCarouselReviewed:row.fullCarouselReviewed===true,coverOnly:row.coverOnly===true,imageCount:row.imageCount,record:historicalClone(row,100000),historicalOnly:true,authorization:false,nativeWritePerformed:false});
+  }
+  return {scope:data.scope,expectedSeedCount:data.expectedSeedCount,expectedTotal:data.expectedTotal,rows,historicalOnly:true,authorization:false,nativeWritePerformed:false};
+}
+export function parseLegacyJournal(data){
+  if(!data||typeof data!=='object'||!data.operations||typeof data.operations!=='object'||Array.isArray(data.operations))throw Error('Expected the previous Organizer writeback-verified.json archive.');
+  const operations=[];
+  for(const [key,row] of Object.entries(data.operations)){
+    if(!row||typeof row!=='object')continue;
+    const ids=[...new Set((Array.isArray(row.ids)?row.ids:row.videoId?[row.videoId]:[]).map(String).filter(validId))];
+    if(!ids.length)continue;
+    operations.push({id:clean(row.id||key,100),videoIds:ids,collection:clean(row.collection,200),status:clean(row.status,80)||'unknown',reservedAt:clean(row.reservedAt,100),verifiedAt:clean(row.verifiedAt,100),beforeCount:Number.isSafeInteger(row.beforeCount)?row.beforeCount:null,afterCount:Number.isSafeInteger(row.afterCount)?row.afterCount:null,record:historicalClone(row,100000),historicalOnly:true,authorization:false,nativeWritePerformed:false});
+  }
+  const videos=data.videos&&typeof data.videos==='object'?Object.entries(data.videos).map(([id,row])=>({id,record:historicalClone(row,100000),historicalOnly:true,authorization:false})):[],exceptions=data.exceptions&&typeof data.exceptions==='object'?Object.entries(data.exceptions).map(([id,row])=>({id,record:historicalClone(row,100000),historicalOnly:true,authorization:false})):[];
+  const audits={currentNativeMembershipAudit:historicalClone(data.currentNativeMembershipAudit,500000),currentNativeMembershipAuditHistory:historicalClone(data.currentNativeMembershipAuditHistory,2000000),currentLegacyMembershipAudit:historicalClone(data.currentLegacyMembershipAudit,500000),profileInventoryAuditHistory:historicalClone(data.profileInventoryAuditHistory,1000000),currentProfileInventoryAudit:historicalClone(data.currentProfileInventoryAudit,500000)};
+  return {version:data.version,operations,videos,exceptions,audits,summary:{operations:operations.length,verified:operations.filter(x=>x.status==='verified').length,uncertain:operations.filter(x=>x.status==='uncertain').length,reconciled:operations.filter(x=>x.status==='reconciled').length,videoRecords:videos.length,exceptions:exceptions.length},historicalOnly:true,authorization:false,nativeWritePerformed:false};
 }
 export function inventoryStatus(snapshot,account,now=Date.now(),ttl=15*60*1000){
   if(!snapshot||ownerKey(snapshot.account)!==ownerKey(account))return {ok:false,reason:'Wrong or missing account'};

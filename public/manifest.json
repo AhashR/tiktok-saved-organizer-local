@@ -8,7 +8,8 @@
     "storage",
     "unlimitedStorage",
     "tabs",
-    "scripting"
+    "scripting",
+    "activeTab"
   ],
   "host_permissions": [
     "https://www.tiktok.com/*"
@@ -33,7 +34,8 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Open TikTok Saved Organizer"
+    "default_title": "Saved Organizer: dashboard or capture current frame",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {

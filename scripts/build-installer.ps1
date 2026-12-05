@@ -20,3 +20,4 @@ $sum = Join-Path $artifacts 'SHA256SUMS.txt'
 Get-FileHash -Algorithm SHA256 $exe,$payload | ForEach-Object { '{0}  {1}' -f $_.Hash.ToLowerInvariant(),(Split-Path -Leaf $_.Path) } | Set-Content -Encoding Ascii $sum
 Write-Output 'Installer payload extraction self-test passed.'
 Get-ChildItem $artifacts | Select-Object Name,Length
+

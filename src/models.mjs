@@ -9,3 +9,4 @@ export const MODEL_ORIGINS=['https://huggingface.co/*','https://*.huggingface.co
 export const MEDIA_ORIGINS=['https://*.tiktokcdn.com/*','https://*.tiktokcdn-eu.com/*','https://*.tiktokcdn-us.com/*','https://*.tiktokv.com/*','https://*.byteoversea.com/*','https://*.ibytedtos.com/*','https://*.muscdn.com/*'];
 export const VERSION='2026-12-05-local-preview-1';
 export const TEXT_KEY=MODELS.text.id+'@'+MODELS.text.revision;
+
