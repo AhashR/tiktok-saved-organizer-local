@@ -1,0 +1,202 @@
+import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
+import {sha256,clean,evidenceText} from './core.mjs';
+import Tesseract from './vendor/tesseract.esm.min.js';
+export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
+export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
+export function allowedMedia(raw){
+  try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h));}catch{return false;}
+}
+export async function analysisKeyFor(profiles,settings){
+  return sha256(JSON.stringify([VERSION,settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
+}
+export class LocalModels{
+  constructor(onProgress=()=>{},device='wasm'){this.onProgress=onProgress;this.device=device;this.pending=new Map();this.worker=null;this.ocrWorker=null;}
+  start(){
+    if(this.worker)return;
+    const w=new Worker(chrome.runtime.getURL('model-worker.mjs'),{type:'module'});
+    w.onmessage=({data})=>{
+      const task=this.pending.get(data.id);if(!task)return;
+      if(data.progress){this.onProgress(data.progress);return;}
+      this.pending.delete(data.id);clearTimeout(task.timer);
+      if(data.error)task.reject(Error(data.error));else task.resolve(data.result);
+    };
+    w.onerror=e=>{this.stop(Error(e.message||'Local AI worker failed'));};
+    this.worker=w;
+  }
+  run(action,input,timeout=10*60*1000){
+    this.start();
+    const id=crypto.randomUUID();
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>this.stop(Error('Local model operation timed out. Resume to retry analysis.')),timeout);
+      this.pending.set(id,{resolve,reject,timer});
+      try{this.worker.postMessage({id,action,device:this.device,...input});}catch(e){clearTimeout(timer);this.pending.delete(id);reject(e);}
+    });
+  }
+  async text(text,prefix='query'){
+    const [embedding]=await this.run('text',{texts:[prefix+': '+clean(text,24000)]});
+    if(!Array.isArray(embedding)||!embedding.length||embedding.some(x=>!Number.isFinite(x)))throw Error('Invalid local embedding');
+    return embedding;
+  }
+  vision(image,labels){return this.run('vision',{image,labels});}
+  speech(audio){return this.run('speech',{audio});}
+  async ocr(image){
+    if(!this.ocrWorker){
+      this.onProgress({message:'Starting local OCR (English + Dutch)'});
+      this.ocrWorker=await Tesseract.createWorker(['eng','nld'],1,{
+        workerPath:chrome.runtime.getURL('vendor/ocr/worker.min.js'),
+        corePath:chrome.runtime.getURL('vendor/ocr/core/'),
+        langPath:chrome.runtime.getURL('vendor/ocr/lang/'),
+        workerBlobURL:false,
+        cacheMethod:'none',
+        logger:m=>this.onProgress({message:'OCR · '+m.status,progress:Math.round((m.progress||0)*100)})
+      });
+    }
+    const result=await this.ocrWorker.recognize(image);
+    return clean(result?.data?.text,6000);
+  }
+  stop(error=Error('Analysis stopped')){
+    this.worker?.terminate();this.worker=null;
+    for(const t of this.pending.values()){clearTimeout(t.timer);t.reject(error);}
+    this.pending.clear();
+    if(this.ocrWorker){this.ocrWorker.terminate().catch(()=>{});this.ocrWorker=null;}
+  }
+}
+async function boundedBlob(raw,max,types,signal){
+  if(!allowedMedia(raw))throw Error('Media is not on an allowed TikTok CDN');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(Error('Media download timeout')),45000);
+  const onAbort=()=>controller.abort(signal.reason);signal?.addEventListener('abort',onAbort,{once:true});
+  if(signal?.aborted)controller.abort(signal.reason);
+  try{
+    const r=await fetch(raw,{credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!r.ok||!allowedMedia(r.url))throw Error('Media HTTP '+r.status+' or unexpected origin');
+    const mime=(r.headers.get('content-type')||'').split(';')[0].toLowerCase(),size=Number(r.headers.get('content-length'));
+    if(!types.some(t=>mime.startsWith(t)))throw Error('Unexpected media type: '+mime);
+    if(size>max)throw Error('Media exceeds local safety limit');
+    if(!r.body)throw Error('Media stream missing');
+    const reader=r.body.getReader(),chunks=[];let total=0;
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      total+=value.byteLength;
+      if(total>max){await reader.cancel();throw Error('Media exceeds local safety limit');}
+      chunks.push(value);
+    }
+    if(!total)throw Error('Empty media');
+    return new Blob(chunks,{type:mime});
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',onAbort);}
+}
+function parseCaptions(raw){
+  if(/^\s*\{/.test(raw)){
+    const j=JSON.parse(raw);
+    if(Array.isArray(j.utterances)&&j.utterances.every(x=>typeof x.text==='string'))return clean(j.utterances.map(x=>x.text).join(' '));
+  }
+  if(raw.trimStart().startsWith('WEBVTT')){
+    return clean(raw.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^(WEBVTT|NOTE|STYLE|REGION|\d+$)/.test(l)&&!l.includes('-->')).map(l=>l.replace(/<[^>]+>/g,'')).filter((l,i,a)=>i===0||l!==a[i-1]).join(' '));
+  }
+  return '';
+}
+const once=(el,event,ms=12000)=>new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>end(Error('Video '+event+' timed out')),ms);
+  const success=()=>end(),fail=()=>end(Error('Video decode failed'));
+  function end(e){clearTimeout(timer);el.removeEventListener(event,success);el.removeEventListener('error',fail);e?reject(e):resolve();}
+  el.addEventListener(event,success,{once:true});el.addEventListener('error',fail,{once:true});
+});
+async function frames(blob,count=6,signal){
+  const url=URL.createObjectURL(blob),v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;
+  try{
+    const loaded=once(v,'loadeddata');v.src=url;await loaded;
+    if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth||!v.videoHeight)throw Error('Video duration or resolution unknown');
+    const out=[],c=document.createElement('canvas'),s=Math.min(1,768/Math.max(v.videoWidth,v.videoHeight));
+    c.width=Math.max(1,Math.round(v.videoWidth*s));c.height=Math.max(1,Math.round(v.videoHeight*s));
+    const ctx=c.getContext('2d',{alpha:false});
+    for(let i=0;i<count;i++){
+      if(signal?.aborted)throw signal.reason;
+      const t=Math.min(Math.max(0,v.duration-.05),v.duration*(i+.5)/count);
+      if(Math.abs(v.currentTime-t)>.01){const seek=once(v,'seeked');v.currentTime=t;await seek;}
+      ctx.drawImage(v,0,0,c.width,c.height);
+      const image=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(image)out.push(image);
+    }
+    return out;
+  }finally{v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url);}
+}
+async function mono16k(blob){
+  const audio=new AudioContext();
+  try{
+    const decoded=await audio.decodeAudioData(await blob.arrayBuffer());
+    if(!Number.isFinite(decoded.duration)||decoded.duration<=0||decoded.duration>300)throw Error('Audio is longer than the 5-minute preview limit');
+    const context=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000),source=context.createBufferSource();
+    source.buffer=decoded;source.connect(context.destination);source.start();
+    const out=await context.startRendering();return new Float32Array(out.getChannelData(0));
+  }finally{await audio.close();}
+}
+function visualLabels(profiles){
+  // Include IDs in the internal mapping, not in the model label prompt.
+  const used=new Set();
+  return profiles.map(p=>{
+    const label=clean(p.name+(p.description?' : '+p.description:''),250);
+    if(!label||used.has(label))throw Error('Collection profiles have duplicate visual descriptions');
+    used.add(label);return {id:p.id,label};
+  });
+}
+export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{}){
+  if(!source?.authentic||!source.id)throw Error('No verified source');
+  const output={description:clean(source.description),creator:source.creator,mediaType:source.mediaType,authentic:true,sourceCheckedAt:source.checkedAt,sourceHash:'',transcript:'',ocr:'',visual:{},analysisIssues:[],mediaHashes:[]};
+  const warn=e=>output.analysisIssues.push(String(e.message||e).slice(0,250));
+  const guard=()=>{if(signal?.aborted)throw signal.reason;};
+  const track=source.captionTracks?.find(t=>/^(en|nl)(?:[-_]|$)/i.test(t.language))||source.captionTracks?.[0];
+  if(track){
+    try{
+      const blob=await boundedBlob(track.url,512*1024,['text/','application/json','application/octet-stream'],signal);
+      output.transcript=parseCaptions(await blob.text());
+      if(output.transcript)output.transcriptSource='TikTok captions';
+      output.mediaHashes.push(await sha256(await blob.arrayBuffer()));
+    }catch(e){guard();warn(e);}
+  }
+  const needImages=settings.ocr||settings.vision,needAudio=settings.speech&&!output.transcript;
+  let media=null,images=[];
+  if(source.mediaType==='photo'&&needImages){
+    for(let i=0;i<source.photoCount;i++){
+      guard();onProgress({message:'Photo '+(i+1)+' / '+source.photoCount});
+      try{const b=await boundedBlob(source.imageUrls[i],8*1024*1024,['image/jpeg','image/png','image/webp'],signal);images.push(b);output.mediaHashes.push(await sha256(await b.arrayBuffer()));}
+      catch(e){guard();warn(e);}
+    }
+    if(images.length!==source.photoCount)warn('Not all carousel slides were available.');
+  }else if(source.mediaType==='video'&&(needImages||needAudio)){
+    try{
+      onProgress({message:'Downloading video temporarily for on-device analysis'});
+      media=await boundedBlob(source.videoUrl,100*1024*1024,['video/','application/octet-stream'],signal);
+      output.mediaHashes.push(await sha256(await media.arrayBuffer()));
+    }catch(e){guard();warn(e);}
+    if(media&&needImages){try{images=await frames(media,settings.deep?10:4,signal);}catch(e){guard();warn(e);}}
+    if(!images.length&&needImages&&source.cover){
+      try{images=[await boundedBlob(source.cover,8*1024*1024,['image/jpeg','image/png','image/webp'],signal)];output.mediaHashes.push(await sha256(await images[0].arrayBuffer()));warn('Only the video cover was available, not frames.');}catch(e){guard();warn(e);}
+    }
+  }
+  if(needAudio&&media){
+    guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);output.transcript=clean(await models.speech(audio));if(output.transcript)output.transcriptSource='Local Whisper';}catch(e){guard();warn(e);}
+  }
+  if(needAudio&&!output.transcript)warn('Speech was not available or could not be decoded.');
+  const ocrTexts=[],visualScores={};let visualCount=0;
+  let labels=[];if(settings.vision&&profiles.length>=2){try{labels=visualLabels(profiles);}catch(e){warn(e);}}
+  if(needImages&&!images.length)warn('No local image evidence could be processed.');
+  for(let i=0;i<images.length;i++){
+    guard();onProgress({message:'Analyzing image '+(i+1)+' / '+images.length});
+    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();warn(e);}}
+    if(labels.length){
+      try{
+        const r=await models.vision(images[i],labels.map(x=>x.label));
+        for(const x of labels){const score=r.find(y=>y.label===x.label)?.score;if(Number.isFinite(score))visualScores[x.id]=(visualScores[x.id]||0)+score;}
+        visualCount++;
+      }catch(e){guard();warn(e);}
+    }
+  }
+  output.ocr=clean([...new Set(ocrTexts)].join('\n'),12000);
+  if(visualCount)output.visual=Object.fromEntries(Object.entries(visualScores).map(([id,total])=>[id,total/visualCount]));
+  output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.ocr,output.mediaHashes]));
+  output.analysisKey=await analysisKeyFor(profiles,settings);
+  const text=evidenceText(output);
+  if(text){
+    guard();output.embedding=await models.text(text);output.embeddingKey=TEXT_KEY;
+  }
+  return output;
+}
