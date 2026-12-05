@@ -113,6 +113,16 @@ try{
   assert.ok(evidenceFiles['videos/'+v3+'/photos/slide-01.jpg']);assert.ok(evidenceFiles['videos/'+v3+'/manual-frame.jpg']);assert.equal(strFromU8(evidenceFiles['videos/'+v3+'/captions.txt']||new Uint8Array()),'');
   await tt.close();await context.unrouteAll();console.log('PASS native read adapter fixture: collection pagination, exact evidence, complete all-collection audit, migration and native photo evidence export. No TikTok write actions.');
   await page.locator('[data-page=overview]').click();await page.locator('#account-input').fill('another.user');await page.locator('#save-account').click();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@another.user');await page.waitForFunction(()=>document.querySelector('#metrics .metric strong').textContent==='0');
+  const restore={schema:1,account:'another.user',records:[
+    {account:'another.user',kind:'video',id:v1,url:'https://www.tiktok.com/@demo/video/'+v1,description:'Restored historical suggestion',favorite:true,authentic:true,confirmed:true,status:'suggested',prediction:{confidence:.99,automaticEligible:true}},
+    {account:'another.user',kind:'collection',id:c1,name:'Imported collection',description:'Historical profile',verified:true}
+  ]};
+  await page.locator('#backup-file').setInputFiles({name:'review-only-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
+  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Backup imported conservatively'));
+  const restored=await page.evaluate(async id=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return {video:await get('another.user','video',id),collection:await get('another.user','collection','3334567890123456789')};},v1);
+  assert.equal(restored.video.favorite,false);assert.equal(restored.video.authentic,false);assert.equal(restored.video.confirmed,false);assert.equal(restored.video.status,'review');assert.equal(restored.video.prediction,undefined);
+  assert.equal(restored.collection.verified,false);assert.equal(restored.collection.name,'Imported collection');
+  await page.waitForFunction(()=>document.querySelector('#metrics .metric strong').textContent==='1');
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS browser: installation context, navigation, official JSON import, search, persistence, export, settings, account isolation.');
   if(models){
@@ -136,9 +146,8 @@ try{
     });
     console.log('MODEL_RESULTS '+JSON.stringify(result));console.log('NETWORK '+JSON.stringify({requests:net.length,nonGet:net.filter(x=>!['GET','HEAD'].includes(x.method)),origins:[...new Set(net.map(x=>new URL(x.url).origin))]}));
     assert.ok(Object.values(result).every(x=>x.ok),JSON.stringify(result));
-    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.ok(result.text.value.dimensions>0);assert.equal(result.vision.value.length,2);assert.equal(typeof result.speech.value,'string');
+    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.ok(result.text.value.dimensions>0);assert.equal(result.vision.value.length,2);assert.equal(result.speech.value,'','Near-silent audio must not be sent to Whisper or turned into a transcript.');
     assert.equal(net.some(x=>!['GET','HEAD'].includes(x.method)),false);
     console.log('PASS all four model smoke tests (not an accuracy benchmark).');
   }
 }finally{await context?.close();await rm(testRoot,{recursive:true,force:true});}
-

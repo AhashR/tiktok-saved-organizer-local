@@ -544,7 +544,7 @@ async function handleModelTest(all,signal){
     const ocr=await models.ocr(blob);rows.push('OCR: '+ocr);
     const vision=await models.vision(blob,['text on a white page','a dog outdoors']);rows.push('Vision: '+vision.map(x=>x.label+' '+Math.round(x.score*100)).join(', '));
     const synthetic=new Float32Array(16000);
-    const speech=await models.speech(synthetic);rows.push('Speech model ran on 1 second of silence'+(speech?'; returned text (not accuracy proof)':''));
+    const speech=await models.speech(synthetic);rows.push(speech?'Speech: local Whisper returned text (smoke test only)':'Speech: near-silent input correctly suppressed');
   }
   $('model-test-result').textContent=rows.join(' · ');setNotice('Local model smoke test completed. This is not a classification accuracy benchmark.');
 }
@@ -667,4 +667,3 @@ $('build-info').textContent='Version '+chrome.runtime.getManifest().version+' ·
   if(validOwner(s.activeAccount))await setAccount(s.activeAccount);else render();
   await tabs();
 })().catch(e=>setNotice(errorText(e),true));
-

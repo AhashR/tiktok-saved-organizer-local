@@ -38,7 +38,13 @@ export class LocalModels{
     return embedding;
   }
   vision(image,labels){return this.run('vision',{image,labels});}
-  speech(audio){return this.run('speech',{audio});}
+  speech(audio){
+    if(!(audio instanceof Float32Array)||audio.length===0||audio.length>16000*300)return Promise.reject(Error('Invalid audio length'));
+    // Keep the guard at the public model-client boundary as well as in the
+    // evidence pipeline. Whisper can hallucinate words from near-silent input.
+    if(!hasAudibleSignal(audio))return Promise.resolve('');
+    return this.run('speech',{audio});
+  }
   async ocr(image){
     if(!this.ocrWorker){
       this.onProgress({message:'Starting local OCR (English + Dutch)'});
@@ -234,4 +240,3 @@ export async function captureNativeEvidence(source,signal,onProgress=()=>{}){
   }
   return result;
 }
-

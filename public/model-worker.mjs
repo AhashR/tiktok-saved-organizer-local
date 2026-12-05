@@ -1,5 +1,6 @@
 import {pipeline,env,RawImage} from './vendor/transformers.min.js';
 import {MODELS} from './models.mjs';
+import {hasAudibleSignal} from './core.mjs';
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
 env.remoteHost='https://huggingface.co/';
@@ -63,6 +64,7 @@ self.onmessage=async({data:m})=>{
       self.postMessage({id,result:r.map(x=>({label:x.label,score:x.score}))});
     }else if(m.action==='speech'){
       if(!(m.audio instanceof Float32Array)||m.audio.length===0||m.audio.length>16000*300)throw Error('Invalid audio length');
+      if(!hasAudibleSignal(m.audio)){self.postMessage({id,result:''});return;}
       const p=await load('speech',m.device,id);
       const r=await p(m.audio,{chunk_length_s:25,stride_length_s:5,task:'transcribe',return_timestamps:false});
       self.postMessage({id,result:String(r?.text||'').trim()});
@@ -70,4 +72,3 @@ self.onmessage=async({data:m})=>{
   }catch(e){self.postMessage({id,error:String(e.message||e)});}
   finally{busy=false;}
 };
-
