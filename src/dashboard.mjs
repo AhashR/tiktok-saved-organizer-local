@@ -1,6 +1,670 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×Î7Ý:-jZ.¶›­–)Þ³V–×÷'B¶÷væW$¶W’ÇfÆ–D÷væW"ÇfÆ–D–BÇf–FVôÆ–æ²Æ6öÆÆV7F–öäÆ–æ²Ç'6Tff÷&—FTW‡÷'BÇ'6TÆVv7’Ç'6U66÷TW†6ÇW6–öç2Ç'6U†÷FôFV6—6–öåÆâÇ'6TÆVv7”¦÷W&æÂÆ–çfVçF÷'•7FGW2ÆWf–FVæ6UFW‡BÇ6†#SbÆÖöFVÅ6–væGW&RÇfÆ–FFTÖöFVÂÇ&VF–7BÄÔ”åô4ôäd”DTä4RÆ6ÆVçÒg&öÒrâö6÷&RæÖ§2s°¦–×÷'B¶Æ—7BÆvWBÇWBÇWDÖç’ÆÖW&vUf–FV÷2ÆW‡÷'D66÷VçBÆ–×÷'D&6·WÆ–×÷'D†—7F÷&–6ÇÒg&öÒrâöF"æÖ§2s°¦–×÷'B´Æö6ÄÖöFVÇ2ÆæÇ—¦TWf–FVæ6RÆ6GW&TæF—fTWf–FVæ6RÆæÇ—6—4¶W”f÷'Òg&öÒrâöÖöFVÂÖ6Æ–VçBæÖ§2s°¦–×÷'B´ÔôDTÅ2ÄÔôDTÅôõ$”t”å2ÄÔTD”ôõ$”t”å2ÅDU…Eô´U’ÅdU%4”ôçÒg&öÒrâöÖöFVÇ2æÖ§2s°¦–×÷'B·&W&TÖçVÂÇ&V6öæ6–ÆTÖçVÇÒg&öÒrâ÷Æ6VÖVçBæÖ§2s°¦–×÷'B·'6UF–µFö´&6†—fRÆ7&VFTWf–FVæ6T&6†—fWÒg&öÒrâö&6†—fRæÖ§2s°¦6öç7BÒwF–·Fö²Ö÷&væ—¦W"ÖÆö6Â×cs°¦6öç7BDTdTÅC×¶ö7#§G'VRÇf—6–öã§G'VRÇ7VV6ƒ§G'VRÆFVW¦fÇ6RÆFWf–6S¢wv6ÒrÆ&F6„Æ–Ö—C¢vÆÂrÆ–çFW'fÅ6V6öæG3£Ó°¦6öç7BCÖ–CÓæFö7VÖVçBævWDVÆVÖVçD'”–B†–B“°¦6öç7B7FFS×¶66÷VçC¢rrÇ6WGF–æw3§²ââäDTdTÅGÒÇf–FV÷3¥µÒÆ6öÆÆV7F–öç3¥µÒÆ¦÷W&æÃ¥µÒÆÆVv7”¦÷W&æÃ¥µÒÆÆVv7”ÖVÖ&W'6†—3¥µÒÆÆVv7”W†6WF–öç3¥µÒÇ66÷TW†6ÇW6–öç3¥µÒÇ†÷FôFV6—6–öç3¥µÒÆÖVÖ&W'6†—3¥µÒÆ&F6…'Vç3¥µÒÆÆVv7”VF—C¦çVÆÂÆÖVÖ&W'6†—VF—C¦çVÆÂÆ–çfVçF÷'“¦çVÆÂÆÖöFVÃ¦çVÆÂÆ'W7“¦fÇ6RÇ7F÷¦fÇ6RÆ6öçG&öÆÆW#¦çVÆÂÇF$–C¦çVÆÂÇvS¢v÷fW'f–WrrÆÆ–'&'•vS£Ç&Wf–WuvS£ÆÖöFVÇ3¦çVÆÇÓ°¦6öç7BÆ&VÇ3×·VWVVC¢uVWVVBrÆæÇ—¦–æs¢t–çFW''WFVBæÇ—6—2rÇ&Wf–Ws¢tæVVG2&Wf–WrrÇ7VvvW7FVC¢tVÆ–v–&ÆR7VvvW7F–öârÆæVVG5ö6öçFVçC¢tÖ—76–ær6öçFVçBrÆW'&÷#¢tæÇ—6—2W'&÷"rÆ6öæf—&ÖVC¢t6öæf—&ÖVBrÆW†6ÇVFVC¢tW†6ÇVFVBwÓ°¦6öç7BVÃÒ‡FrÇFW‡CÒrrÆ6Ç3Òrr“Óç¶6öç7BƒÖFö7VÖVçBæ7&VFTVÆVÖVçB‡Fr“¶–b‡FW‡BÓÒrrbgFW‡BÖçVÆÂ—‚çFW‡D6öçFVçCÕ7G&–ær‡FW‡B“¶–b†6Ç2—‚æ6Æ74æÖSÖ6Ç3·&WGW&âƒ·Ó°¦6öç7B'WGFöãÒ‡FW‡BÆ7F–öâÆ6Ç3Òw6V6öæF'’r“Óç¶6öç7BƒÖVÂ‚v'WGFöârÇFW‡BÆ6Ç2“·‚æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆ7F–öâ“·‚æF—6&ÆVC×7FFRæ'W7“·&WGW&âƒ·Ó°¦6öç7BÆ–æ³Ò‡FW‡BÇW&Â“Óç¶6öç7BÖVÂ‚vrÇFW‡B“¶æ‡&Vc×W&Ã¶çF&vWCÒuö&Ææ²s¶ç&VÃÒvæö÷VæW"æ÷&VfW'&W"s·&WGW&â·Ó°¦6öç7BW'&÷%FW‡CÖSÓå7G&–ær†SòæÖW76vWÇÆR’ç6Æ–6RƒÃS“°¦6öç7B6WDæ÷F–6SÒ‡FW‡BÆW'&÷#ÖfÇ6R“Óç¶6öç7BãÒB‚væ÷F–6Rr“¶âæ†–FFVãÒFW‡C¶âçFW‡D6öçFVçC×FW‡C¶âæ6Æ74Æ—7BçFövvÆR‚vW'&÷"rÆW'&÷"“·Ó°¦6öç7B&öw&W73Ò†FF×·Ò“Óç²B‚v'W7’ÖFWF–Âr’çFW‡D6öçFVçCÕ7G&–ær†FFæÖW76vWÇÂrr“¶–b„çVÖ&W"æ—4f–æ—FR†FFç&öw&W72’’B‚v'W7’×&öw&W72r’çfÇVSÔÖF‚æÖ‚ƒÄÖF‚æÖ–âƒÆFFç&öw&W72’“¶VÇ6RB‚v'W7’×&öw&W72r’ç&VÖ÷fTGG&–'WFR‚wfÇVRr“·Ó°¦gVæ7F–öâv÷Fò‡vR—°¢–b‚²v÷fW'f–WrrÂvÆ–'&'’rÂw&Wf–WrrÂv6öÆÆV7F–öç2rÂv7F—f—G’rÂw6WGF–æw2uÒæ–æ6ÇVFW2‡vR’—&WGW&ã°¢7FFRçvS×vS°¢f÷"†6öç7B2öbFö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚rçvRr’—2æ†–FFVã×2æ–BÓÒwvRÒr·vS°¢f÷"†6öç7B"öbFö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FF×vUÒr’—¶–b†"æFF6WBçvSÓÓ×vR–"ç6WDGG&–'WFR‚v&–Ö7W'&VçBrÂwvRr“¶VÇ6R"ç&VÖ÷fTGG&–'WFR‚v&–Ö7W'&VçBr“·Ð¢B‚wvR×F—FÆRr’çFW‡D6öçFVçC×vU³ÒçFõWW$66R‚’·vRç6Æ–6Rƒ“°¢&VæFW"‚“·v–æF÷rç67&öÆÅFò‡·F÷£Ò“°§Ð¦gVæ7F–öâ&WV—&T66÷VçB‚—¶–b‚7FFRæ66÷VçB—F‡&÷rW'&÷"‚t6†ö÷6R–÷W"F–µFö²66÷VçB–â÷fW'f–Wrf—'7Bâr“·&WGW&â7FFRæ66÷VçC·Ð¦gVæ7F–öâ'W7•T’†7F—fRÇF—FÆSÒuv÷&¶–ærr—°¢7FFRæ'W7“Ö7F—fS²B‚v'W7’×æVÂr’æ†–FFVãÒ7F—fS²B‚v'W7’×F—FÆRr’çFW‡D6öçFVçC×F—FÆS°¢–b†7F—fR—·7FFRç7F÷ÖfÇ6S·7FFRæ6öçG&öÆÆW#ÖæWr&÷'D6öçG&öÆÆW"‚“·&öw&W72‡¶ÖW76vS¢u7F'F–æ~(
-bwÒ“·Ð¢f÷"†6öç7B"öbFö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚v'WGFöã¦æ÷B…¶FF×vUÒ“¦æ÷B…¶FFÖv÷FõÒ’Æ–çWBÇ6VÆV7Br’—°¢–b†"æ–CÓÓÒwW6Rr–6öçF–çVS¶"æF—6&ÆVCÖ7F—fS°¢Ð¢B‚wW6Rr’æF—6&ÆVCÒ7F—fS°§Ð¦7–æ2gVæ7F–öâv—F…F6²‡F—FÆRÆfâÇ¶66÷VçC×G'VWÓ×·Ò—°¢–b‡7FFRæ'W7’—·6WDæ÷F–6R‚tæ÷F†W"F6²—2'Vææ–ærârÇG'VR“·&WGW&ã·Ð¢–b†66÷VçBbb7FFRæ66÷VçB—·6WDæ÷F–6R‚t6†ö÷6R–÷W"66÷VçBf—'7BârÇG'VR“¶v÷Fò‚v÷fW'f–Wrr“·&WGW&ã·Ð¢'W7•T’‡G'VRÇF—FÆR“·6WDæ÷F–6R‚rr“°¢G'—°¢–b‚æf–vF÷"æÆö6·2—F‡&÷rW'&÷"‚uF†—2'&÷w6W"FöW2æ÷B7W÷'B6fRW†6ÇW6—fR&ö6W76–ærâW6R7W'&VçB6‡&öÖ—VÒ'&÷w6W"âr“°¢v—Bæf–vF÷"æÆö6·2ç&WVW7B‚wF–·Fö²ÖÆö6ÂÖ÷&væ—¦W#¢rµ7G&–ær‡7FFRæ66÷VçGÇÂw6WGWr’Ç¶ÖöFS¢vW†6ÇW6—fRrÆ–df–Æ&ÆS§G'VWÒÆ7–æ2Æö6³Óç°¢–b‚Æö6²—F‡&÷rW'&÷"‚uF†—266÷VçB—2÷Vâ–âæ÷F†W"&ö6W76–ærF"â7F÷F†BF6²f—'7Bâr“°¢–b‡7FFRæ66÷VçB–v—B&VÆöB†fÇ6R“°¢v—Bfâ‡7FFRæ6öçG&öÆÆW"ç6–væÂ“°¢Ò“°¢Ö6F6‚†R—·6WDæ÷F–6R†W'&÷%FW‡B†R’ÇG'VR“·Ð¢f–æÆÇ—·7FFRæÖöFVÇ3òç7F÷‚“·7FFRæÖöFVÇ3ÖçVÆÃ¶'W7•T’†fÇ6R“¶–b‡7FFRæ66÷VçB–v—B&VÆöB‚’æ6F6‚†SÓç6WDæ÷F–6R†W'&÷%FW‡B†R’ÇG'VR’“¶VÇ6R&VæFW"‚“·Ð§Ð¦7–æ2gVæ7F–öâW&Ö—76–öç2‡¶ÖöFVÇ3×G'VRÆÖVF–×G'VWÓ×·Ò—°¢òò×W7B'Vâ–âF†RF—&V7BW6W"vW7GW&RÂ&Vf÷&R7–æ6‡&öæ÷W27F÷&vR&VG2à¢6öç7B÷&–v–ç3Õ²âââ†ÖöFVÇ3ôÔôDTÅôõ$”t”å3¥µÒ’Ââââ†ÖVF–ôÔTD”ôõ$”t”å3¥µÒ•Ó°¢–b‚÷&–v–ç2æÆVæwF‚—&WGW&âG'VS°¢G'—·&WGW&âv—B6‡&öÖRçW&Ö—76–öç2ç&WVW7B‡¶÷&–v–ç7Ò“·Ö6F6‚†R—·6WDæ÷F–6R‚uW&Ö—76–öâ&WVW7Bf–ÆVC¢r¶W'&÷%FW‡B†R’ÇG'VR“·&WGW&âfÇ6S·Ð§Ð¦gVæ7F–öâÆö6ÄÖöFVÇ2‚—¶–b‚7FFRæÖöFVÇ2—7FFRæÖöFVÇ3ÖæWrÆö6ÄÖöFVÇ2‡&öw&W72Ç7FFRç6WGF–æw2æFWf–6R“·&WGW&â7FFRæÖöFVÇ3·Ð¦7–æ2gVæ7F–öâF'2‚—°¢6öç7B&W7VÇG3Öv—B6‡&öÖRçF'2çVW'’‡·W&Ã¢v‡GG3¢ò÷wwrçF–·Fö²æ6öÒò¢wÒ“°¢6öç7B6VÆV7FVCÒB‚wF"×6VÆV7Br’ÆöÆCÔçVÖ&W"‡6VÆV7FVBçfÇVR—ÇÇ7FFRçF$–C°¢6VÆV7FVBç&WÆ6T6†–ÆG&Vâ†VÂ‚v÷F–öârÇ&W7VÇG2æÆVæwFƒòt6†ö÷6RF–µFö²F"s¢tæòF–µFö²F"÷Vâr’“°¢6VÆV7FVBæf—'7D6†–ÆBçfÇVSÒrs°¢f÷"†6öç7BBöb&W7VÇG2—¶6öç7B÷F–öãÖVÂ‚v÷F–öârÅ7G&–ær‡BçF—FÆWÇÂuF–µFö²r’ç6Æ–6RƒÃƒ’²r+rr¶æWrU$Â‡BçW&Â’çF†æÖR“¶÷F–öâçfÇVSÕ7G&–ær‡Bæ–B“·6VÆV7FVBæVæB†÷F–öâ“·Ð¢–b‡&W7VÇG2ç6öÖR‡CÓçBæ–CÓÓÖöÆB’—6VÆV7FVBçfÇVSÕ7G&–ær†öÆB“¶VÇ6R–b‡&W7VÇG2æÆVæwFƒÓÓÓ—6VÆV7FVBçfÇVSÕ7G&–ær‡&W7VÇG5³Òæ–B“°¢7FFRçF$–CÔçVÖ&W"‡6VÆV7FVBçfÇVR—ÇÆçVÆÃ°¢&WGW&â&W7VÇG3°§Ð¦7–æ2gVæ7F–öâ6ÆÂ†7F–öâÆ&w3×·ÒÆW‡Æ–6—EF#ÖçVÆÂ—°¢6öç7B–CÖW‡Æ–6—EF#ó÷7FFRçF$–C¶–b‚–B—F‡&÷rW'&÷"‚t6†ö÷6Râ÷VâF–µFö²F"öâ÷fW'f–Wrâr“°¢6öç7BF#Öv—B6‡&öÖRçF'2ævWB†–B“°¢–b‚F"çW&Ãòç7F'G5v—F‚‚v‡GG3¢ò÷wwrçF–·Fö²æ6öÒòr’—F‡&÷rW'&÷"‚u6VÆV7FVBF"—2æòÆöævW"öâF–µFö²âr“°¢6öç7BÖW76vS×¶¤Æ7F–öâÆ66÷VçC§7FFRæ66÷VçBÂââæ&w7Ó°¢ÆWB&W7VÇC°¢G'—·&W7VÇCÖv—B6‡&öÖRçF'2ç6VæDÖW76vR†–BÆÖW76vR“·Ð¢6F6‚†R—°¢–b‚õ&V6V—f–ærVæBFöW2æ÷BW†—7GÄ6÷VÆBæ÷BW7F&Æ—6‚6öææV7F–öçÆÖW76vR÷'B6Æ÷6VBö’çFW7B†W'&÷%FW‡B†R’’—F‡&÷rS°¢òòW†—7F–ærF'2g&öÒ&Vf÷&R–ç7FÆÆF–öâÖ’æ÷B–WB†fRF†R6öçFVçB67&—Bà¢v—B6‡&öÖRç67&—F–æræW†V7WFU67&—B‡·F&vWC§·F$–C¦–GÒÆf–ÆW3¥²v6öçFVçBæ§2u×Ò“°¢&W7VÇCÖv—B6‡&öÖRçF'2ç6VæDÖW76vR†–BÆÖW76vR“°¢Ð¢–b‚&W7VÇCòæö²—F‡&÷rW'&÷"‡&W7VÇCòæW'&÷'ÇÂuF–µFö²F"F–Bæ÷B&WGW&âfÆ–BWf–FVæ6Râr“°¢&WGW&â&W7VÇBæFF°§Ð¦7–æ2gVæ7F–öâ6öÆÆV7F–öåF"†6öÆÆV7F–öâ—°¢6öç7B&W7VÇG3Öv—B6‡&öÖRçF'2çVW'’‡·W&Ã¢v‡GG3¢ò÷wwrçF–·Fö²æ6öÒò¢wÒ“°¢6öç7BÖF6†W3×&W7VÇG2æf–ÇFW"‡CÓç·G'—·&WGW&âæWrU$Â‡BçW&Â’çF†æÖRæÖF6‚‚õÂö6öÆÆV7F–öåÂòâ²Ò…ÆG³‚Ã#'Ò•ÂóòBò“òå³ÓÓÓÖ6öÆÆV7F–öâæ–BbfæWrU$Â‡BçW&Â’çF†æÖRçFôÆ÷vW$66R‚’ç7F'G5v—F‚‚rôr·7FFRæ66÷VçB²ròr“·Ö6F6‡·&WGW&âfÇ6S·×Ò“°¢–b†ÖF6†W2æÆVæwF‚ÓÓ—F‡&÷rW'&÷"‚t÷VâW†7FÇ’öæRF"f÷"F†R6VÆV7FVB6öÆÆV7F–öâ‡W6R÷Vâ6öÆÆV7F–öâ’ÂF†Vâ&WG'’âr“°¢&WGW&âÖF6†W5³Òæ–C°§Ð¦7–æ2gVæ7F–öâv—Df÷%F$6ö×ÆWFR‡F$–BÇ6–væÂÇF–ÖV÷WCÓCS—°¢6öç7B7W'&VçCÖv—B6‡&öÖRçF'2ævWB‡F$–B“¶–b†7W'&VçBç7FGW3ÓÓÒv6ö×ÆWFRr—&WGW&ã°¢v—BæWr&öÖ—6R‚‡&W6öÇfRÇ&V¦V7B“Óç°¢ÆWBFöæSÖfÇ6RÇF–ÖW#°¢6öç7Bf–æ—6ƒÖSÓç¶–b†FöæR—&WGW&ã¶FöæS×G'VS¶6ÆV%F–ÖV÷WB‡F–ÖW"“¶6‡&öÖRçF'2æöåWFFVBç&VÖ÷fTÆ—7FVæW"†Æ—7FVæW"“·6–væÃòç&VÖ÷fTWfVçDÆ—7FVæW"‚v&÷'BrÆ&÷'B“¶S÷&V¦V7B†R“§&W6öÇfR‚“·Ó°¢6öç7BÆ—7FVæW#Ò†–BÆ6†ævR“Óç¶–b†–CÓÓ×F$–Bbf6†ævRç7FGW3ÓÓÒv6ö×ÆWFRr–f–æ—6‚‚“·Ó°¢6öç7B&÷'CÒ‚“Óæf–æ—6‚‡6–væÂç&V6öçÇÄW'&÷"‚t6æ6VÆÆVBr’“°¢F–ÖW#×6WEF–ÖV÷WB‚‚“Óæf–æ—6‚„W'&÷"‚uF–µFö²6öÆÆV7F–öâvRÆöBF–ÖVB÷WBâr’’ÇF–ÖV÷WB“°¢6‡&öÖRçF'2æöåWFFVBæFDÆ—7FVæW"†Æ—7FVæW"“·6–væÃòæFDWfVçDÆ—7FVæW"‚v&÷'BrÆ&÷'BÇ¶öæ6S§G'VWÒ“°¢–b‡6–væÃòæ&÷'FVB–&÷'B‚“°¢Ò“°§Ð¦7–æ2gVæ7F–öâæf–vFUF$æEv—B‡F$–BÇW&ÂÇ6–væÂÇF–ÖV÷WCÓCS—°¢6öç7B7W'&VçCÖv—B6‡&öÖRçF'2ævWB‡F$–B“¶–b†7W'&VçBçW&ÃÓÓ×W&Âbf7W'&VçBç7FGW3ÓÓÒv6ö×ÆWFRr—&WGW&ã°¢v—BæWr&öÖ—6R‚‡&W6öÇfRÇ&V¦V7B“Óç°¢ÆWBFöæSÖfÇ6RÇF–ÖW#°¢6öç7Bf–æ—6ƒÖSÓç¶–b†FöæR—&WGW&ã¶FöæS×G'VS¶6ÆV%F–ÖV÷WB‡F–ÖW"“¶6‡&öÖRçF'2æöåWFFVBç&VÖ÷fTÆ—7FVæW"†Æ—7FVæW"“·6–væÃòç&VÖ÷fTWfVçDÆ—7FVæW"‚v&÷'BrÆ&÷'B“¶S÷&V¦V7B†R“§&W6öÇfR‚“·Ó°¢6öç7BÆ—7FVæW#Ò†–BÆ6†ævRÇF"“Óç¶–b†–CÓÓ×F$–BbgF#òçW&ÃÓÓ×W&Âbf6†ævRç7FGW3ÓÓÒv6ö×ÆWFRr–f–æ—6‚‚“·Ó°¢6öç7B&÷'CÒ‚“Óæf–æ—6‚‡6–væÂç&V6öçÇÄW'&÷"‚t6æ6VÆÆVBr’“°¢F–ÖW#×6WEF–ÖV÷WB‚‚“Óæf–æ—6‚„W'&÷"‚uF–µFö²æf–vF–öâF–ÖVB÷WBâr’’ÇF–ÖV÷WB“°¢6‡&öÖRçF'2æöåWFFVBæFDÆ—7FVæW"†Æ—7FVæW"“·6–væÃòæFDWfVçDÆ—7FVæW"‚v&÷'BrÆ&÷'BÇ¶öæ6S§G'VWÒ“°¢6‡&öÖRçF'2çWFFR‡F$–BÇ·W&ÇÒ’çF†Vâ‡F#Óç¶–b‡F"çW&ÃÓÓ×W&ÂbgF"ç7FGW3ÓÓÒv6ö×ÆWFRr–f–æ—6‚‚“·ÒÆf–æ—6‚“°¢–b‡6–væÃòæ&÷'FVB–&÷'B‚“°¢Ò“°§Ð¦7–æ2gVæ7F–öâ&VDÖVÖ&W'2†6öÆÆV7F–öä–B—°¢6öç7B3×7FFRæ6öÆÆV7F–öç2æf–æB‡ƒÓç‚æ–CÓÓÖ6öÆÆV7F–öä–B“¶–b‚2—F‡&÷rW'&÷"‚t6öÆÆV7F–öâæ÷B–âÆö6Â–çfVçF÷'’r“°¢&WGW&â6ÆÂ‚vÖVÖ&W'2rÇ¶6öÆÆV7F–öä–GÒÆv—B6öÆÆV7F–öåF"†2’“°§Ð¦7–æ2gVæ7F–öâ6WD66÷VçB†66÷VçB—°¢6öç7BÖ÷væW$¶W’†66÷VçB“¶–b‚fÆ–D÷væW"†’—F‡&÷rW'&÷"‚tVçFW"fÆ–BF–µFö²W6W&æÖRâr“°¢7FFRæ66÷VçCÖ²B‚v66÷VçBÖ–çWBr’çfÇVSÖ°¢v—B6‡&öÖRç7F÷&vRæÆö6Âç6WB‡¶7F—fT66÷VçC¦Ò“°¢7FFRæÆ–'&'•vS×7FFRç&Wf–WuvSÓ°¢v—B&VÆöB‚“°§Ð¦7–æ2gVæ7F–öâ&VÆöB‡&VG&s×G'VR—°¢–b‚7FFRæ66÷VçB—&WGW&ã°¢6öç7B×7FFRæ66÷VçC°¢6öç7B·bÆ2Æ¢Æ–çbÆÖöFVÂÇ6WGF–æw2ÆÆVv7”¦÷W&æÂÆÆVv7”ÖVÖ&W'6†—2ÆÆVv7”W†6WF–öç2Ç66÷TW†6ÇW6–öç2Ç†÷FôFV6—6–öç2ÆÖVÖ&W'6†—2Æ&F6…'Vç2ÆÆVv7”VF—BÆÖVÖ&W'6†—VF—EÓÖv—B&öÖ—6RæÆÂ…°¢Æ—7B†Âwf–FVòr’ÆÆ—7B†Âv6öÆÆV7F–öâr’ÆÆ—7B†Âv¦÷W&æÂr’ÆvWB†Âv–çfVçF÷'’rÂvÆFW7Br’ÆvWB†ÂvÖöFVÂrÂvÆFW7Br’ÆvWB†Âw6WGF–ærrÂw&VfW&Væ6W2r’À¢Æ—7B†ÂvÆVv7”¦÷W&æÂr’ÆÆ—7B†ÂvÆVv7”ÖVÖ&W'6†—r’ÆÆ—7B†ÂvÆVv7”W†6WF–öâr’ÆÆ—7B†Âw66÷TW†6ÇW6–öâr’ÆÆ—7B†Âw†÷FôFV6—6–öâr’ÆÆ—7B†ÂvÖVÖ&W'6†—r’ÆÆ—7B†Âv&F6…'Vâr’ÆvWB†ÂvÆVv7”VF—BrÂv7W'&VçBr’ÆvWB†ÂvÖVÖ&W'6†—VF—BrÂvÆFW7Br¢Ò“°¢7FFRçf–FV÷3×c·7FFRæ6öÆÆV7F–öç3Ö2æf–ÇFW"‡ƒÓç‚æ7F—fRÓÖfÇ6R’ç6÷'B‚†Æ"“ÓæææÖRæÆö6ÆT6ö×&R†"ææÖR’“·7FFRæ¦÷W&æÃÖ£·7FFRæÆVv7”¦÷W&æÃÖÆVv7”¦÷W&æÃ·7FFRæÆVv7”ÖVÖ&W'6†—3ÖÆVv7”ÖVÖ&W'6†—3·7FFRæÆVv7”W†6WF–öç3ÖÆVv7”W†6WF–öç3·7FFRç66÷TW†6ÇW6–öç3×66÷TW†6ÇW6–öç3·7FFRç†÷FôFV6—6–öç3×†÷FôFV6—6–öç3·7FFRæÖVÖ&W'6†—3ÖÖVÖ&W'6†—3·7FFRæ&F6…'Vç3Ö&F6…'Vç3·7FFRæÆVv7”VF—CÖÆVv7”VF—GÇÆçVÆÃ·7FFRæÖVÖ&W'6†—VF—CÖÖVÖ&W'6†—VF—GÇÆçVÆÃ·7FFRæ–çfVçF÷'“Ö–çcòç6æ6†÷GÇÆçVÆÃ·7FFRæÖöFVÃÖÖöFVÃòçfÇVWÇÆçVÆÃ·7FFRç6WGF–æw3×²ââäDTdTÅBÂâââ‡6WGF–æw3òçfÇVWÇÇ·Ò—Ó°¢–b‡&VG&r—·WFFU6WGF–æw2‚“·&VæFW"‚“·Ð§Ð¦gVæ7F–öâWFFU6WGF–æw2‚—°¢f÷"†6öç7B²öb²vö7"rÂwf—6–öârÂw7VV6‚rÂvFVWuÒ’B‚w6WGF–ærÒr¶²’æ6†V6¶VCÒ7FFRç6WGF–æw5¶µÓ°¢B‚w6WGF–ærÖFWf–6Rr’çfÇVS×7FFRç6WGF–æw2æFWf–6S°¢B‚w6WGF–ærÖ&F6‚ÖÆ–Ö—Br’çfÇVSÕ7G&–ær‡7FFRç6WGF–æw2æ&F6„Æ–Ö—CóòvÆÂr“°¢B‚w6WGF–ærÖ–çFW'fÂr’çfÇVSÕ7G&–ær‡7FFRç6WGF–æw2æ–çFW'fÅ6V6öæG3óó“°§Ð¦gVæ7F–öâ–çdÖW76vR‚—°¢–b‚7FFRæ66÷VçB—&WGW&ât6†ö÷6R–÷W"F–µFö²66÷VçBf—'7Bâs°¢–b‚7FFRæ–çfVçF÷'’—&WGW&âtæò6öÆÆV7F–öâ–çfVçF÷'’–WBâ7–æ2g&öÒ–÷W"÷vâF–µFö²&öf–ÆRâs°¢6öç7B“×7FFRæ–çfVçF÷'’ÆsÖ–çfVçF÷'•7FGW2†’Ç7FFRæ66÷VçB“°¢6öç7B3Ö’æ6&G3òæÆVæwFƒóóÆÖ’æ“òæÆVæwFƒóóÆãÖ’ç&W÷'FVCóòwVæ¶æ÷vâs°¢&WGW&âuf—6–&ÆR6&G2r¶2²ròr¶â²r+ræF—fRÆ—7Br¶²ròr²†’æ•F÷FÃóòwVæ¶æ÷vâr’²râr¶rç&V6öâ²†’æW'&÷#òrr¶’æW'&÷#¢rr“°§Ð¦gVæ7F–öâÖöFVÄÖW76vR‚—°¢6öç7BÓ×7FFRæÖöFVÃ°¢–b‚Ò—&WGW&âtæòfÆ–FFVBW'6öæÂÖöFVÂ–WBâ6öæf—&ÒWF†VçF–2W†×ÆW2ÂF†VâG&–âbfÆ–FFRâ&æ¶–ær66÷&W2&Ræ÷B&ö&&–Æ—F–W3²WFöÖF–2VÆ–v–&–Æ—G’&VÖ–ç2öfbâs°¢6öç7B·G&–âÇGVæRÆ6Æ–'&F–öâÇFW7GÓÖÒæ6÷VçG7ÇÇ·Ó°¢6öç7BCÖÒçFW7GÇÇ·ÒÇ&V6—6–öã×BçF÷FÃòƒ§Bæ6÷'&V7B÷BçF÷FÂ’çFôf—†VBƒ’²rRs¢væ÷BÖV7W&&ÆRs°¢&WGW&â†Òç76VCòt–æFWVæFVçBfÆ–FF–öâ76VBf÷"r¶Òæ6Æ76W2æÆVæwF‚²r6öÆÆV7F–öâ‡2’âs¢t–æFWVæFVçBfÆ–FF–öâ†2æ÷B76VBâr’²rG&–âr²‡G&–çÇÃ’²r+rGVæRr²‡GVæWÇÃ’²r+r6Æ–'&FRr²†6Æ–'&F–öçÇÃ’²r+rFW7Br²‡FW7GÇÃ’²râ66WFVB†VÆBÖ÷WB&W7VÇG2r²‡Bæ6÷'&V7GÇÃ’²ròr²‡BçF÷FÇÇÃ’²s²&V6—6–öâr·&V6—6–öâ²râ6WGF–æw2ÂWf–FVæ6R÷"6öÆÆV7F–öâ6†ævW2–çfÆ–FFRF†RöÆBÖöFVÂâs°§Ð¦gVæ7F–öâ&VæFW"‚—°¢B‚v7F—fRÖ66÷VçBr’çFW‡D6öçFVçC×7FFRæ66÷VçCòtr·7FFRæ66÷VçC¢tæò66÷VçB6VÆV7FVBs°¢B‚w6WGW×7FFRr’çFW‡D6öçFVçC×7FFRæ66÷VçBbg7FFRçf–FV÷2æÆVæwF‚bg7FFRæ6öÆÆV7F–öç2æÆVæwFƒòu&VG’FòæÇ—¦Rs¢u6WGWs°¢B‚v–çfVçF÷'’×7FGW2r’çFW‡D6öçFVçCÖ–çdÖW76vR‚“²B‚v6öÆÆV7F–öâÖ–çfVçF÷'’r’çFW‡D6öçFVçCÖ–çdÖW76vR‚“²B‚vÖöFVÂ×7FGW2r’çFW‡D6öçFVçCÖÖöFVÄÖW76vR‚“°¢6öç7BÖWG&–73ÒB‚vÖWG&–72r“¶ÖWG&–72ç&WÆ6T6†–ÆG&Vâ‚“°¢6öç7B7FG3Õµ²t–×÷'FVB÷7G2rÇ7FFRçf–FV÷2æÆVæwF…ÒÅ²t7F—fR66÷RrÇ7FFRçf–FV÷2æf–ÇFW"‡cÓâbæW†6ÇVFVB’æÆVæwF…ÒÅ²tW†6ÇVFVBrÇ7FFRçf–FV÷2æf–ÇFW"‡cÓçbæW†6ÇVFVB’æÆVæwF…ÒÅ²tæÇ—¦VBrÇ7FFRçf–FV÷2æf–ÇFW"‡cÓçbæWF†VçF–2bgbç&VF–7F–öâ’æÆVæwF…ÕÓ°¢f÷"†6öç7B¶æÖRÇfÇVUÒöb7FG2—¶6öç7BCÖVÂ‚vF—brÂrrÂvÖWG&–2r“¶BæVæB†VÂ‚w7ârÆæÖR’ÆVÂ‚w7G&öærrÇfÇVR’“¶ÖWG&–72æVæB†B“·Ð¢B‚vÖ–w&F–öâ×7FGW2r’çFW‡D6öçFVçC×7FFRçf–FV÷2æÆVæwF‚²r–×÷'FVB÷7G2+rr·7FFRç66÷TW†6ÇW6–öç2æÆVæwF‚²r66÷RW†6ÇW6–öç2+rr·7FFRç†÷FôFV6—6–öç2æÆVæwF‚²r†—7F÷&–6Â†÷FòFV6—6–öç2+rr·7FFRæÆVv7”¦÷W&æÂæÆVæwF‚²r†—7F÷&–6ÂÆ6VÖVçB÷W&F–öç2âs°¢B‚wVWVR×7FGW2r’çFW‡D6öçFVçCÔö&¦V7BæVçG&–W2‡7FFRçf–FV÷2ç&VGV6R‚†Çb“Óâ†·bç7FGW7ÇÂwVæ¶æ÷vâuÓÒ†·bç7FGW7ÇÂwVæ¶æ÷vâu×ÇÃ’³Æ’Ç·Ò’’æÖ‚…¶²ÇeÒ“Óæ²²s¢r·b’æ¦ö–â‚r+rr—ÇÂtæò–×÷'FVB÷7G2–WBâs°¢B‚vÖVÖ&W'6†—ÖVF—B×7FGW2r’çFW‡D6öçFVçC×7FFRæÖVÖ&W'6†—VF—Còç7VÖÖ'“ô¥4ôâç7G&–æv–g’‡7FFRæÖVÖ&W'6†—VF—Bç7VÖÖ'’“¢tæògVÆÂÖVÖ&W'6†—VF—B–WBâs°¢&VæFW$Æ—7B†fÇ6R“·&VæFW$Æ—7B‡G'VR“·&VæFW$6öÆÆV7F–öç2‚“·&VæFW$¦÷W&æÂ‚“°§Ð¦gVæ7F–öâf–ÇFW%f–FV÷2‡&Wf–Wr—°¢6öç7B6V&6ƒÒB‡&Wf–Wsòw&Wf–Wr×6V&6‚s¢vÆ–'&'’×6V&6‚r’çfÇVRçFôÆ÷vW$66R‚’çG&–Ò‚’Æf–ÇFW#ÒB‡&Wf–Wsòw&Wf–WrÖf–ÇFW"s¢vÆ–'&'’Öf–ÇFW"r’çfÇVS°¢&WGW&â7FFRçf–FV÷2æf–ÇFW"‡cÓç°¢–b‡&Wf–Wr—°¢–b‡bæW†6ÇVFVB—&WGW&âfÇ6S°¢–b†f–ÇFW#ÓÓÒv6öæf—&ÖVBr—¶–b‚bæ6öæf—&ÖVB—&WGW&âfÇ6S·Ð¢VÇ6R–b‡bæ6öæf—&ÖVGÇÇbç7FGW3ÓÓÒwVWVVBwÇÇbç7FGW3ÓÓÒvæÇ—¦–ærr—&WGW&âfÇ6S°¢–b†f–ÇFW#ÓÓÒvWF†VçF–2rbbbæWF†VçF–2—&WGW&âfÇ6S°¢–b†f–ÇFW#ÓÓÒvæVVG5ö6öçFVçBrbgbç7FGW2ÓÒvæVVG5ö6öçFVçBr—&WGW&âfÇ6S°¢ÖVÇ6R–b†f–ÇFW"bb‡bç7FGW2ÓÖf–ÇFW"bb†f–ÇFW"ÓÒwVWVVBwÇÇbç7FGW2ÓÒvæÇ—¦–ærr’’—&WGW&âfÇ6S°¢6öç7B3×7FFRæ6öÆÆV7F–öç2æf–æB‡ƒÓç‚æ–CÓÓÒ‡bæÆ&VÇÇÇbç&VF–7F–öãòæ6öÆÆV7F–öä–B’“°¢&WGW&â6V&6‡ÇÅ·bæ–BÇbæFW67&—F–öâÇbçG&ç67&—BÇbæ7&VF÷"Æ3òææÖRÇbæÆVv7•7VvvW7F–öåÒæf–ÇFW"„&ööÆVâ’æ¦ö–â‚rr’çFôÆ÷vW$66R‚’æ–æ6ÇVFW2‡6V&6‚“°¢Ò’ç6÷'B‚†Æ"“Óå7G&–ær†"ç6÷W&6T6†V6¶VDGÇÆ"ç6fVDGÇÂrr’æÆö6ÆT6ö×&R…7G&–ær†ç6÷W&6T6†V6¶VDGÇÆç6fVDGÇÂrr’—ÇÆæ–BæÆö6ÆT6ö×&R†"æ–B’“°§Ð¦gVæ7F–öâ&VæFW$Æ—7B‡&Wf–Wr—°¢6öç7BæÖS×&Wf–Wsòw&Wf–Wrs¢vÆ–'&'’rÆæöFSÒB†æÖR²r×&÷w2r’Æ—FV×3Öf–ÇFW%f–FV÷2‡&Wf–Wr’Æ¶W“×&Wf–Wsòw&Wf–WuvRs¢vÆ–'&'•vRrÆÖƒÔÖF‚æÖ‚ƒÄÖF‚æ6V–Â†—FV×2æÆVæwF‚ó3’Ó“°¢7FFU¶¶W•ÓÔÖF‚æÖ‚ƒÄÖF‚æÖ–â†Ö‚Ç7FFU¶¶W•Ò’“°¢6öç7Böfg6WC×7FFU¶¶W•Ò£3°¢æöFRç&WÆ6T6†–ÆG&Vâ‚“°¢–b‚—FV×2æÆVæwF‚–æöFRæVæB†VÂ‚vF—brÇ&Wf–WsòtæòÖF6†–ær&Wf–WvVB÷"æÇ—¦VB—FV×2â7F'BâæÇ—6—2g&öÒ÷fW'f–Wrâs¢tæòÖF6†–ærf–FV÷2â–×÷'B–÷W"ff÷&—FW2f—'7BârÂvV×G’r’“°¢f÷"†6öç7Bböb—FV×2ç6Æ–6R†öfg6WBÆöfg6WB³3’–æöFRæVæB‡f–FVõ&÷r‡bÇ&Wf–Wr’“°¢B†æÖR²rÖ6÷VçBr’çFW‡D6öçFVçCÖ—FV×2æÆVæwFƒò†öfg6WB³’²~(	2r´ÖF‚æÖ–â†öfg6WB³?8ß{h‘éì¶»§q«^uÉ•µ…¥¸É•Ù¥•Üµ½¹±ä¸œ¤ì)ô)…Íå¹Œ™Õ¹Ñ¥½¸É•…‘)Í½¸¡™¥±”¥ì(€¥˜ …™¥±”¥Ñ¡É½ÜÉÉ½È M•±•Ð„)M=8™¥±”¸œ¤ì(€¥˜¡™¥±”¹Í¥é”øàÀ¨ÄÀÈÐ¨ÄÀÈÐ¥Ñ¡É½ÜÉÉ½È )M=8•á••‘ÌÑ¡”€àÀ5ÁÉ•Ù¥•Ü±¥µ¥Ð¸œ¤ì(€É•ÑÕÉ¸)M=8¹Á…ÉÍ”¡…Ý…¥Ð™¥±”¹Ñ•áÐ ¤¤ì)ô)…Íå¹Œ™Õ¹Ñ¥½¸¥µÁ½ÉÑ5¥É…Ñ¥½¹¥±•Ì¡™¥±•Ì¥ì(€¥˜ …™¥±•Ìü¹±•¹Ñ ¥Ñ¡É½ÜÉÉ½È M•±•Ð½¹”½Èµ½É”ÁÉ•Ù¥½ÕÌ=É…¹¥é•È½ÈQ¥­Q½¬•áÁ½ÉÐ™¥±•Ì¸œ¤ì(€½¹ÍÐÍÕµµ…Éäõí™…Ù½É¥Ñ•ÌèÀ±±•…åY¥‘•½ÌèÀ±‰…­ÕÁÌèÀ±•á±ÕÍ¥½¹ÌèÀ±Á¡½Ñ½ÌèÀ±½Á•É…Ñ¥½¹ÌèÀ±±•…å5•µ‰•ÉÍ¡¥ÁÌèÀ±•á•ÁÑ¥½¹ÌèÁôì(€±•Ð•á±ÕÍ¥½¹Ìõ¹Õ±°±Á¡½Ñ½Ìõ¹Õ±°±©½ÕÉ¹…°õ¹Õ±°ì(€™½È¡½¹ÍÐ™¥±”½˜™¥±•Ì¥ì(€€€¥˜ ½p¹é¥À½¤¹Ñ•ÍÐ¡™¥±”¹¹…µ”¤¥ì(€€€€€½¹ÍÐÁ…ÉÍ•õÁ…ÉÍ•Q¥­Q½­É¡¥Ù”¡¹•ÜU¥¹ÐáÉÉ…ä¡…Ý…¥Ð™¥±”¹…ÉÉ…å	Õ™™•È ¤¤¤ì(€€€€€ÍÕµµ…Éä¹™…Ù½É¥Ñ•Ì¬õ…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±Á…ÉÍ•¹Ù¥‘•½Ì¤ì(€€€€€½¹Ñ¥¹Õ”ì(€€€ô(€€€½¹ÍÐ‘…Ñ„õ…Ý…¥ÐÉ•…‘)Í½¸¡™¥±”¤ì(€€€½¹ÍÐ™…Ù½É¥Ñ”õÁ…ÉÍ•…Ù½É¥Ñ•áÁ½ÉÐ¡‘…Ñ„¤ì(€€€¥˜¡™…Ù½É¥Ñ”¹µ…Ñ¡•‘M•Ñ¥½¸¥ì(€€€€€ÍÕµµ…Éä¹™…Ù½É¥Ñ•Ì¬õ…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±™…Ù½É¥Ñ”¹Ù¥‘•½Ì¤ì(€€€€€½¹Ñ¥¹Õ”ì(€€€ô(€€€¥˜¡‘…Ñ„ü¹Í¡•µ„ôôôÕÍ•Èµ…ÁÁÉ½Ù•µÍ½Á”µ•á±ÕÍ¥½¹ÌµØÄœ¥ì(€€€€€½¹ÍÐÁ…ÉÍ•õÁ…ÉÍ•M½Á•á±ÕÍ¥½¹Ì¡‘…Ñ„¤ì(€€€€€•á±ÕÍ¥½¹Ìõ•á±ÕÍ¥½¹Ìýì¸¸¹Á…ÉÍ•±É•½É‘Ìél¸¸¹•á±ÕÍ¥½¹Ì¹É•½É‘Ì°¸¸¹Á…ÉÍ•¹É•½É‘ÍuôéÁ…ÉÍ•ì(€€€€€½¹Ñ¥¹Õ”ì(€€€ô(€€€¥˜¡‘…Ñ„ü¹Í½Á”˜™MÑÉ¥¹œ¡‘…Ñ„¹Í½Á”¤¹Ñ½1½Ý•É…Í” ¤¹¥¹±Õ‘•Ì Á¡½Ñ¼œ¤˜™ÉÉ…ä¹¥ÍÉÉ…ä¡‘…Ñ„¹É½ÝÌ¤¥ì(€€€€€½¹ÍÐÁ…ÉÍ•õÁ…ÉÍ•A¡½Ñ½•¥Í¥½¹A±…¸¡‘…Ñ„¤ì(€€€€€Á¡½Ñ½ÌõÁ¡½Ñ½Ìýì¸¸¹Á…ÉÍ•±É½ÝÌél¸¸¹Á¡½Ñ½Ì¹É½ÝÌ°¸¸¹Á…ÉÍ•¹É½ÝÍuôéÁ…ÉÍ•ì(€€€€€½¹Ñ¥¹Õ”ì(€€€ô(€€€¥˜¡‘…Ñ„ü¹½Á•É…Ñ¥½¹Ì˜™ÑåÁ•½˜‘…Ñ„¹½Á•É…Ñ¥½¹Ìôôô½‰©•Ðœ¥ì(€€€€€©½ÕÉ¹…°õÁ…ÉÍ•1•…å)½ÕÉ¹…°¡‘…Ñ„¤ì(€€€€€½¹Ñ¥¹Õ”ì(€€€ô(€€€¥˜¡‘…Ñ„ü¹Í¡•µ„ôôôÄ˜™ÉÉ…ä¹¥ÍÉÉ…ä¡‘…Ñ„¹É•½É‘Ì¤¥ì(€€€€€…Ý…¥Ð¥µÁ½ÉÑ	…­ÕÀ¡ÍÑ…Ñ”¹…½Õ¹Ð±‘…Ñ„¤íÍÕµµ…Éä¹‰…­ÕÁÌ¬¬í½¹Ñ¥¹Õ”ì(€€€ô(€€€½¹ÍÐ±•…äõÁ…ÉÍ•1•…ä¡‘…Ñ„¤ì(€€€¥˜ …±•…ä¹±•¹Ñ ¥Ñ¡É½ÜÉÉ½È U¹ÍÕÁÁ½ÉÑ•½È•µÁÑä™¥±”è€œ­™¥±”¹¹…µ”¤ì(€€€ÍÕµµ…Éä¹±•…åY¥‘•½Ì¬õ…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±±•…ä¤ì(€ô(€½¹ÍÐÍ…Ù•õ…Ý…¥Ð¥µÁ½ÉÑ!¥ÍÑ½É¥…°¡ÍÑ…Ñ”¹…½Õ¹Ð±í•á±ÕÍ¥½¹Ì±Á¡½Ñ½Ì±©½ÕÉ¹…±ô¤ì(€=‰©•Ð¹…ÍÍ¥¸¡ÍÕµµ…Éä±Í…Ù•¤ì(€ÍÕµµ…Éä¹•á±ÕÍ¥½¹ÌõÍ…Ù•¹•á±Õ‘•ì(€…Ý…¥Ð¥¹Ù…±¥‘…Ñ•5½‘•° !¥ÍÑ½É¥…°‘…Ñ„¥µÁ½ÉÑ•œ¤ì(€É•ÑÕÉ¸ÍÕµµ…Éäì)ô)™Õ¹Ñ¥½¸‘½Ý¹±½…¡¹…µ”±‘…Ñ„±ÑåÁ”ô…ÁÁ±¥…Ñ¥½¸½©Í½¸œ¥ì(€½¹ÍÐÕÉ°õUI0¹É•…Ñ•=‰©•ÑUI0¡¹•Ü	±½ˆ¡m‘…Ñ…t±íÑåÁ•ô¤¤±„õ‘½Õµ•¹Ð¹É•…Ñ•±•µ•¹Ð „œ¤í„¹¡É•˜õÕÉ°í„¹‘½Ý¹±½…õ¹…µ”í„¹±¥¬ ¤íÍ•ÑQ¥µ•½ÕÐ  ¤ôùUI0¹É•Ù½­•=‰©•ÑUI0¡ÕÉ°¤°ÈÀÀÀ¤ì)ô)™Õ¹Ñ¥½¸ÍÙ•±°¡Ù…±Õ”¥í±•ÐÑ•áÐõMÑÉ¥¹œ¡Ù…±Õ”üüœœ¤í¥˜ ½ylô­pµqÑqÉt¼¹Ñ•ÍÐ¡Ñ•áÐ¤¥Ñ•áÐôˆœˆ­Ñ•áÐíÉ•ÑÕÉ¸€œˆœ­Ñ•áÐ¹É•Á±…•±° œˆœ°œˆˆœ¤¬œˆœíô)…Íå¹Œ™Õ¹Ñ¥½¸¡…¹‘±•5½‘•±Q•ÍÐ¡…±°±Í¥¹…°¥ì(€½¹ÍÐµ½‘•±Ìõ±½…±5½‘•±Ì ¤±É½ÝÌõmtì(€½¹ÍÐ•µˆõ…Ý…¥Ðµ½‘•±Ì¹Ñ•áÐ ÑÕÑ½É¥…°•áÁ±…¥¹¥¹œ¡½ÜÑ¼ÝÉ¥Ñ”AåÑ¡½¸Í½™ÑÝ…É”œ¤í¥˜ …•µˆ¹±•¹Ñ ¥Ñ¡É½ÜÉÉ½È µÁÑä•µ‰•‘‘¥¹œœ¤íÉ½ÝÌ¹ÁÕÍ  Q•áÐè€œ­•µˆ¹±•¹Ñ ¬œ‘¥µ•¹Í¥½¹Ìœ¤ì(€¥˜¡…±°¥ì(€€€½¹ÍÐ…¹Ù…Ìõ‘½Õµ•¹Ð¹É•…Ñ•±•µ•¹Ð …¹Ù…Ìœ¤í…¹Ù…Ì¹Ý¥‘Ñ ôØÐÀí…¹Ù…Ì¹¡•¥¡ÐôÈÀÀì(€€€½¹ÍÐÑàõ…¹Ù…Ì¹•Ñ½¹Ñ•áÐ œÉœ¤íÑà¹™¥±±MÑå±”ôÝ¡¥Ñ”œíÑà¹™¥±±I•Ð À°À°ØÐÀ°ÈÀÀ¤íÑà¹™¥±±MÑå±”ô‰±…¬œíÑà¹™½¹Ðô‰½±€ÔÑÁàÉ¥…°œíÑà¹™¥±±Q•áÐ 1=0=HQMPœ°ÌÀ°ÄÄÀ¤ì(€€€½¹ÍÐ‰±½ˆõ…Ý…¥Ð¹•ÜAÉ½µ¥Í”¡Èôù…¹Ù…Ì¹Ñ½	±½ˆ¡È°¥µ…”½Á¹œœ¤¤ì(€€€¥˜¡Í¥¹…°¹…‰½ÉÑ•¥Ñ¡É½ÜÍ¥¹…°¹É•…Í½¸ì(€€€½¹ÍÐ½Èõ…Ý…¥Ðµ½‘•±Ì¹½È¡‰±½ˆ¤íÉ½ÝÌ¹ÁÕÍ  =Hè€œ­½È¤ì(€€€½¹ÍÐÙ¥Í¥½¸õ…Ý…¥Ðµ½‘•±Ì¹Ù¥Í¥½¸¡‰±½ˆ±lÑ•áÐ½¸„Ý¡¥Ñ”Á…”œ°„‘½œ½ÕÑ‘½½ÉÌt¤íÉ½ÝÌ¹ÁÕÍ  Y¥Í¥½¸è€œ­Ù¥Í¥½¸¹µ…À¡àôùà¹±…‰•°¬œ€œ­5…Ñ ¹É½Õ¹¡à¹Í½É”¨ÄÀÀ¤¤¹©½¥¸ œ°€œ¤¤ì(€€€½¹ÍÐÍå¹Ñ¡•Ñ¥Œõ¹•Ü±½…ÐÌÉÉÉ…ä ÄØÀÀÀ¤ì(€€€½¹ÍÐÍÁ•• õ…Ý…¥Ðµ½‘•±Ì¹ÍÁ•• ¡Íå¹Ñ¡•Ñ¥Œ¤íÉ½ÝÌ¹ÁÕÍ  MÁ•• µ½‘•°É…¸½¸€ÄÍ•½¹½˜Í¥±•¹”œ¬¡ÍÁ•• üœìÉ•ÑÕÉ¹•Ñ•áÐ€¡¹½Ð…ÕÉ…äÁÉ½½˜¤œèœœ¤¤ì(€ô(€€ µ½‘•°µÑ•ÍÐµÉ•ÍÕ±Ðœ¤¹Ñ•áÑ½¹Ñ•¹ÐõÉ½ÝÌ¹©½¥¸ œƒ
-Ü€œ¤íÍ•Ñ9½Ñ¥” 1½…°µ½‘•°Íµ½­”Ñ•ÍÐ½µÁ±•Ñ•¸Q¡¥Ì¥Ì¹½Ð„±…ÍÍ¥™¥…Ñ¥½¸…ÕÉ…ä‰•¹¡µ…É¬¸œ¤ì)ô)½¹ÍÐ‰¥¹ô¡¥±™¸¤ôø¡¥¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ±¥¬œ±™¸¤ì)½¹ÍÐ…¹…±åÍ¥Í±¥¬õ…Íå¹Œ ¤ôùì(€¥˜¡ÍÑ…Ñ”¹‰ÕÍä¥É•ÑÕÉ¸ì(€¥˜ …ÍÑ…Ñ”¹…½Õ¹Ð¥íÍ•Ñ9½Ñ¥” ¡½½Í”å½ÕÈ…½Õ¹Ð™¥ÉÍÐ¸œ±ÑÉÕ”¤í½Ñ¼ ½Ù•ÉÙ¥•Üœ¤íÉ•ÑÕÉ¸íô(€¥˜ ……Ý…¥ÐÁ•Éµ¥ÍÍ¥½¹Ì ¤¥íÍ•Ñ9½Ñ¥” 5½‘•°½µ•‘¥„…•ÍÌÝ…Ì¹½ÐÉ…¹Ñ•¸9¼…¹…±åÍ¥ÌÍÑ…ÉÑ•¸œ±ÑÉÕ”¤íÉ•ÑÕÉ¸íô(€…Ý…¥ÐÝ¥Ñ¡Q…Í¬ ¹…±åé”Í…Ù•¥Ñ•µÌœ±ÉÕ¹¹…±åÍ¥Ì¤ì)ôì)½¹ÍÐÑÉ…¥¹±¥¬õ…Íå¹Œ ¤ôùí¥˜ …ÍÑ…Ñ”¹…½Õ¹ÑññÍÑ…Ñ”¹‰ÕÍä¥É•ÑÕÉ¸ì¥˜¡…Ý…¥ÐÁ•Éµ¥ÍÍ¥½¹Ì¡íµ•‘¥„é™…±Í•ô¤¥…Ý…¥ÐÝ¥Ñ¡Q…Í¬ QÉ…¥¸…¹Ù…±¥‘…Ñ”Á•ÉÍ½¹…°µ½‘•°œ±ÑÉ…¥¸¤íôì)™½È¡½¹ÍÐˆ½˜‘½Õµ•¹Ð¹ÅÕ•ÉåM•±•Ñ½É±° m‘…Ñ„µÁ…•t±m‘…Ñ„µ½Ñ½tœ¤¥ˆ¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ±¥¬œ° ¤ôù½Ñ¼¡ˆ¹‘…Ñ…Í•Ð¹Á…•ññˆ¹‘…Ñ…Í•Ð¹½Ñ¼¤¤ì)‰¥¹ ÍÑ…ÉÐœ±…¹…±åÍ¥Í±¥¬¤í‰¥¹ ÍÑ…ÉÐµ±¥‰É…Éäœ±…¹…±åÍ¥Í±¥¬¤í‰¥¹ Ù…±¥‘…Ñ”µµ½‘•°œ±ÑÉ…¥¹±¥¬¤ì)‰¥¹ Á…ÕÍ”œ° ¤ôùíÍÑ…Ñ”¹ÍÑ½ÀõÑÉÕ”íÍÑ…Ñ”¹½¹ÑÉ½±±•Èü¹…‰½ÉÐ¡ÉÉ½È A…ÕÍ•‰äÕÍ•Èœ¤¤íÍÑ…Ñ”¹µ½‘•±Ìü¹ÍÑ½À¡ÉÉ½È A…ÕÍ•‰äÕÍ•Èœ¤¤íÁÉ½É•ÍÌ¡íµ•ÍÍ…”èA…ÕÍ¥¹œÍ…™•±ä¸Q¡”ÕÉÉ•¹Ð¥Ñ•´Ý¥±°É•µ…¥¸ÅÕ•Õ•¸ô¤ì Á…ÕÍ”œ¤¹‘¥Í…‰±•õÑÉÕ”íô¤ì)‰¥¹ ½Á•¸µÑ¥­Ñ½¬œ° ¤ôù¡É½µ”¹Ñ…‰Ì¹É•…Ñ”¡íÕÉ°è¡ÑÑÁÌè¼½ÝÝÜ¹Ñ¥­Ñ½¬¹½´¼ô¤¹Ñ¡•¸¡ÐôùíÍÑ…Ñ”¹Ñ…‰%õÐ¹¥íÉ•ÑÕÉ¸Ñ…‰Ì ¤íô¤¹…Ñ ¡”ôùÍ•Ñ9½Ñ¥”¡•ÉÉ½ÉQ•áÐ¡”¤±ÑÉÕ”¤¤¤ì)‰¥¹ É•™É•Í µÑ…‰Ìœ° ¤ôùÑ…‰Ì ¤¹…Ñ ¡”ôùÍ•Ñ9½Ñ¥”¡•ÉÉ½ÉQ•áÐ¡”¤±ÑÉÕ”¤¤¤ì( Ñ…ˆµÍ•±•Ðœ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¡…¹”œ° ¤ôùíÍÑ…Ñ”¹Ñ…‰%õ9Õµ‰•È  Ñ…ˆµÍ•±•Ðœ¤¹Ù…±Õ”¥ññ¹Õ±°íô¤ì)‰¥¹ ‘•Ñ•Ðµ…½Õ¹Ðœ° ¤ôùÝ¥Ñ¡Q…Í¬ •Ñ•ÐQ¥­Q½¬…½Õ¹Ðœ±…Íå¹Œ ¤ôùí½¹ÍÐÈõ…Ý…¥Ð…±° …½Õ¹Ðœ¤í¥˜ …È¹½Ý¹•È¥Ñ¡É½ÜÉÉ½È =Ý¸ÁÉ½™¥±”¹…Ù¥…Ñ¥½¸½¹ÑÉ½°¹½ÐÉ•½¹¥é•¸¹Ñ•Èå½ÕÈÕÍ•É¹…µ”…¹½Á•¸å½ÕÈ½Ý¸Q¥­Q½¬ÁÉ½™¥±”¸œ¤ì …½Õ¹Ðµ¥¹ÁÕÐœ¤¹Ù…±Õ”õÈ¹½Ý¹•ÈíÍ•Ñ9½Ñ¥” •Ñ•Ñ• œ­È¹½Ý¹•È¬œ¸±¥¬UÍ”…½Õ¹ÐÑ¼½¹™¥É´¸œ¤íô±í…½Õ¹Ðé™…±Í•ô¤¤ì)‰¥¹ Í…Ù”µ…½Õ¹Ðœ° ¤ôùí¥˜ …ÍÑ…Ñ”¹‰ÕÍä¥Í•Ñ½Õ¹Ð  …½Õ¹Ðµ¥¹ÁÕÐœ¤¹Ù…±Õ”¤¹Ñ¡•¸  ¤ôùÍ•Ñ9½Ñ¥” ½Õ¹ÐÍ•±•Ñ•¸œ¤¤¹…Ñ ¡”ôùÍ•Ñ9½Ñ¥”¡•ÉÉ½ÉQ•áÐ¡”¤±ÑÉÕ”¤¤íô¤ì)™½È¡½¹ÍÐ¥½˜lÍå¹Œµ½±±•Ñ¥½¹Ìœ°Íå¹Œµ½±±•Ñ¥½¹Ìµ…±Ðt¥‰¥¹¡¥° ¤ôùÝ¥Ñ¡Q…Í¬ Må¹Œ•á¥ÍÑ¥¹œ½±±•Ñ¥½¹Ìœ±Íå¹½±±•Ñ¥½¹Ì¤¤ì)‰¥¹ …Õ‘¥Ðµ…±°µ½±±•Ñ¥½¹Ìœ° ¤ôùÝ¥Ñ¡Q…Í¬ Õ‘¥Ð…±°½±±•Ñ¥½¸µ•µ‰•ÉÍ¡¥ÁÌœ±…Õ‘¥Ñ±±½±±•Ñ¥½¹Ì¤¤ì)‰¥¹ •áÁ½ÉÐµµ•µ‰•ÉÍ¡¥Àµ…Õ‘¥Ðœ° ¤ôùÝ¥Ñ¡Q…Í¬ áÁ½ÉÐ½±±•Ñ¥½¸µ•µ‰•ÉÍ¡¥À…Õ‘¥Ðœ±…Íå¹Œ ¤ôùì(€¥˜ …ÍÑ…Ñ”¹µ•µ‰•ÉÍ¡¥ÁÕ‘¥Ðü¹ÍÕµµ…Éä¥Ñ¡É½ÜÉÉ½È IÕ¸Ñ¡”™Õ±°É•…µ½¹±äµ•µ‰•ÉÍ¡¥À…Õ‘¥Ð™¥ÉÍÐ¸œ¤ì(€½¹ÍÐ½±±•Ñ¥½¹ÌõÍÑ…Ñ”¹µ•µ‰•ÉÍ¡¥ÁÌ¹µ…À¡àôø¡í½±±•Ñ¥½¹%éà¹¥±¹…µ”éÍÑ…Ñ”¹½±±•Ñ¥½¹Ì¹™¥¹¡ŒôùŒ¹¥ôôõà¹¥¤ü¹¹…µ•ñðœœ±½Õ¹Ðéà¹Í¹…ÁÍ¡½Ðü¹¥‘Ìü¹±•¹Ñ üý¹Õ±°±½µÁ±•Ñ”éà¹Í¹…ÁÍ¡½Ðü¹½µÁ±•Ñ”ôôõÑÉÕ”±¡•­•‘Ðéà¹Í¹…ÁÍ¡½Ðü¹¡•­•‘Ð±Ù¥‘•½%‘Ìéà¹Í¹…ÁÍ¡½Ðü¹¥‘Íññmuô¤¤ì(€‘½Ý¹±½… Ñ¥­Ñ½¬µµ•µ‰•ÉÍ¡¥Àµ…Õ‘¥Ð´œ­ÍÑ…Ñ”¹…½Õ¹Ð¬œ¹©Í½¸œ±)M=8¹ÍÑÉ¥¹¥™ä¡í…½Õ¹ÐéÍÑ…Ñ”¹…½Õ¹Ð±ÍÕµµ…ÉäéÍÑ…Ñ”¹µ•µ‰•ÉÍ¡¥ÁÕ‘¥Ð¹ÍÕµµ…Éä±½±±•Ñ¥½¹Íô±¹Õ±°°È¤¤ì(€Í•Ñ9½Ñ¥” 5•µ‰•ÉÍ¡¥À…Õ‘¥Ð•áÁ½ÉÑ•±½…±±ä¸-••ÀÑ¡”™¥±”ÁÉ¥Ù…Ñ”¸œ¤ì)ô¤¤ì)‰¥¹ ÁÉ½‰”µÑ¥­Ñ½¬µÁ…”œ° ¤ôùÝ¥Ñ¡Q…Í¬ %¹ÍÁ•ÐÍ•±•Ñ•Q¥­Q½¬Á…”œ±…Íå¹Œ ¤ôùì(€½¹ÍÐÈõ…Ý…¥Ð…±° …½Õ¹Ðœ¤ì(€¥˜¡È¹½Ý¹•È„ôõÍÑ…Ñ”¹…½Õ¹Ð¥Ñ¡É½ÜÉÉ½È Q¡”Í•±•Ñ•Ñ…ˆ¥Ì¹½Ð…ÕÑ¡•¹Ñ¥…Ñ•…ÌÑ¡”¡½Í•¸½Ý¸…½Õ¹Ð¸œ¤ì(€Í•Ñ9½Ñ¥” M•±•Ñ•Q¥­Q½¬Ñ…ˆÙ•É¥™¥•™½È œ­È¹½Ý¹•È¬œƒ
-Ü€œ­È¹Á…”¬œ¸I•…µ½¹±ä¥¹ÍÁ•Ñ¥½¸½¹±ä¸œ¤ì)ô¤¤ì)‰¥¹ Í…¸µ™…Ù½É¥Ñ•Ìœ° ¤ôùÝ¥Ñ¡Q…Í¬ I•…Ù¥Í¥‰±”™…Ù½É¥Ñ•Ìœ±…Íå¹Œ ¤ôùí½¹ÍÐÈõ…Ý…¥Ð…±° ™…Ù½É¥Ñ•Ìœ¤í½¹ÍÐ¸õ…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±È¹Ù¥‘•½Ì¤íÍ•Ñ9½Ñ¥”¡¸¬œÙ¥Í¥‰±”™…Ù½É¥Ñ•Ì¥µÁ½ÉÑ•¸MÉ½±°™ÕÉÑ¡•È¥¸Q¥­Q½¬…¹Í…¸……¥¸°½È¥µÁ½ÉÐÑ¡”½™™¥¥…°)M=8•áÁ½ÉÐ™½È½µÁ±•Ñ•¹•ÍÌ¸œ¤íô¤¤ì( ™…Ù½É¥Ñ”µ™¥±”œ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¡…¹”œ° ¤ôùì(€½¹ÍÐ¥¹ÁÕÐô ™…Ù½É¥Ñ”µ™¥±”œ¤±™¥±”õ¥¹ÁÕÐ¹™¥±•ÍlÁtí¥¹ÁÕÐ¹Ù…±Õ”ôœœí¥˜ …™¥±”¥É•ÑÕÉ¸ì(€Ý¥Ñ¡Q…Í¬ %µÁ½ÉÐ™…Ù½É¥Ñ•Ìœ±…Íå¹Œ ¤ôùì(€€€½¹ÍÐÈô½p¹é¥À½¤¹Ñ•ÍÐ¡™¥±”¹¹…µ”¤ýÁ…ÉÍ•Q¥­Q½­É¡¥Ù”¡¹•ÜU¥¹ÐáÉÉ…ä¡…Ý…¥Ð™¥±”¹…ÉÉ…å	Õ™™•È ¤¤¤éÁ…ÉÍ•…Ù½É¥Ñ•áÁ½ÉÐ¡…Ý…¥ÐÉ•…‘)Í½¸¡™¥±”¤¤ì(€€€¥˜ …È¹µ…Ñ¡•‘M•Ñ¥½¸¥Ñ¡É½ÜÉÉ½È 9¼½™™¥¥…°…Ù½É¥Ñ”Y¥‘•½ÌÍ•Ñ¥½¸™½Õ¹¸¡½½Í”Ñ¡”Q¥­Q½¬)M=8•áÁ½ÉÐ½Èi%@°¹½Ð„•¹•É…°Ù¥‘•¼¡¥ÍÑ½Éä¸œ¤ì(€€€½¹ÍÐ¸õ…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±È¹Ù¥‘•½Ì¤íÍ•Ñ9½Ñ¥”¡¸¬œ™…Ù½É¥Ñ•Ì¥µÁ½ÉÑ•½Èµ•É•™É½´€œ¬¡È¹™¥±•9…µ•ññ™¥±”¹¹…µ”¤¬œ¸œ¤ì(€ô¤ì)ô¤ì( ±•…äµ™¥±”œ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¡…¹”œ° ¤ôùí½¹ÍÐ¤ô ±•…äµ™¥±”œ¤±˜õ¤¹™¥±•ÍlÁtí¤¹Ù…±Õ”ôœœí¥˜ …˜¥É•ÑÕÉ¸íÝ¥Ñ¡Q…Í¬ %µÁ½ÉÐ±•…äÍÕ•ÍÑ¥½¹Ìœ±…Íå¹Œ ¤ôùí½¹ÍÐÈõÁ…ÉÍ•1•…ä¡…Ý…¥ÐÉ•…‘)Í½¸¡˜¤¤í¥˜ …È¹±•¹Ñ ¥Ñ¡É½ÜÉÉ½È 9¼Ù…±¥±•…äÙ¥‘•¼É•½É‘Ì™½Õ¹¸œ¤í…Ý…¥Ðµ•É•Y¥‘•½Ì¡ÍÑ…Ñ”¹…½Õ¹Ð±È¤íÍ•Ñ9½Ñ¥”¡È¹±•¹Ñ ¬œ±•…äÉ•½É‘Ì¥µÁ½ÉÑ•…ÌÕ¹Ù•É¥™¥•ÍÕ•ÍÑ¥½¹Ì¸%µÁ½ÉÐ½™™¥¥…°™…Ù½É¥Ñ•ÌÍ•Á…É…Ñ•±ä¸œ¤íô¤íô¤ì( µ¥É…Ñ¥½¸µ™¥±•Ìœ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¡…¹”œ° ¤ôùì(€½¹ÍÐ¥¹ÁÕÐô µ¥É…Ñ¥½¸µ™¥±•Ìœ¤±™¥±•Ìõl¸¸¹¥¹ÁÕÐ¹™¥±•Ítí¥¹ÁÕÐ¹Ù…±Õ”ôœœí¥˜ …™¥±•Ì¹±•¹Ñ ¥É•ÑÕÉ¸ì(€Ý¥Ñ¡Q…Í¬ 5¥É…Ñ”ÁÉ•Ù¥½ÕÌ=É…¹¥é•È‘…Ñ„œ±…Íå¹Œ ¤ôùì(€€€½¹ÍÐÈõ…Ý…¥Ð¥µÁ½ÉÑ5¥É…Ñ¥½¹¥±•Ì¡™¥±•Ì¤ì(€€€Í•Ñ9½Ñ¥” 5¥É…Ñ¥½¸½µÁ±•Ñ”¸€œ­È¹±•…åY¥‘•½Ì¬œ¡¥ÍÑ½É¥…°Ù¥‘•¼É•½É‘Ì°€œ­È¹™…Ù½É¥Ñ•Ì¬œ™…Ù½É¥Ñ”±¥¹­Ì°€œ­È¹•á±ÕÍ¥½¹Ì¬œ•á±ÕÍ¥½¹Ì°€œ­È¹Á¡½Ñ½Ì¬œÁ¡½Ñ¼‘•¥Í¥½¹Ì°€œ­È¹½Á•É…Ñ¥½¹Ì¬œ¡¥ÍÑ½É¥…°½Á•É…Ñ¥½¹Ì…¹€œ­È¹±•…å5•µ‰•ÉÍ¡¥ÁÌ¬œÁÉ•Ù¥½ÕÌµ•µ‰•ÉÍ¡¥ÀÉ•½É‘Ì¥µÁ½ÉÑ•¸!¥ÍÑ½É¥…°±…ÍÍ¥™¥…Ñ¥½¹ÌÉ•µ…¥¸Õ¹Ù•É¥™¥•¸œ¤ì(€ô¤ì)ô¤ì( ‰…­ÕÀµ™¥±”œ¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ¡…¹”œ° ¤ôùí½¹ÍÐ¤ô ‰…­ÕÀµ™¥±”œ¤±˜õ¤¹™¥±•ÍlÁtí¤¹Ù…±Õ”ôœœí¥˜ …˜¥É•ÑÕÉ¸íÝ¥Ñ¡Q…Í¬ I•ÍÑ½É”É•Ù¥•Üµ½¹±ä‰…­ÕÀœ±…Íå¹Œ ¤ôùí…Ý…¥Ð¥µÁ½ÉÑ	…­ÕÀ¡ÍÑ…Ñ”¹…½Õ¹Ð±…Ý…¥ÐÉ•…‘)Í½¸¡˜¤¤í…Ý…¥Ð¥¹Ù…±¥‘…Ñ•5½‘•° 	…­ÕÀ¥µÁ½ÉÑ•œ¤íÍ•Ñ9½Ñ¥” 	…­ÕÀ¥µÁ½ÉÑ•½¹Í•ÉÙ…Ñ¥Ù•±ä¸á¥ÍÑ¥¹œ‘…Ñ„Ý…ÌÁÉ•Í•ÉÙ•ìÉ•ÍÑ½É•±…‰•±ÌÉ•ÅÕ¥É”™É•Í É•Ù¥•Ü¸œ¤íô¤íô¤ì)‰¥¹ ÅÕ•Õ”µ…Ñ¥Ù”œ° ¤ôùÝ¥Ñ¡Q…Í¬ EÕ•Õ”…Ñ¥Ù”Í½Á”œ±…Íå¹Œ ¤ôùì(€½¹ÍÐÉ½ÝÌõÍÑ…Ñ”¹Ù¥‘•½Ì¹™¥±Ñ•È¡Øôø…Ø¹•á±Õ‘•˜˜…Ø¹½¹™¥Éµ•˜˜…Ø¹…ÕÑ¡•¹Ñ¥Œ¤¹µ…À¡Øôø¡ì¸¸¹Ø±ÍÑ…ÑÕÌèÅÕ•Õ•œ±•ÉÉ½Èèœô¤¤ì(€¥˜ …É½ÝÌ¹±•¹Ñ ¥Ñ¡É½ÜÉÉ½È 9¼Õ¹ÁÉ½•ÍÍ•…Ñ¥Ù”Á½ÍÑÌÑ¼ÅÕ•Õ”¸œ¤ì(€…Ý…¥ÐÁÕÑ5…¹ä¡ÍÑ…Ñ”¹…½Õ¹Ð°Ù¥‘•¼œ±É½ÝÌ¤íÍ•Ñ9½Ñ¥”¡É½ÝÌ¹±•¹Ñ ¬œ…Ñ¥Ù”Á½ÍÑÌÅÕ•Õ•¸M¥à•á±Õ‘•¥Ñ•µÌ°¥˜¥µÁ½ÉÑ•°É•µ…¥¸Õ¹Ñ½Õ¡•¸œ¤ì)ô¤¤ì)‰¥¹ É•½Ù•Èµ¥¹Ñ•ÉÉÕÁÑ•œ° ¤ôùÝ¥Ñ¡Q…Í¬ I•½Ù•È¥¹Ñ•ÉÉÕÁÑ•…¹…±åÍ¥Ìœ±…Íå¹Œ ¤ôùì(€½¹ÍÐÉ½ÝÌõÍÑ…Ñ”¹Ù¥‘•½Ì¹™¥±Ñ•È¡ØôùØ¹ÍÑ…ÑÕÌôôô…¹…±åé¥¹œœ¤¹µ…À¡Øôø¡ì¸¸¹Ø±ÍÑ…ÑÕÌèÅÕ•Õ•ô¤¤ì(€½¹ÍÐÉÕ¹ÌõÍÑ…Ñ”¹‰…Ñ¡IÕ¹Ì¹™¥±Ñ•È¡àôùà¹ÍÑ…ÑÕÌôôôÉÕ¹¹¥¹œœ¤ì(€…Ý…¥ÐÁÕÑ5…¹ä¡ÍÑ…Ñ”¹…½Õ¹Ð°Ù¥‘•¼œ±É½ÝÌ¤ì(€™½È¡½¹ÍÐÈ½˜ÉÕ¹Ì¥…Ý…¥ÐÁÕÐ¡ÍÑ…Ñ”¹…½Õ¹Ð°‰…Ñ¡IÕ¸œ±È¹¥±ì¸¸¹È±ÍÑ…ÑÕÌè¥¹Ñ•ÉÉÕÁÑ•œ±™¥¹¥Í¡•‘Ðé¹•Ü…Ñ” ¤¹Ñ½%M=MÑÉ¥¹œ ¥ô¤ì(€Í•Ñ9½Ñ¥”¡É½ÝÌ¹±•¹Ñ ¬œ¥¹Ñ•ÉÉÕÁÑ•Á½ÍÑÌÉ•ÑÕÉ¹•Ñ¼Ñ¡”ÅÕ•Õ”¸9¼Q¥­Q½¬½Á•É…Ñ¥½¸Ý…ÌÉ•ÑÉ¥•¸œ¤ì)ô¤¤ì)‰¥¹ É•ÑÉäµ•ÉÉ½ÉÌœ° ¤ôùÝ¥Ñ¡Q…Í¬ EÕ•Õ”™…¥±•…¹…±åÍ•Ìœ±…Íå¹Œ ¤ôùì(€½¹ÍÐÉ½ÝÌõÍÑ…Ñ”¹Ù¥‘•½Ì¹™¥±Ñ•È¡Øôø…Ø¹•á±Õ‘•˜™Ø¹ÍÑ…ÑÕÌôôô•ÉÉ½Èœ¤¹µ…À¡Øôø¡ì¸¸¹Ø±ÍÑ…ÑÕÌèÅÕ•Õ•œ±•ÉÉ½Èèœô¤¤ì(€…Ý…¥ÐÁÕÑ5…¹ä¡ÍÑ…Ñ”¹…½Õ¹Ð°Ù¥‘•¼œ±É½ÝÌ¤íÍ•Ñ9½Ñ¥”¡É½ÝÌ¹±•¹Ñ ¬œ™…¥±•…¹…±åÍ•ÌÅÕ•Õ•¸Q¡¥Ì‘½•Ì¹½ÐÉ•ÑÉäQ¥­Q½¬ÝÉ¥Ñ•Ì¸œ¤ì)ô¤¤ì)‰¥¹ É•ÑÉäµµ¥ÍÍ¥¹œœ° ¤ôùÝ¥Ñ¡Q…Í¬ EÕ•Õ”µ¥ÍÍ¥¹œ½¹Ñ•¹Ðœ±…Íå¹Œ ¤ôùì(€½¹ÍÐÉ½ÝÌõÍÑ…Ñ”¹Ù¥‘•½Ì¹™¥±Ñ•È¡Øôø…Ø¹•á±Õ‘•˜™Ø¹ÍÑ…ÑÕÌôôô¹••‘Í}½¹Ñ•¹Ðœ¤¹µ…À¡Øôø¡ì¸¸¹Ø±ÍÑ…ÑÕÌèÅÕ•Õ•œ±•ÉÉ½Èèœô¤¤ì(€…Ý…¥ÐÁÕÑ5…¹ä¡ÍÑ…Ñ”¹…½Õ¹Ð°Ù¥‘•¼œ±É½ÝÌ¤íÍ•Ñ9½Ñ¥”¡É½ÝÌ¹±•¹Ñ ¬œÁ½ÍÑÌÝ¥Ñ µ¥ÍÍ¥¹œ½¹Ñ•¹ÐÅÕ•Õ•™½È„™É•Í É•…µ½¹±ä¡•¬¸œ¤ì)ô¤¤ì)‰¥¹ •áÁ½ÉÐµ¹…Ñ¥Ù”µ•Ù¥‘•¹”œ±…Íå¹Œ ¤ôùì(€¥˜¡ÍÑ…Ñ”¹‰ÕÍä¥É•ÑÕÉ¸ì(€¥˜ …ÍÑ…Ñ”¹…½Õ¹Ð¥íÍ•Ñ9½Ñ¥” ¡½½Í”å½ÕÈQ¥­Q½¬…½Õ¹Ð™¥ÉÍÐ¸œ±ÑÉÕ”¤í½Ñ¼ ½Ù•ÉÙ¥•Üœ¤íÉ•ÑÕÉ¸íô(€¥˜ ……Ý…¥ÐÁ•Éµ¥ÍÍ¥½¹Ì¡íµ½‘•±Ìé™…±Í”±µ•‘¥„éÑÉÕ•ô¤¥íÍ•Ñ9½Ñ¥” Q¥­Q½¬µ•‘¥„…•ÍÌÝ…Ì¹½ÐÉ…¹Ñ•¸9¼•Ù¥‘•¹”Ý…Ì‘½Ý¹±½…‘•¸œ±ÑÉÕ”¤íÉ•ÑÕÉ¸íô(€…Ý…¥ÐÝ¥Ñ¡Q…Í¬ áÁ½ÉÐ¹…Ñ¥Ù”Í½ÕÉ”•Ù¥‘•¹”œ±…Íå¹ŒÍ¥¹…°ôùì(€€€½¹ÍÐ¥‘Ìõl¸¸¹¹•ÜM•Ð  ¹…Ñ¥Ù”µ•Ù¥‘•¹”µ¥‘Ìœ¤¹Ù…±Õ”¹ÍÁ±¥Ð ½qÈýq¸¼¤¹µ…À¡àôùà¹ÑÉ¥´ ¤¤¹™¥±Ñ•È¡	½½±•…¸¤¥tì(€€€¥˜ …¥‘Ì¹±•¹Ñ¡ññ¥‘Ì¹±•¹Ñ øÄÁññ¥‘Ì¹Í½µ”¡àôø…Ù…±¥‘%¡à¤¤¥Ñ¡É½ÜÉÉ½È ¹Ñ•È€ÄÑ¼€ÄÀ¹Õµ•É¥ŒQ¥­Q½¬%Ì°½¹”Á•È±¥¹”¸œ¤ì(€€€½¹ÍÐÉ½ÝÌõmtì(€€€™½È¡±•Ð¤ôÀí¤ñ¥‘Ì¹±•¹Ñ í¤¬¬¥ì(€€€€€¥˜¡Í¥¹…°¹…‰½ÉÑ•¥Ñ¡É½ÜÍ¥¹…°¹É•…Í½¸ì(€€€€€½¹ÍÐ±½…°õ…Ý…¥Ð•Ð¡ÍÑ…Ñ”¹…½Õ¹Ð°Ù¥‘•¼œ±¥‘Ím¥t¤ì(€€€€€¥˜ …±½…±ññ±½…°¹•á±Õ‘•¥Ñ¡É½ÜÉÉ½È A½ÍÐ€œ­¥‘Ím¥t¬œ¥Ì¹½Ð¥¸Ñ¡”…Ñ¥Ù”±½…°Í½Á”¸œ¤ì(€€€€€ÁÉ½É•ÍÌ¡íµ•ÍÍ…”èI•…‘¥¹œ…ÕÑ¡•¹Ñ¥ŒÍ½ÕÉ”€œ¬¡¤¬Ä¤¬œ€¼€œ­¥‘Ì¹±•¹Ñ ±ÁÉ½É•ÍÌèÄÀÀ©¤½¥‘Ì¹±•¹Ñ¡ô¤ì(€€€€€½¹ÍÐÍ½ÕÉ”õ…Ý…¥Ð…±° •Ù¥‘•¹”œ±í¥é¥‘Ím¥uô¤ì(€€€€€¥˜¡Í½ÕÉ”¹¥„ôõ¥‘Ím¥uñð…Í½ÕÉ”¹…ÕÑ¡•¹Ñ¥Œ¥Ñ¡É½ÜÉÉ½È Q¥­Q½¬Í½ÕÉ”¥‘•¹Ñ¥Ñäµ¥Íµ…Ñ ™½È€œ­¥‘Ím¥t¤ì(€€€€€½¹ÍÐ…ÁÑÕÉ•õ…Ý…¥Ð…ÁÑÕÉ•9…Ñ¥Ù•Ù¥‘•¹”¡Í½ÕÉ”±Í¥¹…°±ÁÉ½É•ÍÌ¤ì(€€€€€¥˜¡±½…°¹µ…¹Õ…±É…µ”ü¹‰±½ˆ¥¹ÍÑ…¹•½˜	±½ˆ¥ì(€€€€€€€½¹ÍÐ‰åÑ•Ìõ¹•ÜU¥¹ÐáÉÉ…ä¡…Ý…¥Ð±½…°¹µ…¹Õ…±É…µ”¹‰±½ˆ¹…ÉÉ…å	Õ™™•È ¤¤ì(€€€€€€€…ÁÑÕÉ•¹µ…¹Õ…±É…µ”õí¹…µ”èµ…¹Õ…°µ™É…µ”¹©Áœœ±µ¥µ”è¥µ…”½©Á•œœ±Í¡„ÈÔØé±½…°¹µ…¹Õ…±É…µ”¹Í¡„ÈÔÙññ…Ý…¥ÐÍ¡„ÈÔØ¡‰åÑ•Ì¤±‰åÑ•Ì±…ÁÑÕÉ•‘Ðé±½…°¹µ…¹Õ…±É…µ”¹…ÁÑÕÉ•‘Ñôì(€€€€€ô(€€€€€É½ÝÌ¹ÁÕÍ ¡…ÁÑÕÉ•¤ì(€€€ô(€€€½¹ÍÐ…É¡¥Ù”õÉ•…Ñ•Ù¥‘•¹•É¡¥Ù”¡É½ÝÌ¤ì(€€€‘½Ý¹±½… Ñ¥­Ñ½¬µ¹…Ñ¥Ù”µ•Ù¥‘•¹”´œ­ÍÑ…Ñ”¹…½Õ¹Ð¬œ¹é¥Àœ±…É¡¥Ù”°…ÁÁ±¥…Ñ¥½¸½é¥Àœ¤ì(€€€Í•Ñ9½Ñ¥” áÁ½ÉÑ•¹…Ñ¥Ù”•Ù¥‘•¹”™½È€œ­É½ÝÌ¹±•¹Ñ ¬œÁ½ÍÑÌ¸=É¥¥¹…°Á¡½Ñ¼Í±¥‘•Ì°…ÁÑ¥½¸Ñ•áÐ…¹M!´ÈÔØ¡…Í¡•Ì…É”¥¹±Õ‘•Ý¡•É”…Ù…¥±…‰±”¸M¥¹•8UI1Ì…É”¹½Ð•áÁ½ÉÑ•¸œ¤ì(€ô¤ì)ô¤ì)™½È¡½¹ÍÐ¹…µ”½˜l±¥‰É…Éäœ°É•Ù¥•Üt¥ì(€™½È¡½¹ÍÐÍÕ™™¥à½˜lÍ•…É œ°™¥±Ñ•Èt¤¡¹…µ”¬œ´œ­ÍÕ™™¥à¤¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È¡ÍÕ™™¥àôôôÍ•…É œü¥¹ÁÕÐœè¡…¹”œ° ¤ôùíÍÑ…Ñ•m¹…µ”¬A…”tôÀíÉ•¹‘•É1¥ÍÐ¡¹…µ”ôôôÉ•Ù¥•Üœ¤íô¤ì(€‰¥¹¡¹…µ”¬œµÁÉ•Øœ° ¤ôùíÍÑ…Ñ•m¹…µ”¬A…”t´´íÉ•¹‘•É1¥ÍÐ¡¹…µ”ôôôÉ•Ù¥•Üœ¤íô¤í‰¥¹¡¹…µ”¬œµ¹•áÐœ° ¤ôùíÍÑ…Ñ•m¹…µ”¬A…”t¬¬íÉ•¹‘•É1¥ÍÐ¡¹…µ”ôôôÉ•Ù¥•Üœ¤íô¤ì)ô)‰¥¹ Í…Ù”µÍ•ÑÑ¥¹Ìœ° ¤ôùì(€½¹ÍÐ¹•áÐõ=‰©•Ð¹™É½µ¹ÑÉ¥•Ì¡l½Èœ°Ù¥Í¥½¸œ°ÍÁ•• œ°‘••Àt¹µ…À¡¬ôùm¬° Í•ÑÑ¥¹œ´œ­¬¤¹¡•­•‘t¤¤í¹•áÐ¹‘•Ù¥”ô Í•ÑÑ¥¹œµ‘•Ù¥”œ¤¹Ù…±Õ”ì(€¹•áÐ¹‰…Ñ¡1¥µ¥Ðô Í•ÑÑ¥¹œµ‰…Ñ µ±¥µ¥Ðœ¤¹Ù…±Õ”í¹•áÐ¹¥¹Ñ•ÉÙ…±M•½¹‘Ìõ9Õµ‰•È  Í•ÑÑ¥¹œµ¥¹Ñ•ÉÙ…°œ¤¹Ù…±Õ”¤ì(€Ý¥Ñ¡Q…Í¬ M…Ù”±½…°Í•ÑÑ¥¹Ìœ±…Íå¹Œ ¤ôùí…Ý…¥ÐÁÕÐ¡ÍÑ…Ñ”¹…½Õ¹Ð°Í•ÑÑ¥¹œœ°ÁÉ•™•É•¹•Ìœ±íÙ…±Õ”é¹•áÑô¤í…Ý…¥Ð¥¹Ù…±¥‘…Ñ•5½‘•° ¹…±åÍ¥ÌÍ•ÑÑ¥¹Ì¡…¹•œ¤íÍ•Ñ9½Ñ¥” M•ÑÑ¥¹ÌÍ…Ù•¸I•…¹…±åé”½¹™¥Éµ••á…µÁ±•ÌÕÍ¥¹œÑ¡”Í…µ”µ½‘”‰•™½É”Ù…±¥‘…Ñ¥¹œ……¥¸¸œ¤íô¤ì)ô¤ì)‰¥¹ •áÁ½ÉÐµ‰…­ÕÀœ° ¤ôùÝ¥Ñ¡Q…Í¬ áÁ½ÉÐ±½…°‰…­ÕÀœ±…Íå¹Œ ¤ôùí½¹ÍÐ‘…Ñ„õ…Ý…¥Ð•áÁ½ÉÑ½Õ¹Ð¡ÍÑ…Ñ”¹…½Õ¹Ð¤í‘½Ý¹±½… ½É…¹¥é•Èµ‰…­ÕÀ´œ­ÍÑ…Ñ”¹…½Õ¹Ð¬œ¹©Í½¸œ±)M=8¹ÍÑÉ¥¹¥™ä¡‘…Ñ„±¹Õ±°°È¤¤íÍ•Ñ9½Ñ¥” 	…­ÕÀ‘½Ý¹±½…‘•±½…±±ä¸-••À¥ÐÁÉ¥Ù…Ñ”¸œ¤íô¤¤ì)‰¥¹ •áÁ½ÉÐµÉ•ÍÕ±ÑÌœ° ¤ôùÝ¥Ñ¡Q…Í¬ áÁ½ÉÐÉ•Ù¥•ÜMXœ±…Íå¹Œ ¤ôùì(€½¹ÍÐÉ½ÝÌõmlÙ¥‘•½}¥œ°ÕÉ°œ°ÍÑ…ÑÕÌœ°½±±•Ñ¥½¸œ°½¹™¥Éµ•œ°½¹™¥‘•¹”œ°‘•ÍÉ¥ÁÑ¥½¸œ°ÑÉ…¹ÍÉ¥ÁÐœ°½Èœ°Í½ÕÉ•}¡…Í utì(€™½È¡½¹ÍÐØ½˜ÍÑ…Ñ”¹Ù¥‘•½Ì¥í½¹ÍÐŒõÍÑ…Ñ”¹½±±•Ñ¥½¹Ì¹™¥¹¡àôùà¹¥ôôô¡Ø¹±…‰•±ññØ¹ÁÉ•‘¥Ñ¥½¸ü¹½±±•Ñ¥½¹%¤¤íÉ½ÝÌ¹ÁÕÍ ¡mØ¹¥±Ø¹ÕÉ°±Ø¹ÍÑ…ÑÕÌ±Œü¹¹…µ•ñðœœ°„…Ø¹½¹™¥Éµ•±Ø¹ÁÉ•‘¥Ñ¥½¸ü¹½¹™¥‘•¹”üüœœ±Ø¹‘•ÍÉ¥ÁÑ¥½¸±Ø¹ÑÉ…¹ÍÉ¥ÁÐ±Ø¹½È±Ø¹Í½ÕÉ•!…Í¡t¤íô(€‘½Ý¹±½… ½É…¹¥é•ÈµÉ•Ù¥•Ü´œ­ÍÑ…Ñ”¹…½Õ¹Ð¬œ¹ÍØœ°qÕœ­É½ÝÌ¹µ…À¡ÈôùÈ¹µ…À¡ÍÙ•±°¤¹©½¥¸ œ°œ¤¤¹©½¥¸ qÉq¸œ¤°Ñ•áÐ½ÍØœ¤íÍ•Ñ9½Ñ¥” I•Ù¥•ÜMX‘½Ý¹±½…‘•±½…±±ä¸-••À¥ÐÁÉ¥Ù…Ñ”¸œ¤ì)ô¤¤ì)™½È¡½¹ÍÐm¥±…±±t½˜mlÑ•ÍÐµÑ•áÐœ±™…±Í•t±lÑ•ÍÐµ…±°œ±ÑÉÕ•ut¥‰¥¹¡¥±…Íå¹Œ ¤ôùì(€¥˜¡ÍÑ…Ñ”¹‰ÕÍä¥É•ÑÕÉ¸í¥˜ ……Ý…¥ÐÁ•Éµ¥ÍÍ¥½¹Ì¡íµ•‘¥„é™…±Í•ô¤¥íÍ•Ñ9½Ñ¥” 5½‘•°‘½Ý¹±½…‘ÌÝ•É”¹½ÐÁ•Éµ¥ÑÑ•¸œ±ÑÉÕ”¤íÉ•ÑÕÉ¸íô(€…Ý…¥ÐÝ¥Ñ¡Q…Í¬ Q•ÍÐ±½…°$µ½‘•±Ìœ±Í¥¹…°ôù¡…¹‘±•5½‘•±Q•ÍÐ¡…±°±Í¥¹…°¤±í…½Õ¹Ðé™…±Í•ô¤ì)ô¤ì( ‰Õ¥±µ¥¹™¼œ¤¹Ñ•áÑ½¹Ñ•¹ÐôY•ÉÍ¥½¸€œ­¡É½µ”¹ÉÕ¹Ñ¥µ”¹•Ñ5…¹¥™•ÍÐ ¤¹Ù•ÉÍ¥½¸¬œƒ
-Ü€œ­YIM%=8¬œƒ
-Ü€œ­=‰©•Ð¹Ù…±Õ•Ì¡5=1L¤¹µ…À¡´ôù´¹±…‰•°¤¹©½¥¸ œ€¼€œ¤ì(¡…Íå¹Œ ¤ôùì(€½¹ÍÐÌõ…Ý…¥Ð¡É½µ”¹ÍÑ½É…”¹±½…°¹•Ð …Ñ¥Ù•½Õ¹Ðœ¤ì(€¥˜¡Ù…±¥‘=Ý¹•È¡Ì¹…Ñ¥Ù•½Õ¹Ð¤¥…Ý…¥ÐÍ•Ñ½Õ¹Ð¡Ì¹…Ñ¥Ù•½Õ¹Ð¤í•±Í”É•¹‘•È ¤ì(€…Ý…¥ÐÑ…‰Ì ¤ì)ô¤ ¤¹…Ñ ¡”ôùÍ•Ñ9½Ñ¥”¡•ÉÉ½ÉQ•áÐ¡”¤±ÑÉÕ”¤¤ì((
+import {ownerKey,validOwner,validId,videoLink,collectionLink,parseFavoriteExport,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean} from './core.mjs';
+import {list,get,put,putMany,mergeVideos,exportAccount,importBackup,importHistorical} from './db.mjs';
+import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor} from './model-client.mjs';
+import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
+import {prepareManual,reconcileManual} from './placement.mjs';
+import {parseTikTokArchive,createEvidenceArchive} from './archive.mjs';
+const APP='tiktok-organizer-local-v1';
+const DEFAULT={ocr:true,vision:true,speech:true,deep:false,device:'wasm',batchLimit:'all',intervalSeconds:1};
+const $=id=>document.getElementById(id);
+const state={account:'',settings:{...DEFAULT},videos:[],collections:[],journal:[],legacyJournal:[],legacyMemberships:[],legacyExceptions:[],scopeExclusions:[],photoDecisions:[],memberships:[],batchRuns:[],legacyAudit:null,membershipAudit:null,inventory:null,model:null,busy:false,stop:false,controller:null,tabId:null,page:'overview',libraryPage:0,reviewPage:0,models:null};
+const labels={queued:'Queued',analyzing:'Interrupted analysis',review:'Needs review',suggested:'Eligible suggestion',needs_content:'Missing content',error:'Analysis error',confirmed:'Confirmed',excluded:'Excluded'};
+const el=(tag,text='',cls='')=>{const x=document.createElement(tag);if(text!==''&&text!=null)x.textContent=String(text);if(cls)x.className=cls;return x;};
+const button=(text,action,cls='secondary')=>{const x=el('button',text,cls);x.addEventListener('click',action);x.disabled=state.busy;return x;};
+const link=(text,url)=>{const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
+const errorText=e=>String(e?.message||e).slice(0,500);
+const setNotice=(text,error=false)=>{const n=$('notice');n.hidden=!text;n.textContent=text;n.classList.toggle('error',error);};
+const progress=(data={})=>{$('busy-detail').textContent=String(data.message||'');if(Number.isFinite(data.progress))$('busy-progress').value=Math.max(0,Math.min(100,data.progress));else $('busy-progress').removeAttribute('value');};
+function goto(page){
+  if(!['overview','library','review','collections','activity','settings'].includes(page))return;
+  state.page=page;
+  for(const s of document.querySelectorAll('.page'))s.hidden=s.id!=='page-'+page;
+  for(const b of document.querySelectorAll('[data-page]')){if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+  $('page-title').textContent=page[0].toUpperCase()+page.slice(1);
+  render();window.scrollTo({top:0});
+}
+function requireAccount(){if(!state.account)throw Error('Choose your TikTok account in Overview first.');return state.account;}
+function busyUI(active,title='Working'){
+  state.busy=active;$('busy-panel').hidden=!active;$('busy-title').textContent=title;
+  if(active){state.stop=false;state.controller=new AbortController();progress({message:'Startingâ€¦'});}
+  for(const b of document.querySelectorAll('button:not([data-page]):not([data-goto]),input,select')){
+    if(b.id==='pause')continue;b.disabled=active;
+  }
+  $('pause').disabled=!active;
+}
+async function withTask(title,fn,{account=true}={}){
+  if(state.busy){setNotice('Another task is running.',true);return;}
+  if(account&&!state.account){setNotice('Choose your account first.',true);goto('overview');return;}
+  busyUI(true,title);setNotice('');
+  try{
+    if(!navigator.locks)throw Error('This browser does not support safe exclusive processing. Use a current Chromium browser.');
+    await navigator.locks.request('tiktok-local-organizer:'+String(state.account||'setup'),{mode:'exclusive',ifAvailable:true},async lock=>{
+      if(!lock)throw Error('This account is open in another processing tab. Stop that task first.');
+      if(state.account)await reload(false);
+      await fn(state.controller.signal);
+    });
+  }catch(e){setNotice(errorText(e),true);}
+  finally{state.models?.stop();state.models=null;busyUI(false);if(state.account)await reload().catch(e=>setNotice(errorText(e),true));else render();}
+}
+async function permissions({models=true,media=true}={}){
+  // Must run in the direct user gesture, before asynchronous storage reads.
+  const origins=[...(models?MODEL_ORIGINS:[]),...(media?MEDIA_ORIGINS:[])];
+  if(!origins.length)return true;
+  try{return await chrome.permissions.request({origins});}catch(e){setNotice('Permission request failed: '+errorText(e),true);return false;}
+}
+function localModels(){if(!state.models)state.models=new LocalModels(progress,state.settings.device);return state.models;}
+async function tabs(){
+  const results=await chrome.tabs.query({url:'https://www.tiktok.com/*'});
+  const selected=$('tab-select'),old=Number(selected.value)||state.tabId;
+  selected.replaceChildren(el('option',results.length?'Choose a TikTok tab':'No TikTok tab open'));
+  selected.firstChild.value='';
+  for(const t of results){const option=el('option',String(t.title||'TikTok').slice(0,80)+' Â· '+new URL(t.url).pathname);option.value=String(t.id);selected.append(option);}
+  if(results.some(t=>t.id===old))selected.value=String(old);else if(results.length===1)selected.value=String(results[0].id);
+  state.tabId=Number(selected.value)||null;
+  return results;
+}
+async function call(action,args={},explicitTab=null){
+  const id=explicitTab??state.tabId;if(!id)throw Error('Choose an open TikTok tab on Overview.');
+  const tab=await chrome.tabs.get(id);
+  if(!tab.url?.startsWith('https://www.tiktok.com/'))throw Error('Selected tab is no longer on TikTok.');
+  const message={app:APP,action,account:state.account,...args};
+  let result;
+  try{result=await chrome.tabs.sendMessage(id,message);}
+  catch(e){
+    if(!/Receiving end does not exist|Could not establish connection|message port closed/i.test(errorText(e)))throw e;
+    // Existing tabs from before installation may not yet have the content script.
+    await chrome.scripting.executeScript({target:{tabId:id},files:['content.js']});
+    result=await chrome.tabs.sendMessage(id,message);
+  }
+  if(!result?.ok)throw Error(result?.error||'TikTok tab did not return valid evidence.');
+  return result.data;
+}
+async function collectionTab(collection){
+  const results=await chrome.tabs.query({url:'https://www.tiktok.com/*'});
+  const matches=results.filter(t=>{try{return new URL(t.url).pathname.match(/\/collection\/.+-(\d{8,22})\/?$/)?.[1]===collection.id&&new URL(t.url).pathname.toLowerCase().startsWith('/@'+state.account+'/');}catch{return false;}});
+  if(matches.length!==1)throw Error('Open exactly one tab for the selected collection (use Open collection), then retry.');
+  return matches[0].id;
+}
+async function waitForTabComplete(tabId,signal,timeout=45000){
+  const current=await chrome.tabs.get(tabId);if(current.status==='complete')return;
+  await new Promise((resolve,reject)=>{
+    let done=false,timer;
+    const finish=e=>{if(done)return;done=true;clearTimeout(timer);chrome.tabs.onUpdated.removeListener(listener);signal?.removeEventListener('abort',abort);e?reject(e):resolve();};
+    const listener=(id,change)=>{if(id===tabId&&change.status==='complete')finish();};
+    const abort=()=>finish(signal.reason||Error('Cancelled'));
+    timer=setTimeout(()=>finish(Error('TikTok collection page load timed out.')),timeout);
+    chrome.tabs.onUpdated.addListener(listener);signal?.addEventListener('abort',abort,{once:true});
+    if(signal?.aborted)abort();
+  });
+}
+async function navigateTabAndWait(tabId,url,signal,timeout=45000){
+  const current=await chrome.tabs.get(tabId);if(current.url===url&&current.status==='complete')return;
+  await new Promise((resolve,reject)=>{
+    let done=false,timer;
+    const finish=e=>{if(done)return;done=true;clearTimeout(timer);chrome.tabs.onUpdated.removeListener(listener);signal?.removeEventListener('abort',abort);e?reject(e):resolve();};
+    const listener=(id,change,tab)=>{if(id===tabId&&tab?.url===url&&change.status==='complete')finish();};
+    const abort=()=>finish(signal.reason||Error('Cancelled'));
+    timer=setTimeout(()=>finish(Error('TikTok navigation timed out.')),timeout);
+    chrome.tabs.onUpdated.addListener(listener);signal?.addEventListener('abort',abort,{once:true});
+    chrome.tabs.update(tabId,{url}).then(tab=>{if(tab.url===url&&tab.status==='complete')finish();},finish);
+    if(signal?.aborted)abort();
+  });
+}
+async function readMembers(collectionId){
+  const c=state.collections.find(x=>x.id===collectionId);if(!c)throw Error('Collection not in local inventory');
+  return call('members',{collectionId},await collectionTab(c));
+}
+async function setAccount(account){
+  const a=ownerKey(account);if(!validOwner(a))throw Error('Enter a valid TikTok username.');
+  state.account=a;$('account-input').value=a;
+  await chrome.storage.local.set({activeAccount:a});
+  state.libraryPage=state.reviewPage=0;
+  await reload();
+}
+async function reload(redraw=true){
+  if(!state.account)return;
+  const a=state.account;
+  const [v,c,j,inv,model,settings,legacyJournal,legacyMemberships,legacyExceptions,scopeExclusions,photoDecisions,memberships,batchRuns,legacyAudit,membershipAudit]=await Promise.all([
+    list(a,'video'),list(a,'collection'),list(a,'journal'),get(a,'inventory','latest'),get(a,'model','latest'),get(a,'setting','preferences'),
+    list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest')
+  ]);
+  state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
+  if(redraw){updateSettings();render();}
+}
+function updateSettings(){
+  for(const k of ['ocr','vision','speech','deep'])$('setting-'+k).checked=!!state.settings[k];
+  $('setting-device').value=state.settings.device;
+  $('setting-batch-limit').value=String(state.settings.batchLimit??'all');
+  $('setting-interval').value=String(state.settings.intervalSeconds??1);
+}
+function invMessage(){
+  if(!state.account)return 'Choose your TikTok account first.';
+  if(!state.inventory)return 'No collection inventory yet. Sync from your own TikTok profile.';
+  const i=state.inventory,g=inventoryStatus(i,state.account);
+  const c=i.cards?.length??0,a=i.api?.length??0,n=i.reported??'unknown';
+  return 'Visible cards '+c+' / '+n+' Â· Native list '+a+' / '+(i.apiTotal??'unknown')+'. '+g.reason+(i.error?' '+i.error:'');
+}
+function modelMessage(){
+  const m=state.model;
+  if(!m)return 'No validated personal model yet. Confirm authentic examples, then train & validate. Ranking scores are not probabilities; automatic eligibility remains off.';
+  const {train,tune,calibration,test}=m.counts||{};
+  const t=m.test||{},precision=t.total?(100*t.correct/t.total).toFixed(1)+'%':'not measurable';
+  return (m.passed?'Independent validation passed for '+m.classes.length+' collection(s).':'Independent validation has not passed.')+' Train '+(train||0)+' Â· Tune '+(tune||0)+' Â· Calibrate '+(calibration||0)+' Â· Test '+(test||0)+'. Accepted held-out results '+(t.correct||0)+' / '+(t.total||0)+'; precision '+precision+'. Settings, evidence or collection changes invalidate the old model.';
+}
+function render(){
+  $('active-account').textContent=state.account?'@'+state.account:'No account selected';
+  $('setup-state').textContent=state.account&&state.videos.length&&state.collections.length?'Ready to analyze':'Setup';
+  $('inventory-status').textContent=invMessage();$('collection-inventory').textContent=invMessage();$('model-status').textContent=modelMessage();
+  const metrics=$('metrics');metrics.replaceChildren();
+  const stats=[['Imported posts',state.videos.length],['Active scope',state.videos.filter(v=>!v.excluded).length],['Excluded',state.videos.filter(v=>v.excluded).length],['Analyzed',state.videos.filter(v=>v.authentic&&v.prediction).length]];
+  for(const [name,value] of stats){const d=el('div','','metric');d.append(el('span',name),el('strong',value));metrics.append(d);}
+  $('migration-status').textContent=state.videos.length+' imported posts Â· '+state.scopeExclusions.length+' scope exclusions Â· '+state.photoDecisions.length+' historical photo decisions Â· '+state.legacyJournal.length+' historical placement operations.';
+  $('queue-status').textContent=Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>k+': '+v).join(' Â· ')||'No imported posts yet.';
+  $('membership-audit-status').textContent=state.membershipAudit?.summary?JSON.stringify(state.membershipAudit.summary):'No full membership audit yet.';
+  renderList(false);renderList(true);renderCollections();renderJournal();
+}
+function filterVideos(review){
+  const search=$(review?'review-search':'library-search').value.toLowerCase().trim(),filter=$(review?'review-filter':'library-filter').value;
+  return state.videos.filter(v=>{
+    if(review){
+      if(v.excluded)return false;
+      if(filter==='confirmed'){if(!v.confirmed)return false;}
+      else if(v.confirmed||v.status==='queued'||v.status==='analyzing')return false;
+      if(filter==='authentic'&&!v.authentic)return false;
+      if(filter==='needs_content'&&v.status!=='needs_content')return false;
+    }else if(filter&&(v.status!==filter&&(filter!=='queued'||v.status!=='analyzing')))return false;
+    const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));
+    return !search||[v.id,v.description,v.transcript,v.creator,c?.name,v.legacySuggestion].filter(Boolean).join(' ').toLowerCase().includes(search);
+  }).sort((a,b)=>String(b.sourceCheckedAt||b.savedAt||'').localeCompare(String(a.sourceCheckedAt||a.savedAt||''))||a.id.localeCompare(b.id));
+}
+function renderList(review){
+  const name=review?'review':'library',node=$(name+'-rows'),items=filterVideos(review),key=review?'reviewPage':'libraryPage',max=Math.max(0,Math.ceil(items.length/30)-1);
+  state[key]=Math.max(0,Math.min(max,state[key]));
+  const offset=state[key]*30;
+  node.replaceChildren();
+  if(!items.length)node.append(el('div',review?'No matching reviewed or analyzed items. Start an analysis from Overview.':'No matching videos. Import your favorites first.','empty'));
+  for(const v of items.slice(offset,offset+30))node.append(videoRow(v,review));
+  $(name+'-count').textContent=items.length?(offset+1)+'â€“'+Math.min(offset+30,items.length)+' of '+items.length:'0 items';
+  $(name+'-prev').disabled=state.busy||state[key]===0;$(name+'-next').disabled=state.busy||state[key]>=max;
+}
+function videoRow(v,review){
+  const record=el('article','','record'),head=el('div','','record-head'),left=el('div'),c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));
+  left.append(el('h3',clean(v.description,180)||'Video '+v.id),el('small',(v.creator?'@'+v.creator+' Â· ':'')+(v.mediaType||'video')+' Â· '+v.id+(v.favorite?' Â· favorite':' Â· not confirmed as favorite')));
+  head.append(left,el('span',labels[v.status]||v.status||'Queued','tag'));record.append(head);
+  const p=el('p',c?'Collection: '+c.name+(v.confirmed?' (confirmed)':' (suggested)'):'No collection suggestion');
+  record.append(p);
+  if(v.prediction){
+    const conf=Number.isFinite(v.prediction.confidence)?'Calibration estimate '+Math.floor(100*v.prediction.confidence)+'% (held-out lower bound)':'Uncalibrated ranking; confidence unavailable';
+    record.append(el('small',conf+' Â· '+(v.authentic?'exact native source':'source not verified')));
+    if(v.prediction.ranking?.length){
+      const ranks=el('div','','rank');for(const r of v.prediction.ranking.slice(0,3)){
+        const line=el('div','','rank-row'),bar=el('span','','bar'),i=el('i');i.style.width=Math.max(0,Math.min(100,r.score*100))+'%';bar.append(i);line.append(el('span',r.name),bar,el('span',(r.score*100).toFixed(1)));ranks.append(line);
+      }record.append(ranks,el('small','Ranking scores, not confidence percentages.'));
+    }
+  }
+  if(v.legacySuggestion)record.append(el('small','Imported suggestion (unverified): '+v.legacySuggestion));
+  if(v.legacyConfidence!=null)record.append(el('small','Historical confidence: '+Math.round(v.legacyConfidence*100)+'% Â· not a current calibrated score'));
+  if(v.excluded)record.append(el('small','Excluded from active scope: '+(v.exclusionReason||'historical user-approved exclusion')));
+  if(v.historicalPhotoDecision)record.append(el('small','Historical photo decision preserved Â· review required before any new action'));
+  if(v.manualFrame)record.append(el('small','Manual visible frame captured: '+v.manualFrame.capturedAt+' Â· SHA-256 '+v.manualFrame.sha256));
+  if(v.observedLabel)record.append(el('p','Existing membership observed: '+(state.collections.find(c=>c.id===v.observedLabel)?.name||v.observedLabel)));
+  const d=el('details');d.append(el('summary','Evidence & diagnostics'));
+  for(const [label,value] of [['Description',v.description],['Transcript ('+(v.transcriptSource||'unknown')+')',v.transcript],['OCR',v.ocr],['Evidence SHA-256',v.sourceHash],['Manual frame metadata',v.manualFrame?JSON.stringify({...v.manualFrame,blob:undefined},null,2):''],['Analysis warnings',(v.analysisIssues||[]).join('\n')],['Historical classification record',v.legacyRecord?JSON.stringify(v.legacyRecord,null,2):''],['Historical photo decision',v.historicalPhotoDecision?JSON.stringify(v.historicalPhotoDecision,null,2):''],['Error',v.error]]){
+    if(value)d.append(el('h3',label),el('p',String(value),'excerpt'));
+  }
+  if(d.children.length===1)d.append(el('p','No evidence captured yet.'));
+  record.append(d);
+  const actions=el('div','','actions');
+  if(videoLink(v.url)?.id===v.id)actions.append(link('Open TikTok post â†—',v.url));
+  if(!review&&!v.excluded)actions.append(button('Queue for analysis',()=>withTask('Queue item',async()=>{const old=await get(state.account,'video',v.id);await put(state.account,'video',v.id,{...old,status:'queued',error:''});setNotice('Item queued. Confirmed labels are preserved.');})));
+  if(review&&state.collections.length){
+    const select=el('select');select.setAttribute('aria-label','Collection for '+v.id);
+    const placeholder=el('option','Choose existing collection');placeholder.value='';select.append(placeholder);
+    for(const c of state.collections){const o=el('option',c.name);o.value=c.id;select.append(o);}
+    select.value=v.label||v.prediction?.collectionId||v.observedLabel||'';
+    const confirm=button(v.confirmed?'Save correction':'Confirm collection',()=>withTask('Save review',async()=>{
+      const id=select.value;
+      if(!state.collections.some(x=>x.id===id))throw Error('Select an existing collection.');
+      const current=await get(state.account,'video',v.id);
+      if(!current)throw Error('Video no longer exists.');
+      const next={...current,label:id,confirmed:true,confirmedAt:new Date().toISOString(),status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
+      await put(state.account,'video',v.id,next);
+      await invalidateModel('New user feedback');
+      setNotice(current.authentic?'Confirmed locally. This example may train the next validated model.':'Label saved locally. No authentic evidence yet, so it will not train the model.');
+    }),'primary');
+    actions.append(select,confirm);
+    if(v.confirmed&&v.label){
+      actions.append(button('Prepare manual placement',()=>withTask('Prepare placement',async()=>{
+        const current=await get(state.account,'video',v.id),target=state.collections.find(x=>x.id===current.label);
+        const op=await prepareManual({account:state.account,video:current,collection:target,snapshot:state.inventory,readMembers,legacyJournal:state.legacyJournal});
+        if(op.status==='already_present'){setNotice('Already present. No TikTok change is needed.');return;}
+        setNotice('Journal reserved. Open the post in TikTok, add it to the exact collection using TikTok, then verify in Activity.');
+        goto('activity');
+      })));
+    }
+  }
+  record.append(actions);return record;
+}
+function renderCollections(){
+  const node=$('collection-rows');node.replaceChildren();
+  if(!state.collections.length){node.append(el('div','No collections. Open Favorites > Collections in TikTok and sync.','empty'));return;}
+  for(const c of state.collections){
+    const card=el('article','','record'),head=el('div','','record-head'),left=el('div');
+    const membership=state.memberships.find(x=>x.id===c.id)?.snapshot;
+    left.append(el('h3',c.name),el('small',c.id+' Â· '+(Number.isSafeInteger(c.count)?c.count+' observed items':'count unknown')));
+    head.append(left,el('span',c.verified?'Native identity matched':'Needs verification','tag'));card.append(head);
+    if(membership)card.append(el('small','Last membership audit: '+membership.ids.length+' IDs Â· '+(membership.complete&&membership.ids.length===c.count?'count matched':'count mismatch or incomplete')+' Â· '+(membership.checkedAt||'time unknown')));
+    const desc=el('input');desc.placeholder='Describe the content that belongs here';desc.value=c.description||'';desc.maxLength=500;desc.setAttribute('aria-label','Description for '+c.name);desc.disabled=state.busy;
+    const row=el('div','','inline');row.append(desc,button('Save description',()=>withTask('Save collection profile',async()=>{
+      const current=await get(state.account,'collection',c.id);if(!current)throw Error('Collection no longer exists');
+      await put(state.account,'collection',c.id,{...current,description:clean(desc.value,500),embedding:null,embeddingKey:''});await invalidateModel('Collection profile changed');setNotice('Collection description saved.');
+    })));card.append(row);
+    const actions=el('div','','actions');
+    if(c.url)actions.append(link('Open collection â†—',c.url));
+    actions.append(button('Read existing members',()=>withTask('Read collection members',async()=>{
+      const snapshot=await readMembers(c.id);
+      await put(state.account,'membership',c.id,{snapshot});
+      const current=new Map(state.videos.map(v=>[v.id,v]));
+      const updates=snapshot.ids.map(id=>({...current.get(id),id,url:current.get(id)?.url||'https://www.tiktok.com/@_/video/'+id,source:current.get(id)?.source||'observed-member',favorite:current.get(id)?.favorite===true,observedLabel:c.id,confirmed:current.get(id)?.confirmed===true,status:current.get(id)?.status||'queued'}));
+      await putMany(state.account,'video',updates);
+      setNotice('Read '+snapshot.ids.length+' exact members. Existing placement is not treated as a confirmed training label.');
+    })));
+    card.append(actions);node.append(card);
+  }
+}
+function renderJournal(){
+  const node=$('journal-rows');node.replaceChildren();
+  if(!state.journal.length&&!state.legacyJournal.length){node.append(el('div','No placement operations recorded.','empty'));}
+  for(const j of [...state.journal].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))){
+    const card=el('article','','record'),head=el('div','','record-head'),c=state.collections.find(x=>x.id===j.collectionId),v=state.videos.find(x=>x.id===j.videoId);
+    head.append(el('h3',(c?.name||j.collectionId)+' Â· '+j.videoId),el('span',j.status,'tag'));card.append(head,el('small',j.createdAt||j.source||'Imported history'));
+    if(j.error)card.append(el('p',j.error));
+    if(['reserved','uncertain'].includes(j.status)){
+      card.append(el('p','No automatic retry. Read the current exact collection membership to reconcile this operation.'));
+      const actions=el('div','','actions');
+      if(c?.url)actions.append(link('Open exact collection â†—',c.url));
+      if(v?.url&&videoLink(v.url)?.id===v.id)actions.append(link('Open exact post â†—',v.url));
+      actions.append(button('Verify / reconcile read-only',()=>withTask('Verify placement',async()=>{
+        const result=await reconcileManual({account:state.account,operationId:j.id,readMembers});
+        setNotice(result.status==='verified'?'Exact new membership independently verified.':'Result uncertain. No retry; subsequent operations remain blocked.',result.status!=='verified');
+      })));
+      card.append(actions);
+    }
+    node.append(card);
+  }
+  if(state.legacyJournal.length){
+    node.append(el('h3','Previous Organizer history Â· read-only'));
+    const unresolved=j=>['uncertain','reconciled','reserved','uncertain_absent'].includes(j.status);
+    for(const j of [...state.legacyJournal].sort((a,b)=>Number(unresolved(b))-Number(unresolved(a))||String(b.verifiedAt||b.reservedAt||'').localeCompare(String(a.verifiedAt||a.reservedAt||''))).slice(0,100)){
+      const card=el('article','','record'),head=el('div','','record-head'),ids=(j.videoIds||[]).join(', ');
+      head.append(el('h3',(j.collection||'Unknown collection')+' Â· '+ids),el('span',j.status,'tag'));card.append(head);
+      card.append(el('small',(j.reservedAt||'Historical record')+(j.verifiedAt?' Â· '+j.verifiedAt:'')),el('p','Historical operation. No automatic retry or write is available in this app.'));
+      if(j.beforeCount!=null||j.afterCount!=null)card.append(el('small','Previous counts: '+(j.beforeCount??'unknown')+' â†’ '+(j.afterCount??'unknown')));
+      if(['uncertain','reconciled','reserved','uncertain_absent'].includes(j.status)){
+        const c=state.collections.find(x=>x.name===j.collection),actions=el('div','','actions');
+        if(c?.url)actions.append(link('Open exact collection â†—',c.url));
+        if(c)actions.append(button('Check current membership (read-only)',()=>withTask('Reconcile historical operation',async()=>{
+          const snapshot=await readMembers(c.id);
+          const present=(j.videoIds||[]).filter(id=>snapshot.ids.includes(id)),absent=(j.videoIds||[]).filter(id=>!snapshot.ids.includes(id));
+          const status=absent.length?'uncertain_absent':'reconciled_present';
+          await put(state.account,'legacyJournal',j.id,{...j,status,presentVideoIds:present,absentVideoIds:absent,reconciledAt:new Date().toISOString(),readback:{collectionId:c.id,complete:snapshot.complete,checkedAt:snapshot.checkedAt}});
+          setNotice(absent.length?'Historical operation remains quarantined: '+absent.length+' video(s) are absent. No retry is permitted.':'Every video from this historical operation is currently present. It is marked reconciled; no TikTok changes were made.',!!absent.length);
+        })));
+        card.append(actions);
+      }else if(j.status==='reconciled_present')card.append(el('p','Current membership was independently confirmed in the new app. No repeat operation is needed.'));
+      node.append(card);
+    }
+    if(state.legacyJournal.length>100)node.append(el('small','Showing the latest 100 of '+state.legacyJournal.length+' historical operations. Full history is preserved in local backup.'));
+  }
+  if(state.batchRuns.length){
+    node.append(el('h3','Analysis batch history'));
+    for(const run of [...state.batchRuns].sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||''))).slice(0,20)){
+      const card=el('article','','record'),head=el('div','','record-head');
+      head.append(el('h3',run.startedAt||'Analysis run'),el('span',run.status||'unknown','tag'));
+      card.append(head,el('small',(run.processed||0)+' processed Â· '+(run.unavailable||0)+' unavailable Â· '+(run.failed||0)+' failed Â· limit '+(run.limit||'all')));
+      node.append(card);
+    }
+  }
+}
+async function invalidateModel(reason){
+  await put(state.account,'model','latest',{value:null,invalidatedReason:reason});
+  state.model=null;
+  const changed=state.videos.filter(v=>v.prediction?.confidence!=null||v.prediction?.automaticEligible||v.status==='suggested').map(v=>({...v,status:v.confirmed?'confirmed':v.status==='suggested'?'review':v.status,prediction:v.prediction?{...v.prediction,confidence:null,automaticEligible:false,modelSignature:null}:null}));
+  if(changed.length){
+    const current=new Map((await list(state.account,'video')).map(v=>[v.id,v]));
+    await putMany(state.account,'video',changed.map(v=>{const old=current.get(v.id);return {...old,status:old.confirmed?'confirmed':old.status==='suggested'?'review':old.status,prediction:old.prediction?{...old.prediction,confidence:null,automaticEligible:false,modelSignature:null}:null};}));
+  }
+}
+async function syncCollections(){
+  const snap=await call('inventory');
+  if(snap.account!==state.account)throw Error('Collection inventory account mismatch.');
+  await put(state.account,'inventory','latest',{snapshot:snap});
+  const all=await list(state.account,'collection'),prior=new Map(all.map(c=>[c.id,c]));
+  const seen=new Set(),rows=[];
+  for(const c of snap.cards||[]){
+    if(!validId(c.id)||c.owner!==state.account||typeof c.name!=='string')continue;
+    const old=prior.get(c.id),api=snap.api?.find(a=>a.id===c.id&&a.name===c.name&&a.count===c.count);
+    rows.push({...old,...c,description:old?.description||'',verified:!!api&&snap.ownProfile===true,active:true});seen.add(c.id);
+  }
+  for(const c of snap.api||[]){
+    if(seen.has(c.id)||!validId(c.id))continue;
+    const old=prior.get(c.id);
+    rows.push({...old,...c,description:old?.description||'',verified:false,active:true});seen.add(c.id);
+  }
+  for(const old of all)if(!seen.has(old.id))rows.push({...old,verified:false,active:snap.complete!==true&&old.active!==false});
+  await putMany(state.account,'collection',rows);await invalidateModel('Collection inventory refreshed');
+  setNotice('Collection sync complete: '+snap.cards.length+' visible cards, '+snap.api.length+' native identities. '+(snap.complete?'Inventory consistent.':'Placement blocked: '+(snap.error||'Incomplete inventory.')),!snap.complete);
+}
+async function auditAllCollections(signal){
+  const inv=inventoryStatus(state.inventory,state.account);
+  if(!inv.ok)throw Error('Sync a complete, recent own-account collection inventory first: '+inv.reason);
+  if(!state.collections.length||state.collections.length>100)throw Error('No supported collection inventory or more than 100 collections.');
+  const first=state.collections.find(c=>c.url);
+  if(!first)throw Error('No exact collection page URL available. Sync collections again.');
+  if(!state.tabId)throw Error('Select your authenticated TikTok tab first.');
+  const tabId=state.tabId,original=await chrome.tabs.get(tabId);
+  if(!original.url?.startsWith('https://www.tiktok.com/'))throw Error('Selected tab is no longer on TikTok.');
+  let navigated=false;
+  try{
+    if(!collectionLink(original.url)||collectionLink(original.url).owner!==state.account){
+      progress({message:'Opening one existing collection in the selected TikTok tab'});
+      await navigateTabAndWait(tabId,first.url,signal);navigated=true;
+    }
+    let owner=null,lastAccountInfo=null;
+    for(let i=0;i<20&&!owner;i++){
+      if(signal.aborted)throw signal.reason;
+      const r=await call('account',{},tabId);lastAccountInfo=r;owner=r.owner;
+      if(!owner)await new Promise(r=>setTimeout(r,500));
+    }
+    if(owner!==state.account){const info=await chrome.tabs.get(tabId);throw Error('Selected TikTok tab did not authenticate as the chosen own account. '+JSON.stringify({owner,lastAccountInfo,url:info.url,status:info.status}));}
+    let total=0,complete=0;
+    for(let i=0;i<state.collections.length;i++){
+      if(signal.aborted)throw signal.reason;
+      const c=state.collections[i];
+      progress({message:'Auditing '+(i+1)+' / '+state.collections.length+' Â· '+c.name,progress:100*i/state.collections.length});
+      const snapshot=await call('auditMembers',{collectionId:c.id,name:c.name,count:c.count},tabId);
+      if(snapshot.account!==state.account||snapshot.collectionId!==c.id||snapshot.complete!==true||snapshot.ids.length!==c.count)throw Error('Independent membership verification failed for '+c.name);
+      await put(state.account,'membership',c.id,{snapshot});
+      total+=snapshot.ids.length;complete++;
+    }
+    const memberships=await list(state.account,'membership'),ids=new Set(),all=[];
+    for(const row of memberships){if(!state.collections.some(c=>c.id===row.id)||row.snapshot?.complete!==true)continue;for(const id of row.snapshot.ids){ids.add(id);all.push(id);}}
+    const favoriteIds=new Set(state.videos.filter(v=>v.favorite&&!v.excluded).map(v=>v.id));
+    const summary={collectionsAudited:complete,collectionsExpected:state.collections.length,totalMemberships:all.length,uniqueVideoIds:ids.size,duplicateMemberships:all.length-ids.size,importedFavorites:favoriteIds.size,unassignedImportedFavorites:favoriteIds.size?[...favoriteIds].filter(id=>!ids.has(id)).length:null,membershipsNotInFavoriteExport:favoriteIds.size?[...ids].filter(id=>!favoriteIds.has(id)).length:null,checkedAt:new Date().toISOString(),complete:complete===state.collections.length};
+    await put(state.account,'membershipAudit','latest',{summary});
+    await reload();
+    setNotice('Read-only audit complete: '+complete+' / '+state.collections.length+' collections, '+total+' memberships, '+ids.size+' unique IDs, '+(all.length-ids.size)+' duplicate memberships. No TikTok changes were made.');
+  }finally{if(navigated&&original.url)await navigateTabAndWait(tabId,original.url,null).catch(()=>{});}
+}
+async function prepareProfiles(models,signal){
+  if(state.collections.length<2)throw Error('Sync at least two existing collections first.');
+  if(state.collections.length>200)throw Error('This preview supports at most 200 collections per account.');
+  const profiles=[];
+  for(let i=0;i<state.collections.length;i++){
+    if(signal.aborted)throw signal.reason;
+    const c=state.collections[i],profile=c.name+(c.description?' : '+c.description:''),key=TEXT_KEY+':'+await sha256(profile);
+    let embedding=c.embedding;
+    if(!Array.isArray(embedding)||c.embeddingKey!==key){
+      progress({message:'Preparing collection '+(i+1)+' / '+state.collections.length+' Â· '+c.name,progress:100*i/state.collections.length});
+      embedding=await models.text(profile,'passage');
+      await put(state.account,'collection',c.id,{...c,embedding,embeddingKey:key});
+    }
+    profiles.push({...c,embedding,embeddingKey:key});
+  }
+  return profiles;
+}
+async function runAnalysis(signal){
+  const allQueued=state.videos.filter(v=>!v.excluded&&['queued','analyzing'].includes(v.status));
+  const limit=state.settings.batchLimit==='all'?allQueued.length:Math.max(1,Math.min(500,Number(state.settings.batchLimit)||10));
+  const queue=allQueued.slice(0,limit);
+  if(!queue.length){setNotice('No queued active posts. Import the old Organizer data or queue items from Library.');return;}
+  const runId=crypto.randomUUID(),startedAt=new Date().toISOString();
+  const run={id:runId,status:'running',startedAt,limit:state.settings.batchLimit,queued:queue.length,processed:0,analyzed:0,unavailable:0,failed:0};
+  await put(state.account,'batchRun',runId,run);
+  const models=localModels();let profiles;
+  try{profiles=await prepareProfiles(models,signal);}catch(e){
+    await put(state.account,'batchRun',runId,{...run,status:signal.aborted?'paused':'stopped',processed:0,analyzed:0,unavailable:0,failed:0,finishedAt:new Date().toISOString(),error:errorText(e)});
+    throw e;
+  }
+  const signature=await modelSignature(profiles,state.videos);
+  let analyzed=0,unavailable=0,failed=0,processed=0;
+  for(const v of queue){
+    if(signal.aborted||state.stop)break;
+    const original=await get(state.account,'video',v.id);
+    await put(state.account,'video',v.id,{...original,status:'analyzing',error:''});
+    progress({message:'Capturing exact source '+(processed+1)+' / '+queue.length+' Â· '+v.id,progress:100*processed/queue.length});
+    let source;
+    try{source=await call('evidence',{id:v.id});if(source?.id!==v.id||!source.authentic)throw Error('Exact source identity did not match.');}
+    catch(e){
+      if(signal.aborted){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
+      await put(state.account,'video',v.id,{...original,status:'needs_content',error:errorText(e)});
+      unavailable++;processed++;
+      await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
+      if(/own TikTok profile|account|HTTP (?:401|403|429)|no longer on TikTok/i.test(errorText(e))){setNotice('Analysis stopped: '+errorText(e),true);break;}
+      await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));continue;
+    }
+    try{
+      const data=await analyzeEvidence({...source,manualFrame:original.manualFrame},profiles,state.settings,models,signal,progress);
+      if(signal.aborted)throw signal.reason;
+      const next={...original,...data,url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''};
+      const prediction=predict(next,profiles,state.videos,state.model,signature);
+      const status=next.confirmed?'confirmed':!evidenceText(next)&&!Object.keys(next.visual||{}).length?'needs_content':prediction.automaticEligible?'suggested':'review';
+      await put(state.account,'video',v.id,{...next,prediction,status});
+      analyzed++;processed++;
+      // A changed confirmed example invalidates the previously validated model.
+      if(next.confirmed&&original.sourceHash!==next.sourceHash){await reload(false);await invalidateModel('Confirmed source changed');}
+    }catch(e){
+      if(signal.aborted||state.stop){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
+      await put(state.account,'video',v.id,{...original,status:'error',error:errorText(e)});failed++;
+      processed++;await put(state.account,'batchRun',runId,{...run,status:'stopped',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
+      setNotice('Analysis stopped after a local model error: '+errorText(e),true);break;
+    }
+    await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
+    if(analyzed%5===0)await reload();
+    if(processed<queue.length)await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));
+  }
+  await reload();
+  const status=signal.aborted||state.stop?'paused':failed?'stopped':processed>=queue.length?'completed':'interrupted';
+  await put(state.account,'batchRun',runId,{...run,status,processed,analyzed,unavailable,failed,finishedAt:new Date().toISOString()});
+  await reload();
+  if(!$('notice').classList.contains('error'))setNotice((status==='paused'?'Paused. ':status==='completed'?'Batch finished. ':'Batch stopped. ')+analyzed+' analyzed, '+unavailable+' unavailable, '+failed+' failed. '+(allQueued.length-processed)+' active items remain queued. Progress is saved after every item.');
+}
+async function train(signal){
+  const models=localModels(),profiles=await prepareProfiles(models,signal),signature=await modelSignature(profiles,state.videos),analysisKey=await analysisKeyFor(profiles,state.settings);
+  progress({message:'Evaluating grouped training, tuning, calibration and independent test sets'});
+  const model=validateModel(state.videos.filter(v=>!v.excluded),profiles,signature,analysisKey);
+  await put(state.account,'model','latest',{value:model});
+  const updated=state.videos.filter(v=>!v.excluded&&v.authentic&&!v.confirmed&&v.prediction).map(v=>{
+    const prediction=predict(v,profiles,state.videos,model,signature);
+    return {...v,prediction,status:prediction.automaticEligible?'suggested':'review'};
+  });
+  await putMany(state.account,'video',updated);
+  setNotice(model.passed?'Validated classifier saved locally. Automatic placement remains locked in this preview.':'Validation did not meet the minimum confidence, precision or test sample size. Suggestions remain review-only.');
+}
+async function readJson(file){
+  if(!file)throw Error('Select a JSON file.');
+  if(file.size>80*1024*1024)throw Error('JSON exceeds the 80 MB preview limit.');
+  return JSON.parse(await file.text());
+}
+async function importMigrationFiles(files){
+  if(!files?.length)throw Error('Select one or more previous Organizer or TikTok export files.');
+  const summary={favorites:0,legacyVideos:0,backups:0,exclusions:0,photos:0,operations:0,legacyMemberships:0,exceptions:0};
+  let exclusions=null,photos=null,journal=null;
+  for(const file of files){
+    if(/\.zip$/i.test(file.name)){
+      const parsed=parseTikTokArchive(new Uint8Array(await file.arrayBuffer()));
+      summary.favorites+=await mergeVideos(state.account,parsed.videos);
+      continue;
+    }
+    const data=await readJson(file);
+    const favorite=parseFavoriteExport(data);
+    if(favorite.matchedSection){
+      summary.favorites+=await mergeVideos(state.account,favorite.videos);
+      continue;
+    }
+    if(data?.schema==='user-approved-scope-exclusions-v1'){
+      const parsed=parseScopeExclusions(data);
+      exclusions=exclusions?{...parsed,records:[...exclusions.records,...parsed.records]}:parsed;
+      continue;
+    }
+    if(data?.scope&&String(data.scope).toLowerCase().includes('photo')&&Array.isArray(data.rows)){
+      const parsed=parsePhotoDecisionPlan(data);
+      photos=photos?{...parsed,rows:[...photos.rows,...parsed.rows]}:parsed;
+      continue;
+    }
+    if(data?.operations&&typeof data.operations==='object'){
+      journal=parseLegacyJournal(data);
+      continue;
+    }
+    if(data?.schema===1&&Array.isArray(data.records)){
+      await importBackup(state.account,data);summary.backups++;continue;
+    }
+    const legacy=parseLegacy(data);
+    if(!legacy.length)throw Error('Unsupported or empty file: '+file.name);
+    summary.legacyVideos+=await mergeVideos(state.account,legacy);
+  }
+  const saved=await importHistorical(state.account,{exclusions,photos,journal});
+  Object.assign(summary,saved);
+  summary.exclusions=saved.excluded;
+  await invalidateModel('Historical data imported');
+  return summary;
+}
+function download(name,data,type='application/json'){
+  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function csvCell(value){let text=String(value??'');if(/^[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';}
+async function handleModelTest(all,signal){
+  const models=localModels(),rows=[];
+  const emb=await models.text('A tutorial explaining how to write Python software');if(!emb.length)throw Error('Empty embedding');rows.push('Text: '+emb.length+' dimensions');
+  if(all){
+    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=200;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,640,200);ctx.fillStyle='black';ctx.font='bold 54px Arial';ctx.fillText('LOCAL OCR TEST',30,110);
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    if(signal.aborted)throw signal.reason;
+    const ocr=await models.ocr(blob);rows.push('OCR: '+ocr);
+    const vision=await models.vision(blob,['text on a white page','a dog outdoors']);rows.push('Vision: '+vision.map(x=>x.label+' '+Math.round(x.score*100)).join(', '));
+    const synthetic=new Float32Array(16000);
+    const speech=await models.speech(synthetic);rows.push('Speech model ran on 1 second of silence'+(speech?'; returned text (not accuracy proof)':''));
+  }
+  $('model-test-result').textContent=rows.join(' Â· ');setNotice('Local model smoke test completed. This is not a classification accuracy benchmark.');
+}
+const bind=(id,fn)=>$(id).addEventListener('click',fn);
+const analysisClick=async()=>{
+  if(state.busy)return;
+  if(!state.account){setNotice('Choose your account first.',true);goto('overview');return;}
+  if(!await permissions()){setNotice('Model/media access was not granted. No analysis started.',true);return;}
+  await withTask('Analyze saved items',runAnalysis);
+};
+const trainClick=async()=>{if(!state.account||state.busy)return; if(await permissions({media:false}))await withTask('Train and validate personal model',train);};
+for(const b of document.querySelectorAll('[data-page],[data-goto]'))b.addEventListener('click',()=>goto(b.dataset.page||b.dataset.goto));
+bind('start',analysisClick);bind('start-library',analysisClick);bind('validate-model',trainClick);
+bind('pause',()=>{state.stop=true;state.controller?.abort(Error('Paused by user'));state.models?.stop(Error('Paused by user'));progress({message:'Pausing safely. The current item will remain queued.'});$('pause').disabled=true;});
+bind('open-tiktok',()=>chrome.tabs.create({url:'https://www.tiktok.com/'}).then(t=>{state.tabId=t.id;return tabs();}).catch(e=>setNotice(errorText(e),true)));
+bind('refresh-tabs',()=>tabs().catch(e=>setNotice(errorText(e),true)));
+$('tab-select').addEventListener('change',()=>{state.tabId=Number($('tab-select').value)||null;});
+bind('detect-account',()=>withTask('Detect TikTok account',async()=>{const r=await call('account');if(!r.owner)throw Error('Own profile navigation control not recognized. Enter your username and open your own TikTok profile.');$('account-input').value=r.owner;setNotice('Detected @'+r.owner+'. Click Use account to confirm.');},{account:false}));
+bind('save-account',()=>{if(!state.busy)setAccount($('account-input').value).then(()=>setNotice('Account selected.')).catch(e=>setNotice(errorText(e),true));});
+for(const id of ['sync-collections','sync-collections-alt'])bind(id,()=>withTask('Sync existing collections',syncCollections));
+bind('audit-all-collections',()=>withTask('Audit all collection memberships',auditAllCollections));
+bind('export-membership-audit',()=>withTask('Export collection membership audit',async()=>{
+  if(!state.membershipAudit?.summary)throw Error('Run the full read-only membership audit first.');
+  const collections=state.memberships.map(x=>({collectionId:x.id,name:state.collections.find(c=>c.id===x.id)?.name||'',count:x.snapshot?.ids?.length??null,complete:x.snapshot?.complete===true,checkedAt:x.snapshot?.checkedAt,videoIds:x.snapshot?.ids||[]}));
+  download('tiktok-membership-audit-'+state.account+'.json',JSON.stringify({account:state.account,summary:state.membershipAudit.summary,collections},null,2));
+  setNotice('Membership audit exported locally. Keep the file private.');
+}));
+bind('probe-tiktok-page',()=>withTask('Inspect selected TikTok page',async()=>{
+  const r=await call('account');
+  if(r.owner!==state.account)throw Error('The selected tab is not authenticated as the chosen own account.');
+  setNotice('Selected TikTok tab verified for @'+r.owner+' Â· '+r.page+'. Read-only inspection only.');
+}));
+bind('scan-favorites',()=>withTask('Read visible favorites',async()=>{const r=await call('favorites');const n=await mergeVideos(state.account,r.videos);setNotice(n+' visible favorites imported. Scroll further in TikTok and scan again, or import the official JSON export for completeness.');}));
+$('favorite-file').addEventListener('change',()=>{
+  const input=$('favorite-file'),file=input.files[0];input.value='';if(!file)return;
+  withTask('Import favorites',async()=>{
+    const r=/\.zip$/i.test(file.name)?parseTikTokArchive(new Uint8Array(await file.arrayBuffer())):parseFavoriteExport(await readJson(file));
+    if(!r.matchedSection)throw Error('No official Favorite Videos section found. Choose the TikTok JSON export or ZIP, not a general video history.');
+    const n=await mergeVideos(state.account,r.videos);setNotice(n+' favorites imported or merged from '+(r.fileName||file.name)+'.');
+  });
+});
+$('legacy-file').addEventListener('change',()=>{const i=$('legacy-file'),f=i.files[0];i.value='';if(!f)return;withTask('Import legacy suggestions',async()=>{const r=parseLegacy(await readJson(f));if(!r.length)throw Error('No valid legacy video records found.');await mergeVideos(state.account,r);setNotice(r.length+' legacy records imported as unverified suggestions. Import official favorites separately.');});});
+$('migration-files').addEventListener('change',()=>{
+  const input=$('migration-files'),files=[...input.files];input.value='';if(!files.length)return;
+  withTask('Migrate previous Organizer data',async()=>{
+    const r=await importMigrationFiles(files);
+    setNotice('Migration complete. '+r.legacyVideos+' historical video records, '+r.favorites+' favorite links, '+r.exclusions+' exclusions, '+r.photos+' photo decisions, '+r.operations+' historical operations and '+r.legacyMemberships+' previous membership records imported. Historical classifications remain unverified.');
+  });
+});
+$('backup-file').addEventListener('change',()=>{const i=$('backup-file'),f=i.files[0];i.value='';if(!f)return;withTask('Restore review-only backup',async()=>{await importBackup(state.account,await readJson(f));await invalidateModel('Backup imported');setNotice('Backup imported conservatively. Existing data was preserved; restored labels require fresh review.');});});
+bind('queue-active',()=>withTask('Queue active scope',async()=>{
+  const rows=state.videos.filter(v=>!v.excluded&&!v.confirmed&&!v.authentic).map(v=>({...v,status:'queued',error:''}));
+  if(!rows.length)throw Error('No unprocessed active posts to queue.');
+  await putMany(state.account,'video',rows);setNotice(rows.length+' active posts queued. Six excluded items, if imported, remain untouched.');
+}));
+bind('recover-interrupted',()=>withTask('Recover interrupted analysis',async()=>{
+  const rows=state.videos.filter(v=>v.status==='analyzing').map(v=>({...v,status:'queued'}));
+  const runs=state.batchRuns.filter(x=>x.status==='running');
+  await putMany(state.account,'video',rows);
+  for(const r of runs)await put(state.account,'batchRun',r.id,{...r,status:'interrupted',finishedAt:new Date().toISOString()});
+  setNotice(rows.length+' interrupted posts returned to the queue. No TikTok operation was retried.');
+}));
+bind('retry-errors',()=>withTask('Queue failed analyses',async()=>{
+  const rows=state.videos.filter(v=>!v.excluded&&v.status==='error').map(v=>({...v,status:'queued',error:''}));
+  await putMany(state.account,'video',rows);setNotice(rows.length+' failed analyses queued. This does not retry TikTok writes.');
+}));
+bind('retry-missing',()=>withTask('Queue missing content',async()=>{
+  const rows=state.videos.filter(v=>!v.excluded&&v.status==='needs_content').map(v=>({...v,status:'queued',error:''}));
+  await putMany(state.account,'video',rows);setNotice(rows.length+' posts with missing content queued for a fresh read-only check.');
+}));
+bind('export-native-evidence',async()=>{
+  if(state.busy)return;
+  if(!state.account){setNotice('Choose your TikTok account first.',true);goto('overview');return;}
+  if(!await permissions({models:false,media:true})){setNotice('TikTok media access was not granted. No evidence was downloaded.',true);return;}
+  await withTask('Export native source evidence',async signal=>{
+    const ids=[...new Set($('native-evidence-ids').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+    if(!ids.length||ids.length>10||ids.some(x=>!validId(x)))throw Error('Enter 1 to 10 numeric TikTok IDs, one per line.');
+    const rows=[];
+    for(let i=0;i<ids.length;i++){
+      if(signal.aborted)throw signal.reason;
+      const local=await get(state.account,'video',ids[i]);
+      if(!local||local.excluded)throw Error('Post '+ids[i]+' is not in the active local scope.');
+      progress({message:'Reading authentic source '+(i+1)+' / '+ids.length,progress:100*i/ids.length});
+      const source=await call('evidence',{id:ids[i]});
+      if(source.id!==ids[i]||!source.authentic)throw Error('TikTok source identity mismatch for '+ids[i]);
+      const captured=await captureNativeEvidence(source,signal,progress);
+      if(local.manualFrame?.blob instanceof Blob){
+        const bytes=new Uint8Array(await local.manualFrame.blob.arrayBuffer());
+        captured.manualFrame={name:'manual-frame.jpg',mime:'image/jpeg',sha256:local.manualFrame.sha256||await sha256(bytes),bytes,capturedAt:local.manualFrame.capturedAt};
+      }
+      rows.push(captured);
+    }
+    const archive=createEvidenceArchive(rows);
+    download('tiktok-native-evidence-'+state.account+'.zip',archive,'application/zip');
+    setNotice('Exported native evidence for '+rows.length+' posts. Original photo slides, caption text and SHA-256 hashes are included where available. Signed CDN URLs are not exported.');
+  });
+});
+for(const name of ['library','review']){
+  for(const suffix of ['search','filter'])$(name+'-'+suffix).addEventListener(suffix==='search'?'input':'change',()=>{state[name+'Page']=0;renderList(name==='review');});
+  bind(name+'-prev',()=>{state[name+'Page']--;renderList(name==='review');});bind(name+'-next',()=>{state[name+'Page']++;renderList(name==='review');});
+}
+bind('save-settings',()=>{
+  const next=Object.fromEntries(['ocr','vision','speech','deep'].map(k=>[k,$('setting-'+k).checked]));next.device=$('setting-device').value;
+  next.batchLimit=$('setting-batch-limit').value;next.intervalSeconds=Number($('setting-interval').value);
+  withTask('Save local settings',async()=>{await put(state.account,'setting','preferences',{value:next});await invalidateModel('Analysis settings changed');setNotice('Settings saved. Reanalyze confirmed examples using the same mode before validating again.');});
+});
+bind('export-backup',()=>withTask('Export local backup',async()=>{const data=await exportAccount(state.account);download('organizer-backup-'+state.account+'.json',JSON.stringify(data,null,2));setNotice('Backup downloaded locally. Keep it private.');}));
+bind('export-results',()=>withTask('Export review CSV',async()=>{
+  const rows=[['video_id','url','status','collection','confirmed','confidence','description','transcript','ocr','source_hash']];
+  for(const v of state.videos){const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));rows.push([v.id,v.url,v.status,c?.name||'',!!v.confirmed,v.prediction?.confidence??'',v.description,v.transcript,v.ocr,v.sourceHash]);}
+  download('organizer-review-'+state.account+'.csv','\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv');setNotice('Review CSV downloaded locally. Keep it private.');
+}));
+for(const [id,all] of [['test-text',false],['test-all',true]])bind(id,async()=>{
+  if(state.busy)return;if(!await permissions({media:false})){setNotice('Model downloads were not permitted.',true);return;}
+  await withTask('Test local AI models',signal=>handleModelTest(all,signal),{account:false});
+});
+$('build-info').textContent='Version '+chrome.runtime.getManifest().version+' Â· '+VERSION+' Â· '+Object.values(MODELS).map(m=>m.label).join(' / ');
+(async()=>{
+  const s=await chrome.storage.local.get('activeAccount');
+  if(validOwner(s.activeAccount))await setAccount(s.activeAccount);else render();
+  await tabs();
+})().catch(e=>setNotice(errorText(e),true));
+
