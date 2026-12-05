@@ -34,6 +34,32 @@ try{
   const [backup]=await Promise.all([page.waitForEvent('download'),page.locator('#export-backup').click()]);assert.match(backup.suggestedFilename(),/organizer-backup-demo.user.json/);
   const localJson=JSON.parse(await readFile(await backup.path(),'utf8'));assert.equal(localJson.account,'demo.user');assert.equal(localJson.records.filter(x=>x.kind==='video').length,2);
   await page.reload();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');await page.locator('[data-page=settings]').click();assert.equal(await page.locator('#setting-vision').isChecked(),false);
+  // Synthetic first-party site fixture. No live TikTok traffic or account data.
+  const c1='3334567890123456789',c2='4444567890123456789',v1='1234567890123456789',v2='2234567890123456789';
+  const nav='<a data-e2e="profile-icon" href="/@demo.user">Profile</a>';
+  const listApi='/api/user/collection_list/?cursor=0';
+  await context.route('https://www.tiktok.com/**',async route=>{
+    const u=new URL(route.request().url()),p=u.pathname;
+    const reply=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
+    if(p==='/api/user/collection_list/')return reply(u.searchParams.get('cursor')==='0'?{status_code:0,total:2,collectionList:[{collectionId:c1,name:'Programming',total:1}],hasMore:true,cursor:'1'}:{status_code:0,total:2,collectionList:[{collectionId:c2,name:'Cooking',total:1}],hasMore:false,cursor:'2'});
+    if(p==='/api/collection/item_list/')return reply({status_code:0,itemList:[{id:v1}],hasMore:false});
+    if(p==='/api/collection/detail/')return reply({status_code:0,collectionInfo:{collectionId:c1,name:'Programming',total:1}});
+    let body=nav;
+    if(p==='/@demo.user')body+='<button>Collections 2</button><main><a href="/@demo.user/collection/Programming-'+c1+'">Programming 1 videos</a><a href="/@demo.user/collection/Cooking-'+c2+'">Cooking 1 videos</a><div data-e2e="favorite-item-list"><a href="/@demo/video/'+v1+'">Tutorial</a></div></main><script>fetch('+JSON.stringify(listApi)+')</script>';
+    else if(p.includes('/collection/'))body+='<h1>Programming</h1><h2>Created by demo.user</h2><script>fetch("/api/collection/item_list/?collectionId='+c1+'&cursor=0")</script>';
+    else if(p.startsWith('/@_/video/'))body+='<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">'+JSON.stringify({__DEFAULT_SCOPE__:{'webapp.video-detail':{statusCode:0,itemInfo:{itemStruct:{id:v1,author:{uniqueId:'demo'},desc:'Python programming fixture',video:{}}}}}})+'</script>';
+    return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+body+'</body></html>'});
+  });
+  const tt=await context.newPage();await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
+  async function send(action,account='demo.user',args={}){return page.evaluate(async({action,account,args})=>{const [tab]=await chrome.tabs.query({url:'https://www.tiktok.com/*'});return chrome.tabs.sendMessage(tab.id,{app:'tiktok-organizer-local-v1',action,account,...args});},{action,account,args});}
+  const inv=await send('inventory');assert.equal(inv.ok,true,JSON.stringify(inv));assert.equal(inv.data.complete,true,JSON.stringify(inv));assert.equal(inv.data.api.length,2);
+  assert.equal((await send('favorites')).data.videos[0].id,v1);
+  assert.equal((await send('favorites','wrong.user')).ok,false);
+  const ev=await send('evidence','demo.user',{id:v1});assert.equal(ev.ok,true,JSON.stringify(ev));assert.equal(ev.data.description,'Python programming fixture');
+  assert.equal((await send('evidence','demo.user',{id:v2})).ok,false);
+  await tt.goto('https://www.tiktok.com/@demo.user/collection/Programming-'+c1);await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/collection/item_list/')));
+  const members=await send('members','demo.user',{collectionId:c1});assert.equal(members.ok,true,JSON.stringify(members));assert.deepEqual(members.data.ids,[v1]);assert.equal((await send('members','demo.user',{collectionId:c2})).ok,false);
+  await tt.close();await context.unrouteAll();console.log('PASS native read adapter fixture: two-page collection inventory, favorite scope, exact evidence, owner mismatch and independent membership count.');
   await page.locator('[data-page=overview]').click();await page.locator('#account-input').fill('another.user');await page.locator('#save-account').click();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@another.user');await page.waitForFunction(()=>document.querySelector('#metrics .metric strong').textContent==='0');
   if(errors.length)throw Error(errors.join('\n'));
   console.log('PASS browser: installation context, navigation, official JSON import, search, persistence, export, settings, account isolation.');

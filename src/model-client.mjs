@@ -1,5 +1,5 @@
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
-import {sha256,clean,evidenceText} from './core.mjs';
+import {sha256,clean,evidenceText,hasAudibleSignal} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
@@ -152,7 +152,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
       output.mediaHashes.push(await sha256(await blob.arrayBuffer()));
     }catch(e){guard();warn(e);}
   }
-  const needImages=settings.ocr||settings.vision,needAudio=settings.speech&&!output.transcript;
+  const needImages=settings.ocr||settings.vision,needAudio=settings.speech&&source.mediaType==='video'&&!output.transcript;
   let media=null,images=[];
   if(source.mediaType==='photo'&&needImages){
     for(let i=0;i<source.photoCount;i++){
@@ -173,7 +173,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     }
   }
   if(needAudio&&media){
-    guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);output.transcript=clean(await models.speech(audio));if(output.transcript)output.transcriptSource='Local Whisper';}catch(e){guard();warn(e);}
+    guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);if(hasAudibleSignal(audio)){output.transcript=clean(await models.speech(audio));if(output.transcript)output.transcriptSource='Local Whisper';}else warn('Near-silent audio; transcription suppressed.');}catch(e){guard();warn(e);}
   }
   if(needAudio&&!output.transcript)warn('Speech was not available or could not be decoded.');
   const ocrTexts=[],visualScores={};let visualCount=0;

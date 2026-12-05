@@ -211,3 +211,16 @@ export async function modelSignature(profiles,rows){
   const t=rows.filter(x=>x.confirmed&&x.authentic).map(x=>[x.id,x.label,x.sourceHash||'',x.embeddingKey||'',x.analysisKey||'']).sort((a,b)=>a[0].localeCompare(b[0]));
   return sha256(JSON.stringify([p,t]));
 }
+
+// A conservative precheck, not speech detection. Suppress near-silence so an ASR
+// model cannot fabricate a transcript for an effectively silent input.
+export function hasAudibleSignal(samples){
+  if(!samples||samples.length<1600)return false;
+  const block=1600;
+  for(let i=0;i<samples.length;i+=block){
+    let power=0,n=Math.min(block,samples.length-i);
+    for(let j=0;j<n;j++){const v=samples[i+j];if(!Number.isFinite(v))return false;power+=v*v;}
+    if(n>=800&&Math.sqrt(power/n)>=0.003)return true;
+  }
+  return false;
+}

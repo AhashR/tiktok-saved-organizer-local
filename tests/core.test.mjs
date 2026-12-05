@@ -28,3 +28,12 @@ test('small or unconfirmed data cannot unlock automatic classification',async()=
 test('preview never invokes a native write adapter',async()=>{assert.equal(NATIVE_WRITE_RELEASED,false);let sent=0;await assert.rejects(executeSingleAddition({...gate,readMembers:async()=>before,sendOne:async()=>sent++,storage:{list:async()=>[],put:async()=>{}}}),/not released/);assert.equal(sent,0);});
 test('future adapter contract journals before exactly one POST, independently verifies and never retries',async()=>{const records=[],calls=[];let reads=0;const r=await executeSingleAddition({...gate,releaseEnabled:true,storage:{list:async()=>[],put:async x=>{records.push(x);calls.push(x.status);}},readMembers:async()=>reads++?after:before,sendOne:async x=>{assert.equal(x.videoId,id);assert.equal(x.collectionId,col);calls.push('POST');}});assert.equal(r.status,'verified');assert.deepEqual(calls,['reserved','POST','verified']);assert.equal(reads,2);});
 test('failed or ambiguous readback remains uncertain even with success response',async()=>{let sent=0,reads=0;const records=[];const r=await executeSingleAddition({...gate,releaseEnabled:true,storage:{list:async()=>[],put:async x=>records.push(x)},readMembers:async()=>reads++?{...after,ids:[id]}:before,sendOne:async()=>{sent++;return {ok:true};}});assert.equal(sent,1);assert.equal(r.status,'uncertain');await assert.rejects(executeSingleAddition({...gate,releaseEnabled:true,storage:{list:async()=>[r],put:async()=>{}},readMembers:async()=>before,sendOne:async()=>sent++}),/Unresolved/);assert.equal(sent,1);});
+
+import {hasAudibleSignal} from '../src/core.mjs';
+import {test as audioGuardTest} from 'node:test';
+import audioGuardAssert from 'node:assert/strict';
+audioGuardTest('near silence cannot become transcript evidence',()=>{
+  audioGuardAssert.equal(hasAudibleSignal(new Float32Array(16000)),false);
+  audioGuardAssert.equal(hasAudibleSignal(new Float32Array(16000).fill(0.0001)),false);
+  audioGuardAssert.equal(hasAudibleSignal(Float32Array.from({length:16000},(_,i)=>Math.sin(i/9)*0.05)),true);
+});
