@@ -81,9 +81,18 @@ async function favoritesStep(account,checkpoint={}){
   if(target>beforeTop+2)root.scrollTo({top:target,behavior:'instant'});
   await waitForFavoriteGrid(grid);
   requireAccount(account,true);
-  const afterGrid=scopedCards(),afterRoot=favoriteScrollRoot(afterGrid),after=favoriteCards(afterGrid),known=new Set(Array.isArray(checkpoint.observedIds)?checkpoint.observedIds.filter(validId):[]),batch=new Map();
-  for(const video of [...before,...after])if(!known.has(video.id))batch.set(video.id,video);
-  const height=afterRoot.scrollHeight,top=afterRoot.scrollTop,clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight),atBottom=top+clientHeight>=height-8;
+  let afterGrid=scopedCards(),afterRoot=favoriteScrollRoot(afterGrid),after=favoriteCards(afterGrid);
+  const known=new Set(Array.isArray(checkpoint.observedIds)?checkpoint.observedIds.filter(validId):[]);
+  const collectBatch=()=>{const batch=new Map();for(const video of [...before,...after])if(!known.has(video.id))batch.set(video.id,video);return batch;};
+  let batch=collectBatch(),height=afterRoot.scrollHeight,top=afterRoot.scrollTop,clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight),atBottom=top+clientHeight>=height-8;
+  if(atBottom&&batch.size===0){
+    // TikTok can append another page several seconds after the first bottom signal.
+    // Require a longer quiet window before counting an empty end-of-list round.
+    await waitForFavoriteGrid(afterGrid,4000,12000);
+    requireAccount(account);
+    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);batch=collectBatch();
+    height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;
+  }
   const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
   const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
   return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,done:idleRounds>=3,visibleCount:after.length,source:'visible-favorites',checkedAt:new Date().toISOString()};

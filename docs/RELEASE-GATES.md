@@ -15,7 +15,7 @@ The repository starts as a review-only development preview. Passing unit tests o
 ## Current known limitations
 - Automatic native placement is not released.
 - Native reads are dependent on TikTok's evolving web schema and available account controls. Real-account inventory is not certified.
-- Favorites collection currently depends on recognized Favorites-grid DOM selectors and sequential UI scrolling. Synthetic virtualized-list tests pass, but compatibility with current real TikTok accounts and exact end-of-list completeness still require consented live-account validation.
+- Favorites collection currently depends on recognized Favorites-grid DOM selectors and sequential UI scrolling. A live Chrome probe showed that TikTok can append another page several seconds after an apparent end-of-list signal. The collector now waits for a longer quiet window before counting an empty end round; full real-account completeness still requires a complete scan and independent count comparison.
 - Audio container decoding and CDN access can fail; these remain diagnostic review states.
 - Backup restoration deliberately does not reauthorize writes or trust historical AI predictions.
 - The installer is unsigned and opens the official browser extension manager for the user's manual Load unpacked step.
