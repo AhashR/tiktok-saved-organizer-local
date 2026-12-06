@@ -472,6 +472,8 @@ async function syncCollections(signal){
 async function collectFavorites(signal){
   if(!state.tabId)throw Error('Select your existing logged-in TikTok tab first.');
   await ensureOwnFavorites(signal);
+  // Keep the actual TikTok page visible for viewport-triggered lazy loading.
+  await chrome.tabs.update(state.tabId,{active:true});
   const tab=await chrome.tabs.get(state.tabId);
   if(!tab.url?.startsWith('https://www.tiktok.com/'))throw Error('The selected tab is no longer on TikTok.');
   const parsed=new URL(tab.url),pageKey=parsed.pathname+parsed.search;
@@ -491,16 +493,16 @@ async function collectFavorites(signal){
       for(const video of step.videos||[])if(validId(video.id)&&videoLink(video.url)?.id===video.id&&!known.has(video.id)){known.add(video.id);observedIds.push(video.id);}
       const expected=Number.isSafeInteger(step.expectedCount)?step.expectedCount:null;
       const countChanged=checkpoint.countChanged||expected!==checkpoint.initialExpectedCount;
-      const nextCheckpoint={...checkpoint,status:'running',observedIds,count:observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:'',expectedCount:expected,countChanged};
+      const nextCheckpoint={...checkpoint,status:'running',observedIds,count:observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,recoveryRounds:step.recoveryRounds,visibility:step.visibility,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:'',expectedCount:expected,countChanged};
       await mergeVideos(state.account,step.videos||[],{checkpoint:nextCheckpoint});checkpoint=nextCheckpoint;
-      progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites · '+checkpoint.steps+' scroll steps'+(step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
+      progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites · '+checkpoint.steps+' scroll steps'+(step.rearmed?' · retriggering TikTok lazy loading':step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
       if(step.done){
         const status=favoritesCompletion(checkpoint);
         const terminal={...checkpoint,status,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
         const notObserved=status==='completed'?await reconcileFavorites(state.account,checkpoint.observedIds,terminal):null;
         if(status!=='completed')await put(state.account,'favoritesImport','current',terminal);
         checkpoint={...terminal,notObserved};
-        setNotice('Collected '+checkpoint.count+' unique Favorites. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Incomplete: TikTok shows '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. Retry from the top; existing data is retained.':'Completeness unverified: the Favorites count is unavailable. Retry from the top or analyze the available items.'),status!=='completed');
+        setNotice('Collected '+checkpoint.count+' unique Favorites. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Incomplete: TikTok shows '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. Loading recovery attempts: '+(checkpoint.recoveryRounds||0)+'. Keep the TikTok tab visible and retry; existing data is retained.':'Completeness unverified: the Favorites count is unavailable. Retry from the top or analyze the available items.'),status!=='completed');
         return;
       }
     }

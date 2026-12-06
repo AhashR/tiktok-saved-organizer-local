@@ -125,9 +125,29 @@ async function favoritesStep(account,checkpoint={}){
     afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);batch=collectBatch();
     height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;
   }
+  // An unchanged scroll position does not fire another scroll event. TikTok can
+  // stall at an apparent bottom even though its own counter says more exist.
+  // Re-arm ordinary lazy loading by moving away from the bottom and returning.
+  const expected=favoriteExpectedCount();
+  let rearmed=false;
+  if(atBottom&&batch.size===0&&Number.isSafeInteger(expected)&&known.size<expected&&height>clientHeight+8){
+    const observed=new Map([...before,...after].map(v=>[v.id,v]));
+    afterRoot.scrollTo({top:Math.max(0,top-Math.max(32,Math.round(clientHeight*.65))),behavior:'instant'});
+    await pause(450);requireAccount(account,true);
+    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);
+    for(const v of favoriteCards(afterGrid))observed.set(v.id,v);
+    // Return only to the old bottom; do not jump over newly appended rows.
+    afterRoot.scrollTo({top:Math.min(top,Math.max(0,afterRoot.scrollHeight-afterRoot.clientHeight)),behavior:'instant'});
+    await waitForFavoriteGrid(afterGrid,4000,12000);requireAccount(account,true);
+    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);
+    for(const v of after)observed.set(v.id,v);
+    batch=new Map([...observed].filter(([id])=>!known.has(id)));
+    height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;rearmed=true;
+  }
   const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
   const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
-  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
+  const recoveryRounds=(Number(checkpoint.recoveryRounds)||0)+Number(rearmed);
+  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,rearmed,recoveryRounds,visibility:document.visibilityState,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
 }
 function collectionCards(account){
   requireAccount(account,true);
