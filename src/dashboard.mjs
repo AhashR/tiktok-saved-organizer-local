@@ -6,7 +6,7 @@ import {prepareManual,reconcileManual} from './placement.mjs';
 import {createEvidenceArchive} from './archive.mjs';
 import {tr,initializeLanguage} from './i18n.mjs';
 import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark,collectBlindLabels} from './benchmark.mjs';
-import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from './core.mjs';
+import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',device:'wasm',batchLimit:'10',intervalSeconds:1};
 const $=id=>document.getElementById(id);
@@ -182,7 +182,7 @@ function render(){
   const stats=[['Imported posts',state.videos.length,''],['Active favorites',active.length,'favorite'],['Observed in collections',active.filter(v=>memberships.has(v.id)).length,'assigned'],['Not observed in collections',active.filter(v=>!memberships.has(v.id)).length,'unassigned'],['Excluded',state.videos.filter(v=>v.excluded).length,'excluded'],['Analyzed',state.videos.filter(v=>v.authentic&&v.prediction).length,'analyzed'],['Needs review',state.videos.filter(v=>v.status==='review').length,'review'],['Queued',state.videos.filter(v=>['queued','analyzing'].includes(v.status)).length,'queued']];
   for(const [name,value,filter] of stats){const d=el('button','','metric');d.type='button';d.setAttribute('aria-label',tr(name)+': '+value);d.append(el('span',tr(name)),el('strong',value));d.onclick=()=>{$('library-filter').value=filter;state.libraryPage=0;goto('library');};metrics.append(d);}
   $('migration-status').textContent=state.videos.length+' imported posts · '+state.scopeExclusions.length+' scope exclusions · '+state.photoDecisions.length+' historical photo decisions · '+state.legacyJournal.length+' historical placement operations.';
-  $('queue-status').textContent=Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>tr(labels[k]||k)+': '+v).join(' · ')||tr('No imported posts yet.');
+  $('queue-status').textContent=(Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>tr(labels[k]||k)+': '+v).join(' · ')||tr('No imported posts yet.'))+' · Full-evidence: '+active.filter(completeSourceAnalysis).length+' / '+active.length+' active favorites';
   const summary=state.membershipAudit?.summary;
   $('membership-audit-status').textContent=summary?summary.collectionsAudited+' / '+summary.collectionsExpected+' collections checked · '+summary.totalMemberships+' memberships · '+summary.uniqueVideoIds+' unique posts · '+summary.duplicateMemberships+' duplicate memberships · '+(summary.complete?'Complete at audit time':'Incomplete')+' · '+(summary.checkedAt||'')+(summary.retryOnly?' · '+summary.collectionsRetained+' earlier count matches retained, not fresh verification':''):'No full membership audit yet.';
   const canResume=!!importRun&&!importRun.historicalOnly&&['paused','interrupted','running'].includes(importRun.status);
@@ -344,14 +344,14 @@ function videoRow(v,review){
     for(const c of state.collections){const o=el('option',c.name);o.value=c.id;select.append(o);}
     const observed=state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))&&m.snapshot.ids.includes(v.id));
     select.value=v.label||v.prediction?.collectionId||v.observedLabel||(observed.length===1?observed[0].id:'');
-    const attestation=el('input');attestation.type='checkbox';attestation.setAttribute('aria-label','I reviewed the complete original TikTok post and chose this collection myself');attestation.disabled=!v.authentic||!v.sourceHash||!completePhotoEvidence(v);
+    const attestation=el('input');attestation.type='checkbox';attestation.setAttribute('aria-label','I reviewed the complete original TikTok post and chose this collection myself');attestation.disabled=!completeSourceAnalysis(v);
     const reviewLabel=el('label');reviewLabel.append(attestation,document.createTextNode(' I reviewed the complete original TikTok post and chose this collection myself.'));actions.append(reviewLabel);
     const confirm=button(v.confirmed?'Save correction':'Confirm collection',()=>withTask('Save review',async()=>{
       const id=select.value;
       if(!state.collections.some(x=>x.id===id))throw Error('Select an existing collection.');
       const current=await get(state.account,'video',v.id);
       if(!current)throw Error('Video no longer exists.');
-      const sourceReview=attestation.checked&&current.authentic&&current.sourceHash===v.sourceHash&&completePhotoEvidence(current)?{sourceHash:current.sourceHash,collectionId:id,fullOriginalReviewed:true,reviewedAt:new Date().toISOString()}:null;
+      const sourceReview=attestation.checked&&current.authentic&&current.sourceHash===v.sourceHash&&completeSourceAnalysis(current)?{sourceHash:current.sourceHash,collectionId:id,fullOriginalReviewed:true,reviewedAt:new Date().toISOString()}:null;
       const next={...current,label:id,confirmed:true,sourceReview,confirmedAt:new Date().toISOString(),reviewDeferredAt:null,status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
       await put(state.account,'video',v.id,next);
       await invalidateModel('New user feedback');
@@ -457,6 +457,8 @@ function renderJournal(){
       const card=el('article','','record'),head=el('div','','record-head');
       head.append(el('h3',run.startedAt||'Analysis run'),el('span',run.status||'unknown','tag'));
       card.append(head,el('small',(run.processed||0)+' processed · '+(run.unavailable||0)+' unavailable · '+(run.failed||0)+' failed · limit '+(run.limit||'all')));
+      card.append(el('small',Number.isSafeInteger(run.complete)&&Number.isSafeInteger(run.partial)?run.complete+' full-evidence · '+run.partial+' partial/review-only':'Full-evidence breakdown not recorded for this older run'));
+      if(run.stopReason||run.error)card.append(el('small','Stopped: '+(run.stopReason||run.error)));
       node.append(card);
     }
   }
@@ -674,7 +676,7 @@ async function runAnalysis(signal){
   if(!queue.length){setNotice('No queued active posts. Import the old Organizer data or queue items from Library.');return;}
   const info=await call('account');if(info.owner!==state.account)throw Error('Select the TikTok tab signed into @'+state.account+'.');if(signal.aborted)throw signal.reason;
   const runId=crypto.randomUUID(),startedAt=new Date().toISOString();
-  const run={id:runId,status:'running',startedAt,limit:state.settings.batchLimit,queued:queue.length,processed:0,analyzed:0,unavailable:0,failed:0};
+  const run={id:runId,status:'running',startedAt,limit:state.settings.batchLimit,queued:queue.length,processed:0,analyzed:0,complete:0,partial:0,unavailable:0,failed:0};
   await put(state.account,'batchRun',runId,run);
   const models=localModels();let profiles;
   try{profiles=await prepareProfiles(models,signal);}catch(e){
@@ -682,7 +684,7 @@ async function runAnalysis(signal){
     throw e;
   }
   const blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels);
-  let analyzed=0,unavailable=0,failed=0,processed=0,consecutiveErrors=0;
+  let analyzed=0,complete=0,partial=0,unavailable=0,failed=0,processed=0,consecutiveErrors=0,stopReason='';
   for(const v of queue){
     if(signal.aborted||state.stop)break;
     const original=await get(state.account,'video',v.id);
@@ -693,10 +695,10 @@ async function runAnalysis(signal){
     catch(e){
       if(signal.aborted){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
       const message=errorText(e),temporary=/timeout|network|failed to fetch|HTTP (?:5\d\d|429)/i.test(message);
-      if(/CAPTCHA|own TikTok profile|account|HTTP (?:401|403|429)|no longer on TikTok/i.test(message)){await put(state.account,'video',v.id,{...original,status:'queued',error:message});setNotice('Analysis stopped: '+message,true);break;}
+      if(isSourceAccessBlock(e)||/account/i.test(message)){stopReason=message;await put(state.account,'video',v.id,{...original,status:'queued',error:message});setNotice('Analysis stopped: '+message,true);break;}
       await put(state.account,'video',v.id,{...original,status:temporary?'error':'needs_content',error:message,errorKind:temporary?'temporary-source-error':'source-unavailable-or-unverified'});
       unavailable++;processed++;
-      await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
+      await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,complete,partial,unavailable,failed,updatedAt:new Date().toISOString()});
       await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));continue;
     }
     let committed=false;
@@ -708,25 +710,26 @@ async function runAnalysis(signal){
       const status=next.confirmed?'confirmed':!evidenceText(next)&&!Object.keys(next.visual||{}).length?'needs_content':prediction.automaticEligible?'suggested':'review';
       await commitAnalyzedVideo(state.account,original,{...next,prediction,status});
       committed=true;
-      analyzed++;processed++;consecutiveErrors=0;
+      analyzed++;if(completeSourceAnalysis(next))complete++;else partial++;processed++;consecutiveErrors=0;
       // A changed confirmed example invalidates the previously validated model.
       if((original.confirmed||blindLabels.some(r=>r.videoId===original.id))&&(original.sourceHash!==next.sourceHash||original.analysisKey!==next.analysisKey)){await reload(false);await invalidateModel('Reviewed source or analysis changed');}
     }catch(e){
-      if(committed){state.model=null;setNotice('Analysis saved, but follow-up validation stopped: '+errorText(e),true);break;}
+      if(committed){state.model=null;stopReason=errorText(e);setNotice('Analysis saved, but follow-up validation stopped: '+stopReason,true);break;}
       if(signal.aborted||state.stop){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
+      if(isSourceAccessBlock(e)){stopReason=errorText(e);await put(state.account,'video',v.id,{...original,status:'queued',error:stopReason});setNotice('Analysis stopped: '+stopReason,true);break;}
       await put(state.account,'video',v.id,{...original,status:'error',error:errorText(e),errorKind:'local-analysis-error'});failed++;consecutiveErrors++;
-      processed++;await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
-      if(consecutiveErrors>=3||/out of memory|permission|model operation timed out/i.test(errorText(e))){setNotice('Analysis paused after repeated or systemic model errors: '+errorText(e)+'. Check Settings and retry failed items.',true);break;}
+      processed++;await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,complete,partial,unavailable,failed,updatedAt:new Date().toISOString()});
+      if(consecutiveErrors>=3||isSystemicModelError(e)){stopReason=errorText(e);setNotice('Analysis paused after repeated or systemic model errors: '+stopReason+'. Check Settings and retry failed items.',true);break;}
     }
-    await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
+    await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,complete,partial,unavailable,failed,updatedAt:new Date().toISOString()});
     if(analyzed%5===0)await reload();
     if(processed<queue.length)await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));
   }
   await reload();
   const status=signal.aborted||state.stop?'paused':processed>=queue.length?(failed?'completed-with-errors':'completed'):'interrupted';
-  await put(state.account,'batchRun',runId,{...run,status,processed,analyzed,unavailable,failed,finishedAt:new Date().toISOString()});
+  await put(state.account,'batchRun',runId,{...run,status,processed,analyzed,complete,partial,unavailable,failed,stopReason,finishedAt:new Date().toISOString()});
   await reload();
-  if(!$('notice').classList.contains('error'))setNotice((status==='paused'?'Paused. ':status==='completed'?'Batch finished. ':'Batch stopped. ')+analyzed+' analyzed, '+unavailable+' unavailable, '+failed+' failed. '+(allQueued.length-processed)+' active items remain queued. Progress is saved after every item.');
+  if(!$('notice').classList.contains('error'))setNotice((status==='paused'?'Paused. ':status==='completed'?'Batch finished. ':'Batch stopped. ')+complete+' full-evidence, '+partial+' partial/review-only, '+unavailable+' unavailable, '+failed+' failed. '+(allQueued.length-processed)+' active items remain queued. Progress is saved after every item.');
 }
 async function train(signal){
   const models=localModels(),profiles=await prepareProfiles(models,signal),blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels),analysisKey=await analysisKeyFor(profiles,state.settings);

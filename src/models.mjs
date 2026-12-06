@@ -7,6 +7,6 @@ export const MODELS={
 };
 export const MODEL_ORIGINS=['https://huggingface.co/*','https://*.huggingface.co/*','https://*.hf.co/*'];
 export const MEDIA_ORIGINS=['https://*.tiktokcdn.com/*','https://*.tiktokcdn-eu.com/*','https://*.tiktokcdn-us.com/*','https://*.tiktokv.com/*','https://*.byteoversea.com/*','https://*.ibytedtos.com/*','https://*.muscdn.com/*','https://v16-webapp-prime.tiktok.com/*','https://v19-webapp-prime.tiktok.com/*'];
-export const VERSION='2026-12-06-local-preview-3';
+export const VERSION='2026-12-06-local-preview-4';
 export const TEXT_KEY=MODELS.text.id+'@'+MODELS.text.revision;
 

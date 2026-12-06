@@ -5,6 +5,14 @@ export const ID = /^\d{8,22}$/;
 export const validId = x => typeof x === 'string' && ID.test(x);
 export const ownerKey = x => String(x || '').trim().replace(/^@/,'').toLowerCase();
 export const validOwner = x => /^[a-z0-9._]{1,40}$/.test(ownerKey(x)) && ownerKey(x) !== '_';
+// An explicit challenge or HTTP access/rate restriction must stop the batch,
+// including restrictions raised by an original media or subtitle request.
+export function isSourceAccessBlock(error){
+  return /CAPTCHA|verification timed out|HTTP (?:401|403|429)\b|unexpected HTML response|own TikTok profile|no longer on TikTok/i.test(String(error?.message||error));
+}
+export function isSystemicModelError(error){
+  return /(?:local model|OCR) operation timed out|out of memory|permission/i.test(String(error?.message||error));
+}
 // Native detail responses can use these exact official playback hosts in
 // addition to the documented CDN suffixes. Never accept arbitrary TikTok
 // subdomains, credential-bearing URLs or non-HTTPS media.

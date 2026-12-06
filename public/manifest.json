@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TikTok Saved Organizer Local",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "Organize your TikTok favorites with private, on-device analysis.",
   "minimum_chrome_version": "120",
   "icons": {

@@ -1,6 +1,7 @@
 import {pipeline,env,RawImage} from './vendor/transformers.min.js';
 import {MODELS} from './models.mjs';
 import {hasAudibleSignal} from './core.mjs';
+import {embedWholeText} from './text-embedding.mjs';
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
 env.remoteHost='https://huggingface.co/';
@@ -52,8 +53,7 @@ self.onmessage=async({data:m})=>{
       const p=await load('text',m.device,id);
       const all=[];
       for(const text of m.texts){
-        const t=await p(text,{pooling:'mean',normalize:true});
-        all.push(Array.from(t.data));
+        all.push(await embedWholeText(p,text,{onChunk:(done,total)=>report(id,{message:'Encoding full text locally',progress:Math.round(100*done/total)})}));
       }
       self.postMessage({id,result:all});
     }else if(m.action==='vision'){

@@ -1,5 +1,5 @@
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
-import {sha256,clean,evidenceText,hasAudibleSignal,rank,mediaUrlAllowed} from './core.mjs';
+import {sha256,clean,evidenceText,hasAudibleSignal,rank,mediaUrlAllowed,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
@@ -173,7 +173,10 @@ function visualLabels(profiles){
 export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{}){
   if(!source?.authentic||!source.id)throw Error('No verified source');
   const output={description:clean(source.description),creator:source.creator,mediaType:source.mediaType,authentic:true,sourceCheckedAt:source.checkedAt,sourceHash:'',transcript:'',ocr:'',visual:{},analysisIssues:[],mediaHashes:[]};
-  const warn=e=>output.analysisIssues.push(String(e.message||e).slice(0,250));
+  const warn=e=>{
+    if(isSourceAccessBlock(e)||isSystemicModelError(e))throw e;
+    output.analysisIssues.push(String(e.message||e).slice(0,250));
+  };
   const guard=()=>{if(signal?.aborted)throw signal.reason;};
   const track=source.captionTracks?.find(t=>/^(en|nl)(?:[-_]|$)/i.test(t.language))||source.captionTracks?.[0];
   if(track){
