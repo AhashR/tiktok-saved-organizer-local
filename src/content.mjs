@@ -72,7 +72,7 @@ function waitForFavoriteGrid(grid,quietMs=900,maxMs=6000){
 function favorites(account){
   requireAccount(account,true);
   const grid=scopedCards();
-  return {videos:favoriteCards(grid),complete:false,source:'visible-favorites'};
+  return {videos:favoriteCards(grid),complete:false,source:'visible-favorites',visibility:document.visibilityState};
 }
 async function openFavorites(account){
   requireAccount(account,true);
@@ -106,6 +106,7 @@ async function favoritesStart(account,resume=null){
 }
 async function favoritesStep(account,checkpoint={}){
   requireAccount(account,true);
+  if(checkpoint.scheduled&&document.visibilityState!=='visible')throw Error('Scheduled scan paused: TikTok page is no longer visible.');
   const pageKey=location.pathname+location.search;
   if(checkpoint.pageKey&&checkpoint.pageKey!==pageKey)throw Error('TikTok Favorites page changed. Reopen your own Favorites page before resuming.');
   const grid=scopedCards(),root=favoriteScrollRoot(grid),beforeHeight=root.scrollHeight,viewport=Math.max(1,root.clientHeight||innerHeight),beforeTop=root.scrollTop;
@@ -255,16 +256,16 @@ async function auditMembers(account,collectionId,expectedName,expectedCount){
     const u=new URL(source.href);u.searchParams.set('collectionId',collectionId);u.searchParams.set('cursor',cursor);
     const j=await json(u),batch=j.itemList??j.item_list??[],more=j.hasMore??j.has_more,next=String(j.cursor??j.next_cursor??'');
     if(!Array.isArray(batch)||typeof more!=='boolean')throw Error('Invalid native member response for '+expectedName);
-    for(const v of batch){const id=String(v.id??v.item_id??'');if(!validId(id)||seen.has(id))throw Error('Invalid or duplicate member ID in '+expectedName);seen.add(id);ids.push(id);}
+    for(const v of batch){const raw=v.id??v.item_id??'',id=typeof raw==='string'||Number.isSafeInteger(raw)?String(raw):'';if(!validId(id)||seen.has(id))throw Error('Invalid or duplicate member ID in '+expectedName);seen.add(id);ids.push(id);}
     if(!more){
-      if(ids.length!==expectedCount)throw Error('Native item list count mismatch for '+expectedName+': '+ids.length+' / '+expectedCount);
       const detailSource=observedRequest('/api/collection/detail/',active.id),d=new URL('/api/collection/detail/',origin),context=detailSource||source;
       for(const k of ['aid','language','region','priority_region','from_page'])if(context.searchParams.has(k))d.searchParams.set(k,context.searchParams.get(k));
       d.searchParams.set('collectionId',collectionId);
       const detail=await json(d),info=detail.collectionInfo??detail.data?.collectionInfo;
-      if(String(info?.collectionId)!==collectionId||String(info?.name)!==expectedName||Number(info?.total)!==ids.length)throw Error('Independent collection detail identity/count disagrees for '+expectedName);
+      if(String(info?.collectionId)!==collectionId||String(info?.name)!==expectedName||!Number.isSafeInteger(Number(info?.total))||Number(info.total)<0)throw Error('Independent collection detail identity disagrees for '+expectedName);
       requireAccount(account);
-      return {account:ownerKey(account),collectionId,ids,complete:true,checkedAt:new Date().toISOString(),detailCount:Number(info.total),collectionName:expectedName};
+      const complete=ids.length===expectedCount&&Number(info.total)===ids.length;
+      return {account:ownerKey(account),collectionId,ids,complete,identityVerified:true,checkedAt:new Date().toISOString(),detailCount:Number(info.total),collectionName:expectedName,error:complete?null:'Membership count mismatch; observed IDs are discovery evidence only.'};
     }
     if(!batch.length||!/^\d+$/.test(next)||BigInt(next)<=BigInt(cursor))throw Error('Member pagination stalled for '+expectedName);
     cursor=next;await pause(250);
@@ -285,10 +286,11 @@ function captions(item){
   }
   return tracks.map(t=>({language:String(t.language||t.language_code||''),url:t.url||t.Url||''})).filter(t=>mediaAllowed(t.url));
 }
-async function evidence(account,id){
+async function evidence(account,id,knownUrl=null){
   requireAccount(account);
   if(!validId(id))throw Error('Invalid video ID');
-  const res=await fetch(origin+'/@_/video/'+id,{credentials:'include',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(20000)});
+  const known=videoLink(knownUrl);const url=known?.id===id&&known.url.startsWith(origin+'/')?known.url:origin+'/@_/video/'+id;
+  const res=await fetch(url,{credentials:'include',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(20000)});
   if(!res.ok)throw Error('Video HTTP '+res.status);
   const link=videoLink(res.url);if(!link||link.id!==id||!link.url.startsWith(origin+'/'))throw Error('Source redirect does not match exact video identity');
   const html=await res.text();if(html.length>15000000)throw Error('Source HTML too large');
@@ -305,12 +307,17 @@ async function evidence(account,id){
   requireAccount(account);
   return {id,creator,description:String(item.desc||'').slice(0,12000),mediaType:photos.length?'photo':item.video?'video':'unknown',photoCount:photos.length,imageUrls,videoUrl,cover,captionTracks:captions(item),checkedAt:new Date().toISOString(),resolvedUrl:link.url,authentic:true};
 }
+async function checkKnownPost(account,id,url){
+  requireAccount(account);if(!validId(id))throw Error('Invalid video ID');
+  try{const source=await evidence(account,id,url);return {id,availability:'available',checkedAt:source.checkedAt,resolvedUrl:source.resolvedUrl,creator:source.creator,mediaType:source.mediaType};}
+  catch(e){requireAccount(account);const error=String(e.message||e),known=videoLink(url),exact=known?.id===id&&known.url.startsWith(origin+'/@')&&!known.url.startsWith(origin+'/@_/');if(/HTTP (?:401|403|429)|own TikTok profile|account/i.test(error))throw e;return {id,availability:exact&&/^Video HTTP (?:404|410)$/.test(error)?'unavailable':'unverified',checkedAt:new Date().toISOString(),error};}
+}
 // Public preview is read-only. No internal TikTok mutation endpoint is exposed.
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
   const dashboardSender=s.url?.startsWith(chrome.runtime.getURL('dashboard.html'));
   const popupSender=s.url?.startsWith(chrome.runtime.getURL('popup.html'))&&m.action==='pageContext';
   if(s.id!==chrome.runtime.id||m?.app!==APP||(!dashboardSender&&!popupSender))return;
-  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id)};
+  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id,m.url),checkKnownPost:()=>checkKnownPost(m.account,m.id,m.url)};
   if(!Object.hasOwn(actions,m.action))return;
   Promise.resolve().then(actions[m.action]).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:String(e.message||e)}));return true;
 });

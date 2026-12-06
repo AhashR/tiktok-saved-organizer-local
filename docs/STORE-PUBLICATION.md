@@ -23,6 +23,7 @@ Privacy policy: publish the reviewed PRIVACY.md at a public URL controlled by th
 | storage, unlimitedStorage | Account-scoped preferences and on-device evidence, embeddings, checkpoints and journals. |
 | tabs, scripting | Identify and communicate with the explicitly selected TikTok tab, recover the bundled content script when needed. |
 | activeTab | User-initiated visible-frame capture of an exact TikTok post. |
+| alarms | Opt-in daily or weekly Favorites synchronization, only with the active own Favorites page available. |
 | www.tiktok.com host access | Read the user's own Favorites and collection inventory, and exact post evidence. |
 | Optional TikTok media hosts | Retrieve media needed for local OCR, vision, speech and preview after permission is granted. |
 | Optional model repository/CDN hosts | Retrieve pinned public model weights for local inference. |

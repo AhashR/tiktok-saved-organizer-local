@@ -27,7 +27,8 @@ export async function mergeVideos(a,rows,{checkpoint=null}={}){
       const merged={...v,...old,favorite:old.favorite===true||v.favorite===true,description:old.description||v.description||'',creator:old.creator||v.creator||'',mediaType:old.mediaType||v.mediaType||'unknown',metadataSource:old.metadataSource||v.metadataSource||'',sourceCheckedAt:old.sourceCheckedAt||v.sourceCheckedAt||'',transcript:old.transcript||v.transcript||'',url:old.url||v.url,authentic:old.authentic===true||v.authentic===true,confirmed:old.confirmed===true,status:old.status||v.status||'queued'};
       if((old.source==='legacy-import'||old.source==='official-export')&&v.source)merged.source=v.source;
       for(const [k,value] of Object.entries(v))if(k.startsWith('legacy')&&merged[k]===undefined)merged[k]=value;
-      if(v.source==='visible-favorites'){merged.lastFavoriteSeenAt=v.sourceCheckedAt;merged.favoriteObservation='seen';merged.favorite=true;}
+      if(v.source==='visible-favorites'){merged.lastFavoriteSeenAt=v.sourceCheckedAt;merged.favoriteObservation='seen';merged.favorite=true;if(old.source==='collection-discovery')merged.source='visible-favorites';if(!old.authentic&&(!old.url||old.url.includes('/@_/video/')))merged.url=v.url;if(!old.mediaType||old.mediaType==='unknown')merged.mediaType=v.mediaType;}
+      if(v.source==='collection-discovery'){merged.collectionDiscoveryIds=[...new Set([...(old.collectionDiscoveryIds||[]),...(v.collectionDiscoveryIds||[])])];merged.collectionDiscoveredAt=v.collectionDiscoveredAt;}
       store.put({...merged,account:key,kind:'video',id:v.id});
     }else store.put({...v,account:key,kind:'video',id:v.id,confirmed:false,status:v.source==='legacy-import'?'review':v.status||'queued',...(v.source==='visible-favorites'?{lastFavoriteSeenAt:v.sourceCheckedAt,favoriteObservation:'seen'}:{})});
     count++;

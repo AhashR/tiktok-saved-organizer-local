@@ -13,6 +13,19 @@ export function favoritesPassSummary(current,previous=null){
   return {observed:ids.size,reported:expected,notAccountedFor:expected===null?null:Math.max(0,expected-ids.size),previousObserved:prior?.size??null,newSincePrevious:prior?[...ids].filter(id=>!prior.has(id)).length:null,previousNotSeen:prior?[...prior].filter(id=>!ids.has(id)).length:null,unionAcrossTwoPasses:prior?new Set([...prior,...ids]).size:null,sameVisibleIds:prior?ids.size===prior.size&&[...ids].every(id=>prior.has(id)):null};
 }
 export function usableFavoritesScan(run){return !!(run&&!run.historicalOnly&&['completed','partial','unverified'].includes(run.status)&&['stable-visible-end-and-matching-favorites-count','stable-visible-end-without-matching-count'].includes(run.completionBasis)&&run.count>0);}
+export function recoverySummary(rows,run,memberships=[]){
+  const observed=new Set(usableFavoritesScan(run)?(run.observedIds||[]).filter(validId):[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]).filter(validId));
+  const known=rows.filter(v=>!v.excluded&&validId(v.id)&&!observed.has(v.id)&&(v.favorite===true||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import'));
+  return {latestObserved:observed.size,reported:usableFavoritesScan(run)?run.expectedCount??null:null,unknownCount:usableFavoritesScan(run)&&Number.isSafeInteger(run.expectedCount)?Math.max(0,run.expectedCount-observed.size):null,collectionIds:members.size,collectionOnly:[...members].filter(id=>!observed.has(id)).length,knownMissing:known.length,available:known.filter(v=>v.availability==='available').length,unavailable:known.filter(v=>v.availability==='unavailable').length,unverified:known.filter(v=>!['available','unavailable'].includes(v.availability)).length};
+}
+export function recoveryCandidates(rows,run,memberships=[],now=Date.now()){
+  const seen=new Set(usableFavoritesScan(run)?run.observedIds||[]:[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]));
+  return rows.filter(v=>validId(v.id)&&!v.excluded&&!seen.has(v.id)&&(v.favorite||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import')&&(!v.availabilityCheckedAt||now-Date.parse(v.availabilityCheckedAt)>=86400000)).sort((a,b)=>String(a.availabilityCheckedAt||'').localeCompare(String(b.availabilityCheckedAt||''))||a.id.localeCompare(b.id));
+}
+export function discoveryRows(snapshot){
+  if(!(snapshot?.complete===true||snapshot?.identityVerified===true)||!validId(snapshot.collectionId))return [];
+  return [...new Set((snapshot.ids||[]).filter(validId))].map(id=>({id,url:'https://www.tiktok.com/@_/video/'+id,mediaType:'unknown',favorite:false,authentic:false,confirmed:false,status:'needs_content',source:'collection-discovery',collectionDiscoveryIds:[snapshot.collectionId],collectionDiscoveredAt:snapshot.checkedAt}));
+}
 export const norm = x => String(x || '').normalize('NFKC').toLowerCase().replace(/https?:\/\/\S+|@[a-z0-9._]+/gi,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export const clean = (x,n=12000) => typeof x === 'string' ? x.trim().slice(0,n) : '';
 export function videoLink(raw) {
