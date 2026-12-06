@@ -1,4 +1,4 @@
-import {collectionIdentityStatus,validId,exactAddition,placementGate,completePhotoEvidence,historicalOperationBlock} from './core.mjs';
+import {collectionIdentityStatus,validId,exactAddition,placementGate,completeSourceAnalysis,historicalOperationBlock} from './core.mjs';
 import {list,put,get} from './db.mjs';
 // Release gate: the undocumented native mutation endpoint is deliberately not
 // available in the public preview. The adapter below can be integration-tested
@@ -14,9 +14,9 @@ export function exactVerifiedAddition(before,after,videoId,now=Date.now()){
 }
 export function manualPlacementGate({snapshot,account,video,collection,journal=[],legacyJournal=[],now=Date.now()}){
   const inv=collectionIdentityStatus(snapshot,account,collection,now);if(!inv.ok)return inv;
-  if(!video||video.favorite!==true||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
+  if(!video||video.favorite!==true||video.excluded||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
   if(!video.sourceHash||video.sourceReview?.sourceHash!==video.sourceHash||video.sourceReview?.collectionId!==collection.id||video.sourceReview?.fullOriginalReviewed!==true)return {ok:false,reason:'Explicit review of the complete original post is required'};
-  if(!completePhotoEvidence(video))return {ok:false,reason:'Analyze every original carousel slide before placement'};
+  if(!completeSourceAnalysis(video))return {ok:false,reason:'Complete source analysis is required before placement'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection is not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Resolve the previous operation before preparing another'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','already_present'].includes(j.status)))return {ok:false,reason:'This operation was previously recorded; do not repeat it'};

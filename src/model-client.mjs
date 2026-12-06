@@ -117,13 +117,13 @@ export async function previewMedia(source,index,signal){
 async function thumbnail(blob){
   try{const img=await createImageBitmap(blob);try{const scale=Math.min(1,240/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',.65);return /^data:image\/jpeg;base64,/.test(data)&&data.length<90000?data:null;}finally{img.close();}}catch{return null;}
 }
-function parseCaptions(raw){
+function parseCaptions(raw,maxChars=12000){
   if(/^\s*\{/.test(raw)){
     const j=JSON.parse(raw);
-    if(Array.isArray(j.utterances)&&j.utterances.every(x=>typeof x.text==='string'))return clean(j.utterances.map(x=>x.text).join(' '));
+    if(Array.isArray(j.utterances)&&j.utterances.every(x=>typeof x.text==='string'))return clean(j.utterances.map(x=>x.text).join(' '),maxChars);
   }
   if(raw.trimStart().startsWith('WEBVTT')){
-    return clean(raw.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^(WEBVTT|NOTE|STYLE|REGION|\d+$)/.test(l)&&!l.includes('-->')).map(l=>l.replace(/<[^>]+>/g,'')).filter((l,i,a)=>i===0||l!==a[i-1]).join(' '));
+    return clean(raw.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^(WEBVTT|NOTE|STYLE|REGION|\d+$)/.test(l)&&!l.includes('-->')).map(l=>l.replace(/<[^>]+>/g,'')).filter((l,i,a)=>i===0||l!==a[i-1]).join(' '),maxChars);
   }
   return '';
 }
@@ -179,7 +179,8 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   if(track){
     try{
       const blob=await boundedBlob(track.url,512*1024,['text/','application/json','application/octet-stream'],signal);
-      output.transcript=parseCaptions(await blob.text());
+      const fullText=parseCaptions(await blob.text(),Infinity);
+      output.transcript=clean(fullText);if(fullText.length>12000)warn('Native caption track exceeds stored text limit; full-track review is required.');
       if(output.transcript)output.transcriptSource='TikTok captions';
       output.mediaHashes.push(await sha256(await blob.arrayBuffer()));
     }catch(e){guard();warn(e);}
@@ -195,7 +196,8 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     }
   }
   const needImages=settings.ocr||settings.vision,needAudio=settings.speech&&source.mediaType==='video'&&!output.transcript;
-  let media=null,images=[];
+  if(!settings.ocr||!settings.vision||(source.mediaType==='video'&&!settings.speech))warn('A required evidence modality is disabled; classification remains review-only.');
+  let media=null,images=[],capturedFrames=0;
   if(source.mediaType==='photo'&&needImages){
     for(let i=0;i<source.photoCount;i++){
       guard();onProgress({message:'Photo '+(i+1)+' / '+source.photoCount});
@@ -209,13 +211,14 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
       media=await boundedBlob(source.videoUrl,100*1024*1024,['video/','application/octet-stream'],signal);
       output.mediaHashes.push(await sha256(await media.arrayBuffer()));
     }catch(e){guard();warn(e);}
-    if(media&&needImages){try{images=await frames(media,settings.deep?10:4,signal);}catch(e){guard();warn(e);}}
+    if(media&&needImages){try{images=await frames(media,settings.deep?10:4,signal);capturedFrames=images.length;if(capturedFrames!==(settings.deep?10:4))warn('Not every required video frame was captured.');}catch(e){guard();warn(e);}}
     if(!images.length&&needImages&&source.cover){
       try{images=[await boundedBlob(source.cover,8*1024*1024,['image/jpeg','image/png','image/webp'],signal)];output.mediaHashes.push(await sha256(await images[0].arrayBuffer()));warn('Only the video cover was available, not frames.');}catch(e){guard();warn(e);}
     }
   }
   const nativeImageCount=images.length;
   if(source.mediaType==='photo')output.photoCoverage={expected:source.photoCount||0,fetched:nativeImageCount,analyzed:0,complete:false};
+  if(source.mediaType==='video')output.videoCoverage={expectedFrames:settings.deep?10:4,capturedFrames,analyzedFrames:0,mediaDownloaded:!!media,audioEvidence:null,complete:false};
   if(images.length)output.thumbnail=await thumbnail(images[0]);
   if(needImages&&source.manualFrame?.blob instanceof Blob){
     images.push(source.manualFrame.blob);
@@ -223,7 +226,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     output.manualFrameUsed=true;
   }
   if(needAudio&&media){
-    guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);if(hasAudibleSignal(audio)){output.transcript=clean(await models.speech(audio));if(output.transcript)output.transcriptSource='Local Whisper';}else warn('Near-silent audio; transcription suppressed.');}catch(e){guard();warn(e);}
+    guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);if(hasAudibleSignal(audio)){const text=await models.speech(audio);output.transcript=clean(text);if(typeof text==='string'&&text.trim().length>12000)warn('Speech transcript exceeds stored text limit; full-track review is required.');if(output.transcript)output.transcriptSource='Local Whisper';}else warn('Near-silent audio; transcription suppressed.');}catch(e){guard();warn(e);}
   }
   if(needAudio&&!output.transcript)warn('Speech was not available or could not be decoded.');
   const ocrTexts=[],visualScores={};let visualCount=0;
@@ -236,14 +239,16 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     if(labels.length){
       try{
         const r=await models.vision(images[i],labels.map(x=>x.label));
-        for(const x of labels){const score=r.find(y=>y.label===x.label)?.score;if(Number.isFinite(score))visualScores[x.id]=(visualScores[x.id]||0)+score;}
+        for(const x of labels){const score=r.find(y=>y.label===x.label)?.score;if(Number.isFinite(score))visualScores[x.id]=(visualScores[x.id]||0)+score;else{imageOk=false;warn('Visual model returned incomplete collection scores.');}}
         visualCount++;
       }catch(e){guard();warn(e);imageOk=false;}
     }
     if(settings.vision&&!labels.length)imageOk=false;
     if(output.photoCoverage&&i<nativeImageCount&&imageOk)output.photoCoverage.analyzed++;
+    if(output.videoCoverage&&i<capturedFrames&&imageOk)output.videoCoverage.analyzedFrames++;
   }
   if(output.photoCoverage){const c=output.photoCoverage;c.complete=c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected;if(!c.complete)warn('Carousel coverage is incomplete; classification remains review-only.');}
+  if(output.videoCoverage){const c=output.videoCoverage;c.audioEvidence=output.transcriptSource==='TikTok captions'?'native-captions':output.transcriptSource==='Local Whisper'?'local-speech':null;c.complete=c.mediaDownloaded&&c.capturedFrames===c.expectedFrames&&c.analyzedFrames===c.expectedFrames&&!!c.audioEvidence&&settings.ocr&&settings.vision&&settings.speech&&output.analysisIssues.length===0;if(!c.complete)warn('Video frame/audio coverage is incomplete; classification remains review-only.');}
   output.ocr=clean([...new Set(ocrTexts)].join('\n'),12000);
   if(visualCount)output.visual=Object.fromEntries(Object.entries(visualScores).map(([id,total])=>[id,total/visualCount]));
   output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.ocr,output.mediaHashes]));

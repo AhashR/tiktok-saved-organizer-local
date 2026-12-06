@@ -15,6 +15,16 @@ export async function list(a,kind){const c=await db(),t=c.transaction('records',
 export async function get(a,kind,id){const c=await db();return req(c.transaction('records','readonly').objectStore('records').get([account(a),kind,String(id)]));}
 export async function put(a,kind,id,value){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t);t.objectStore('records').put({...value,account:account(a),kind,id:String(id)});await completion;}
 export async function putMany(a,kind,values){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t),store=t.objectStore('records');for(const v of values)store.put({...v,account:account(a),kind,id:String(v.id)});await completion;}
+// Archive prior source/analysis evidence in the same transaction as replacement.
+export async function commitAnalyzedVideo(a,original,next){
+  const key=account(a);if(!validId(original?.id)||next?.id!==original.id||!next.sourceHash)throw Error('Invalid analysis replacement');
+  const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
+  if(original.sourceHash&&(original.sourceHash!==next.sourceHash||original.analysisKey!==next.analysisKey)){
+    const id=original.id+':'+crypto.randomUUID();
+    store.put({account:key,kind:'analysisHistory',id,videoId:original.id,record:original,archivedAt:new Date().toISOString(),historicalOnly:true,authorization:false});
+  }
+  store.put({...next,account:key,kind:'video',id:original.id});await completion;
+}
 export async function mergeVideos(a,rows,{checkpoint=null}={}){
   const key=account(a),c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
   let count=0;
@@ -84,6 +94,7 @@ export async function exportAccount(a){
       const {blob,...meta}=row.manualFrame;
       return {...row,manualFrame:{...meta,blob:null,notIncludedInJsonBackup:true}};
     }
+    if(row.kind==='analysisHistory'&&row.record?.manualFrame?.blob instanceof Blob){const {blob,...meta}=row.record.manualFrame;return {...row,record:{...row.record,manualFrame:{...meta,blob:null,notIncludedInJsonBackup:true}}};}
     return row;
   });
   return {schema:1,account:account(a),exportedAt:new Date().toISOString(),records};
@@ -104,7 +115,7 @@ export async function deleteAccountData(a){
 export async function importBackup(a,backup){
   const key=account(a);
   if(backup?.schema!==1||ownerKey(backup.account)!==key||!Array.isArray(backup.records)||backup.records.length>100000)throw Error('Invalid or different-account backup.');
-  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport','membershipHistory']);
+  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport','membershipHistory','analysisHistory']);
   const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
   // Backup import is deliberately review-only: do not trust authorization, confidence or native inventory from a file.
   for(const row of backup.records){

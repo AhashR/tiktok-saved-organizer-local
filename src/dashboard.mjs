@@ -1,17 +1,17 @@
 import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,favoritesPassSummary,usableFavoritesScan,directlyObservedIds,cumulativeFavorites,recoverySummary,recoveryCandidates,discoveryRows,completePhotoEvidence,cosine} from './core.mjs';
-import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical} from './db.mjs';
+import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical,commitAnalyzedVideo} from './db.mjs';
 import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor,previewMedia} from './model-client.mjs';
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
 import {prepareManual,reconcileManual} from './placement.mjs';
 import {createEvidenceArchive} from './archive.mjs';
 import {tr,initializeLanguage} from './i18n.mjs';
-import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark} from './benchmark.mjs';
-import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck} from './core.mjs';
+import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark,collectBlindLabels} from './benchmark.mjs';
+import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',device:'wasm',batchLimit:'10',intervalSeconds:1};
 const $=id=>document.getElementById(id);
 const state={account:'',settings:{...DEFAULT},videos:[],collections:[],journal:[],legacyJournal:[],legacyMemberships:[],legacyExceptions:[],scopeExclusions:[],photoDecisions:[],memberships:[],batchRuns:[],legacyAudit:null,membershipAudit:null,favoritesImport:null,inventory:null,model:null,busy:false,stop:false,controller:null,tabId:null,page:'overview',libraryPage:0,reviewPage:0,models:null,selectedIds:new Set()};
-let deleteTarget=null,benchmark=null,syncSchedule=null;
+let deleteTarget=null,benchmark=null,benchmarkRuns=[],syncSchedule=null;
 let previewState=null,previewUrl=null;
 const query=new URLSearchParams(location.search),runnerJob=query.get('job'),channel=new BroadcastChannel('saved-organizer-local-progress');
 const labels={queued:'Queued',analyzing:'Interrupted analysis',review:'Needs review',suggested:'Eligible suggestion',needs_content:'Missing content',error:'Analysis error',confirmed:'Confirmed',excluded:'Excluded'};
@@ -131,7 +131,7 @@ async function setAccount(account){
   await chrome.storage.local.set({activeAccount:a});
   state.libraryPage=state.reviewPage=0;
   await reload();
-  if(state.model&&state.model.validationVersion!==2){await invalidateModel('Classifier validation rules updated');await reload();}
+  if(state.model&&state.model.validationVersion!==3){await invalidateModel('Classifier validation rules updated');await reload();}
 }
 async function reload(redraw=true){
   if(!state.account)return;
@@ -141,7 +141,7 @@ async function reload(redraw=true){
     list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest'),get(a,'favoritesImport','current'),list(a,'benchmark')
   ]);
   state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.favoritesImport=favoritesImport||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
-  benchmark=benchmarks.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0]||null;
+  benchmarkRuns=benchmarks.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));benchmark=benchmarkRuns[0]||null;
   syncSchedule=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule||null;
   if(redraw){updateSettings();render();}
 }
@@ -198,7 +198,7 @@ function render(){
   $('next-action').disabled=state.busy;
   for(const id of ['start-favorites-import','sync-collections','sync-collections-alt','probe-tiktok-page'])$(id).disabled=state.busy||!state.account||!state.tabId;
   for(const id of ['start','start-library'])$(id).disabled=state.busy||!state.account||!state.tabId||state.collections.length<2||!state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status));
-  $('validate-model').disabled=state.busy||!state.account||state.collections.length<2||!state.videos.some(v=>v.confirmed&&v.authentic&&!v.excluded);
+  $('validate-model').disabled=state.busy||!state.account||state.collections.length<2||!state.videos.some(reviewedTrainingExample);
   $('audit-all-collections').disabled=state.busy||!state.tabId||!(state.inventory?.cards?.length||state.inventory?.api?.length);
   $('audit-retry-collections').disabled=$('audit-all-collections').disabled;
   $('detect-account').disabled=state.busy||!state.tabId;
@@ -236,11 +236,11 @@ function renderBenchmark(){
     node.append(el('p',tr('Scored decisions')+': '+s.scored+' · '+tr('Ambiguous')+': '+s.ambiguous+' · '+tr('Unavailable')+': '+s.unavailable));
     node.append(el('p',tr('Top-1 accuracy on scored items')+': '+percent(s.top1Accuracy)+' · '+tr('Conservative accuracy on entire sample')+': '+percent(s.conservativeAccuracy)));
     node.append(el('p',tr('Accepted coverage')+': '+percent(s.acceptedCoverage)+' · '+tr('Conservative accepted precision')+': '+percent(s.acceptedPrecisionConservative)+' · '+tr('95% Wilson lower bound')+': '+percent(s.acceptedLower95)));
-    node.append(el('p',tr('This benchmark is diagnostic only. It never authorizes placement and does not establish accuracy on unprocessed favorites.')));return;
+    node.append(el('p','This benchmark never authorizes placement or establishes accuracy on unprocessed favorites. Completed blind labels can contribute held-out evidence to a separate model validation; they are never training examples.'));return;
   }
   const item=run.items.find(i=>!i.decision),v=state.videos.find(v=>v.id===item.videoId),card=el('article','','record');
   card.append(el('h3',tr('Blind review')+' '+(s.reviewed+1)+' / '+s.sample));
-  const current=v?.authentic&&v.sourceHash===item.sourceHash&&!v.excluded&&v.favorite&&completePhotoEvidence(v)&&v.analysisDepth!=='text-triage'&&!(v.analysisIssues||[]).length;
+  const current=completeSourceAnalysis(v)&&v.sourceHash===item.sourceHash&&(!item.analysisKey||v.analysisKey===item.analysisKey)&&!v.excluded&&v.favorite;
   if(current){
     if(v.description)card.append(el('p',v.description,'excerpt'));
     if(v.transcript)card.append(el('p',v.transcript,'excerpt'));
@@ -251,7 +251,7 @@ function renderBenchmark(){
   const placeholder=el('option',tr('Choose without seeing the prediction'));placeholder.value='';choice.append(placeholder);
   for(const c of run.categories){const o=el('option',c.name);o.value=c.id;choice.append(o);}
   const check=el('input');check.type='checkbox';check.disabled=state.busy||!current;const attestation=el('label','','inline');attestation.append(check,el('span',tr('I reviewed the entire original post, including every photo slide, without consulting the prediction.')));
-  const save=(kind)=>withTask('Save blind review',async()=>{const latest=await get(state.account,'benchmark',run.id);const fresh=await get(state.account,'video',item.videoId);const next=recordBenchmarkDecision(latest,item.videoId,{kind,collectionId:choice.value,reviewedAllContent:check.checked},fresh);await put(state.account,'benchmark',run.id,next);setNotice('Blind decision saved. No model or TikTok change was made.');});
+  const save=(kind)=>withTask('Save blind review',async()=>{const latest=await get(state.account,'benchmark',run.id);const fresh=await get(state.account,'video',item.videoId);const next=recordBenchmarkDecision(latest,item.videoId,{kind,collectionId:choice.value,reviewedAllContent:check.checked,reviewedWithoutPrediction:check.checked},fresh);await put(state.account,'benchmark',run.id,next);if(summarizeBenchmark(next).complete)await invalidateModel('Independent held-out evidence changed');setNotice('Blind decision saved. No TikTok change was made.');});
   const labelButton=button('Record independent label',()=>save('label'),'primary'),ambiguousButton=button('Record ambiguous',()=>save('ambiguous')),missingButton=button('Record unavailable',()=>save('unavailable'));
   const update=()=>{labelButton.disabled=state.busy||!current||!check.checked||!choice.value;ambiguousButton.disabled=state.busy||!current||!check.checked;};check.addEventListener('change',update);choice.addEventListener('change',update);update();
   const actions=el('div','','actions');actions.append(labelButton,ambiguousButton,missingButton);card.append(choice,attestation,actions);node.append(card);
@@ -355,7 +355,7 @@ function videoRow(v,review){
       const next={...current,label:id,confirmed:true,sourceReview,confirmedAt:new Date().toISOString(),reviewDeferredAt:null,status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
       await put(state.account,'video',v.id,next);
       await invalidateModel('New user feedback');
-      setNotice(current.authentic?'Confirmed locally. This example may train the next validated model.':'Label saved locally. No authentic evidence yet, so it will not train the model.');
+      setNotice(reviewedTrainingExample(next)?'Complete source review saved. Eligible for fitting only; independent held-out reviews are required for calibration.':'Label saved locally for review. Incomplete source evidence or attestation prevents use for model fitting or validation.');
     }),'primary');
     confirm.classList.add('confirm-review');confirm.setAttribute('aria-keyshortcuts','Alt+Enter');
     actions.append(select,confirm);
@@ -672,6 +672,7 @@ async function runAnalysis(signal){
   const limit=state.settings.batchLimit==='all'?allQueued.length:Math.max(1,Math.min(500,Number(state.settings.batchLimit)||10));
   const queue=allQueued.slice(0,limit);
   if(!queue.length){setNotice('No queued active posts. Import the old Organizer data or queue items from Library.');return;}
+  const info=await call('account');if(info.owner!==state.account)throw Error('Select the TikTok tab signed into @'+state.account+'.');if(signal.aborted)throw signal.reason;
   const runId=crypto.randomUUID(),startedAt=new Date().toISOString();
   const run={id:runId,status:'running',startedAt,limit:state.settings.batchLimit,queued:queue.length,processed:0,analyzed:0,unavailable:0,failed:0};
   await put(state.account,'batchRun',runId,run);
@@ -680,7 +681,7 @@ async function runAnalysis(signal){
     await put(state.account,'batchRun',runId,{...run,status:signal.aborted?'paused':'stopped',processed:0,analyzed:0,unavailable:0,failed:0,finishedAt:new Date().toISOString(),error:errorText(e)});
     throw e;
   }
-  const signature=await modelSignature(profiles,state.videos);
+  const blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels);
   let analyzed=0,unavailable=0,failed=0,processed=0,consecutiveErrors=0;
   for(const v of queue){
     if(signal.aborted||state.stop)break;
@@ -698,17 +699,20 @@ async function runAnalysis(signal){
       await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
       await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));continue;
     }
+    let committed=false;
     try{
       const data=await analyzeEvidence({...source,manualFrame:original.manualFrame},profiles,state.settings,models,signal,progress);
       if(signal.aborted)throw signal.reason;
-      const next=applyNativeFavoriteCheck({...original,...data,url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''},{...source,availability:'available'});
+      const next=applyNativeFavoriteCheck({...mergeAnalyzedSource(original,data),url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''},{...source,availability:'available'});
       const prediction=predict(next,profiles,state.videos,state.model,signature);
       const status=next.confirmed?'confirmed':!evidenceText(next)&&!Object.keys(next.visual||{}).length?'needs_content':prediction.automaticEligible?'suggested':'review';
-      await put(state.account,'video',v.id,{...next,prediction,status});
+      await commitAnalyzedVideo(state.account,original,{...next,prediction,status});
+      committed=true;
       analyzed++;processed++;consecutiveErrors=0;
       // A changed confirmed example invalidates the previously validated model.
-      if(next.confirmed&&original.sourceHash!==next.sourceHash){await reload(false);await invalidateModel('Confirmed source changed');}
+      if((original.confirmed||blindLabels.some(r=>r.videoId===original.id))&&(original.sourceHash!==next.sourceHash||original.analysisKey!==next.analysisKey)){await reload(false);await invalidateModel('Reviewed source or analysis changed');}
     }catch(e){
+      if(committed){state.model=null;setNotice('Analysis saved, but follow-up validation stopped: '+errorText(e),true);break;}
       if(signal.aborted||state.stop){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
       await put(state.account,'video',v.id,{...original,status:'error',error:errorText(e),errorKind:'local-analysis-error'});failed++;consecutiveErrors++;
       processed++;await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
@@ -725,9 +729,9 @@ async function runAnalysis(signal){
   if(!$('notice').classList.contains('error'))setNotice((status==='paused'?'Paused. ':status==='completed'?'Batch finished. ':'Batch stopped. ')+analyzed+' analyzed, '+unavailable+' unavailable, '+failed+' failed. '+(allQueued.length-processed)+' active items remain queued. Progress is saved after every item.');
 }
 async function train(signal){
-  const models=localModels(),profiles=await prepareProfiles(models,signal),signature=await modelSignature(profiles,state.videos),analysisKey=await analysisKeyFor(profiles,state.settings);
+  const models=localModels(),profiles=await prepareProfiles(models,signal),blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels),analysisKey=await analysisKeyFor(profiles,state.settings);
   progress({message:'Evaluating grouped training, tuning, calibration and independent test sets'});
-  const model=validateModel(state.videos.filter(v=>!v.excluded),profiles,signature,analysisKey);
+  const model=validateModel(state.videos,profiles,signature,analysisKey,blindLabels);
   await put(state.account,'model','latest',{value:model});
   const updated=state.videos.filter(v=>!v.excluded&&v.authentic&&!v.confirmed&&v.prediction).map(v=>{
     const prediction=predict(v,profiles,state.videos,model,signature);
@@ -938,7 +942,7 @@ async function deviceInfo(){let gpu=false;try{gpu=!!(await navigator.gpu?.reques
 bind('check-device',async()=>{if(state.busy)return;$('check-device').disabled=true;try{const d=await deviceInfo();$('device-status').textContent=(d.logicalThreads??'Unknown')+' logical CPU threads · '+(d.deviceMemoryGB??'Unknown')+' GB browser-reported RAM · '+(d.webGPU?'WebGPU adapter available':'WebGPU unavailable')+' · '+Math.round((d.storageUsage||0)/1048576)+' MB local storage. Suggested: '+(d.webGPU?'GPU / WebGPU (CPU fallback)':'CPU / WASM')+', start with 10 items. Save settings to apply.';$('setting-device').value=d.webGPU?'webgpu':'wasm';$('setting-batch-limit').value='10';}catch(e){setNotice(errorText(e),true);}finally{$('check-device').disabled=state.busy;}});
 bind('export-diagnostics',()=>withTask('Export local diagnostics',async()=>{const d=await deviceInfo();download('organizer-diagnostics.json',JSON.stringify({device:d,counts:{videos:state.videos.length,collections:state.collections.length,errors:state.videos.filter(v=>v.status==='error').length},import:state.favoritesImport?{status:state.favoritesImport.status,count:state.favoritesImport.count,expectedCount:state.favoritesImport.expectedCount,steps:state.favoritesImport.steps}:null,runs:state.batchRuns.map(r=>({status:r.status,processed:r.processed,analyzed:r.analyzed,unavailable:r.unavailable,failed:r.failed,startedAt:r.startedAt,finishedAt:r.finishedAt}))},null,2));setNotice('Diagnostic summary exported locally without account names or post contents.');},{account:false}));
 bind('export-backup',()=>withTask('Export local backup',async()=>{const data=await exportAccount(state.account);download('organizer-backup-'+state.account+'.json',JSON.stringify(data,null,2));setNotice('Backup downloaded locally. Keep it private.');}));
-bind('start-benchmark',()=>withTask('Freeze blind benchmark',async()=>{if(benchmark?.account===state.account&&!summarizeBenchmark(benchmark).complete)throw Error('Finish the existing benchmark before freezing another.');const run=await makeBenchmark({rows:state.videos,collections:state.collections,model:state.model,limit:Number($('benchmark-size').value)});await put(state.account,'benchmark',run.id,run);setNotice('Benchmark frozen. Review the original content without opening normal suggestions.');}));
+bind('start-benchmark',()=>withTask('Freeze blind benchmark',async()=>{if(benchmark?.account===state.account&&!summarizeBenchmark(benchmark).complete)throw Error('Finish the existing benchmark before freezing another.');const excludedIds=benchmarkRuns.flatMap(r=>(r.items||[]).filter(i=>state.videos.some(v=>v.id===i.videoId&&v.sourceHash===i.sourceHash&&v.analysisKey===i.analysisKey)).map(i=>i.videoId));const run=await makeBenchmark({rows:state.videos,collections:state.collections,model:state.model,limit:Number($('benchmark-size').value),excludedIds});await put(state.account,'benchmark',run.id,run);setNotice('Benchmark frozen. Review the original content without opening normal suggestions.');}));
 bind('export-benchmark',()=>withTask('Export benchmark',async()=>{if(!benchmark||benchmark.account!==state.account||!summarizeBenchmark(benchmark).complete)throw Error('Complete every blind decision before revealing predictions.');download('organizer-benchmark-'+benchmark.id+'.json',JSON.stringify({run:benchmark,summary:summarizeBenchmark(benchmark)},null,2));setNotice('Private benchmark report exported. It does not authorize TikTok changes.');}));
 bind('delete-account-data',()=>{
   if(state.busy)return;

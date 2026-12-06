@@ -11,7 +11,7 @@ export const validOwner = x => /^[a-z0-9._]{1,40}$/.test(ownerKey(x)) && ownerKe
 export function mediaUrlAllowed(raw){
   try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(['v16-webapp-prime.tiktok.com','v19-webapp-prime.tiktok.com'].includes(u.hostname)||['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)));}catch{return false;}
 }
-export function incompleteAnalysis(v){return !!(v?.favorite&&!v.excluded&&v.authentic&&v.prediction&&v.status!=='queued'&&v.status!=='analyzing'&&(v.analysisDepth!=='full'||(v.analysisIssues||[]).length||!completePhotoEvidence(v)));}
+export function incompleteAnalysis(v){return !!(v?.favorite&&!v.excluded&&v.authentic&&v.prediction&&v.status!=='queued'&&v.status!=='analyzing'&&!completeSourceAnalysis(v));}
 // A direct authenticated exact-post response is a distinct membership source.
 // It must never be represented as a DOM Favorites observation.
 export function applyNativeFavoriteCheck(video,result){
@@ -181,13 +181,13 @@ export function historicalOperationBlock(legacyJournal,videoId,collection){
 export function placementGate({snapshot,account,video,collection,prediction,model,journal=[],legacyJournal=[],authorization,now=Date.now()}){
   const inv=inventoryStatus(snapshot,account,now); if(!inv.ok)return inv;
   if(authorization!==true)return {ok:false,reason:'No explicit authorization'};
-  if(!video||video.favorite!==true||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||!validId(video.id)||!video.sourceHash)return {ok:false,reason:'Favorite identity or evidence missing'};
-  if(!completePhotoEvidence(video)||video.analysisDepth!=='full'||(video.analysisIssues||[]).length)return {ok:false,reason:'Complete source analysis is required'};
+  if(!video||video.favorite!==true||video.excluded||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||!validId(video.id)||!video.sourceHash)return {ok:false,reason:'Favorite identity or evidence missing'};
+  if(!completeSourceAnalysis(video))return {ok:false,reason:'Complete source analysis is required'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Unresolved operation'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','uncertain','reserved','already_present'].includes(j.status)))return {ok:false,reason:'Operation already exists'};
   if(historicalOperationBlock(legacyJournal,video.id,collection))return {ok:false,reason:'Historical operation requires reconciliation; do not repeat or move an uncertain video'};
-  if(prediction?.automaticEligible!==true||prediction.collectionId!==collection.id||prediction.modelSignature!==model?.signature||!Number.isFinite(prediction.confidence)||prediction.confidence<MIN_CONFIDENCE||model?.passed!==true||!model.classes?.includes(collection.id))
+  if(prediction?.automaticEligible!==true||prediction.collectionId!==collection.id||prediction.sourceHash!==video.sourceHash||prediction.modelSignature!==model?.signature||model?.validationVersion!==3||model.analysisKey!==video.analysisKey||!Number.isFinite(prediction.confidence)||prediction.confidence<MIN_CONFIDENCE||prediction.confidence>1||model?.passed!==true||!model.classes?.includes(collection.id))
     return {ok:false,reason:'Model not independently validated for this prediction'};
   return {ok:true,reason:'All classification gates passed'};
 }
@@ -202,6 +202,25 @@ function overlap(a,b){const x=tokenSet(a),y=tokenSet(b);if(!x.size||!y.size)retu
 const unit=x=>Math.max(0,Math.min(1,x));
 export function evidenceText(v){return [v.description,v.transcript,v.ocr].filter(x=>typeof x==='string'&&x.trim()).join('\n').slice(0,24000);}
 export function completePhotoEvidence(v){const c=v?.photoCoverage;return v?.mediaType!=='photo'||(Number.isSafeInteger(c?.expected)&&c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected&&c.complete===true);}
+// Full means all required modalities were actually acquired and analyzed.
+// Old photo analyses have exact slide coverage; old videos without explicit
+// frame/audio coverage remain available as evidence but cannot unlock writes.
+export function completeSourceAnalysis(v){
+  if(v?.authentic!==true||v.historicalOnly||v.analysisDepth!=='full'||!v.sourceHash||(v.analysisIssues||[]).length)return false;
+  if(v.mediaType==='photo')return completePhotoEvidence(v);
+  const c=v.videoCoverage;
+  return v.mediaType==='video'&&c?.complete===true&&c.mediaDownloaded===true&&[4,10].includes(c.expectedFrames)&&c.capturedFrames===c.expectedFrames&&c.analyzedFrames===c.expectedFrames&&['native-captions','local-speech'].includes(c.audioEvidence);
+}
+export function reviewedTrainingExample(v){const r=v?.sourceReview;return !!(v?.confirmed===true&&v.favorite===true&&!v.excluded&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v)&&validId(v.label)&&r?.sourceHash===v.sourceHash&&r.collectionId===v.label&&r.fullOriginalReviewed===true&&Number.isFinite(Date.parse(r.reviewedAt)));}
+export function mergeAnalyzedSource(original,data){
+  const next={...original,...data};
+  for(const key of ['transcriptSource','photoCoverage','videoCoverage','thumbnail','embedding','embeddingKey','manualFrameUsed'])if(!Object.hasOwn(data,key))delete next[key];
+  if(original.sourceHash!==data.sourceHash&&(original.confirmed||original.sourceReview)){
+    next.confirmed=false;next.sourceReview=null;next.confirmedAt=null;
+    next.reviewInvalidatedReason='Original source hash changed; prior decision retained in analysis history.';
+  }
+  return next;
+}
 export function rank(video,profiles,training=[],weights={text:.60,neighbors:.30,lexical:.10,visual:.25}){
   if(!profiles.length)return [];
   const text=evidenceText(video);
@@ -231,7 +250,7 @@ export function wilsonLower(correct,total,z=1.96){
   return (p+zz/(2*total)-z*Math.sqrt((p*(1-p)+zz/(4*total))/total))/(1+zz/total);
 }
 function hash32(str){let n=2166136261;for(const c of String(str)){n^=c.charCodeAt(0);n=Math.imul(n,16777619);}return n>>>0;}
-export function groupedSplit(rows){
+export function groupedRows(rows){
   const parent=rows.map((_,i)=>i);
   const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
   const union=(i,j)=>{const a=root(i),b=root(j);if(a!==b)parent[b]=a;};
@@ -245,8 +264,11 @@ export function groupedSplit(rows){
   const prefixes=new Map();
   rows.forEach((v,i)=>{const t=norm(evidenceText(v));if(t.length<60)return;const k=t.slice(0,60);if(prefixes.has(k))union(i,prefixes.get(k));else prefixes.set(k,i);});
   const members=new Map();rows.forEach((v,i)=>{const k=root(i);if(!members.has(k))members.set(k,[]);members.get(k).push(v);});
+  return [...members.values()];
+}
+export function groupedSplit(rows){
   const result={train:[],tune:[],calibration:[],test:[]};
-  for(const group of members.values()){
+  for(const group of groupedRows(rows)){
     const n=hash32(group.map(v=>v.id).sort()[0])%100;
     result[n<50?'train':n<65?'tune':n<80?'calibration':'test'].push(...group);
   }
@@ -263,9 +285,20 @@ function resultFor(v,profiles,training,weights){
   const r=rank(v,profiles,training,weights), q=qualityOf(r);
   return {id:v.id,truth:v.label,chosen:r[0]?.collectionId||null,quality:q,bin:binOf(q),examples:r[0]?.examples||0};
 }
-export function validateModel(rows,profiles,signature,analysisKey){
-  const eligible=rows.filter(v=>v.confirmed===true&&v.authentic===true&&v.analysisDepth!=='text-triage'&&completePhotoEvidence(v)&&v.analysisKey===analysisKey&&v.embedding?.length&&v.sourceHash&&!(v.analysisIssues||[]).length&&profiles.some(p=>p.id===v.label));
-  const split=groupedSplit(eligible),train=split.train;
+export function validateModel(rows,profiles,signature,analysisKey,blindReviews=[]){
+  const usable=v=>v.favorite===true&&!v.excluded&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v)&&v.analysisKey===analysisKey&&v.embedding?.length;
+  const eligible=v=>usable(v)&&reviewedTrainingExample(v)&&profiles.some(p=>p.id===v.label);
+  const blind=new Map(blindReviews.map(r=>[r.videoId,r]));
+  const split={train:[],tune:[],calibration:[],test:[]};
+  // Group all rows, including unlabelled bridge posts. A group touched by a
+  // blind review is never allowed in fitting or tuning. At most one observation
+  // from that group contributes to calibration/test statistical counts.
+  for(const group of groupedRows(rows)){
+    const key=group.map(v=>v.id).sort()[0],held=group.filter(v=>blind.has(v.id));
+    if(held.length){const v=held.filter(v=>{const r=blind.get(v.id);return usable(v)&&r.reviewProtocol==='blind-source-v2'&&r.analysisKey===analysisKey&&r.sourceHash===v.sourceHash&&['label','ambiguous','unavailable'].includes(r.kind);}).sort((a,b)=>a.id.localeCompare(b.id))[0];if(v){const r=blind.get(v.id);split[hash32('held|'+key)%100<50?'calibration':'test'].push({...v,label:r.kind==='label'&&profiles.some(p=>p.id===r.collectionId)?r.collectionId:null});}continue;}
+    split[hash32('fit|'+key)%100<75?'train':'tune'].push(...group.filter(eligible));
+  }
+  const train=split.train;
   let weights=weightOptions[0],best=-1;
   for(const w of weightOptions){
     const hits=split.tune.reduce((s,v)=>s+Number(resultFor(v,profiles,train,w).chosen===v.label),0);
@@ -288,24 +321,25 @@ export function validateModel(rows,profiles,signature,analysisKey){
   const classes=Object.entries(test.classes).filter(([,v])=>v.total>=30&&v.correct/v.total>=TARGET_PRECISION&&wilsonLower(v.correct,v.total)>=MIN_CONFIDENCE).map(([k])=>k);
   // Unrepresented classes remain review-only. Require enough independent accepted cases.
   const passed=test.total>=30&&test.correct/test.total>=TARGET_PRECISION&&wilsonLower(test.correct,test.total)>=MIN_CONFIDENCE&&classes.length>0;
-  return {validationVersion:2,signature,analysisKey,weights,bins,test,classes,passed,trainIds:train.map(v=>v.id),counts:Object.fromEntries(Object.entries(split).map(([k,v])=>[k,v.length])),checkedAt:new Date().toISOString()};
+  return {validationVersion:3,signature,analysisKey,weights,bins,test,classes,passed,trainIds:train.map(v=>v.id),calibrationIds:split.calibration.map(v=>v.id),testIds:split.test.map(v=>v.id),counts:Object.fromEntries(Object.entries(split).map(([k,v])=>[k,v.length])),checkedAt:new Date().toISOString()};
 }
 export function predict(v,profiles,rows,model,signature){
-  const compatible=!!model&&model.signature===signature&&model.analysisKey===v.analysisKey;
-  const training=compatible?rows.filter(x=>model.trainIds.includes(x.id)):rows.filter(x=>x.confirmed&&x.authentic);
+  const compatible=!!model&&model.validationVersion===3&&model.signature===signature&&model.analysisKey===v.analysisKey;
+  const training=compatible?rows.filter(x=>model.trainIds.includes(x.id)&&reviewedTrainingExample(x)):rows.filter(reviewedTrainingExample);
   const ranking=rank(v,profiles,training,compatible?model.weights:undefined);
   const quality=qualityOf(ranking),best=ranking[0];
-  const confidence=compatible&&v.analysisDepth!=='text-triage'&&completePhotoEvidence(v)&&quality!==null&&best?.examples>=3?model.bins[binOf(quality)]?.confidence??null:null;
-  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.authentic&&v.favorite&&!v.favoriteConflict&&v.nativeFavorite!==false&&v.sourceHash&&v.analysisDepth==='full'&&completePhotoEvidence(v)&&!(v.analysisIssues||[]).length)};
+  const confidence=compatible&&model.passed&&model.classes.includes(best?.collectionId)&&completeSourceAnalysis(v)&&quality!==null&&best?.examples>=3?model.bins[binOf(quality)]?.confidence??null:null;
+  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,sourceHash:v.sourceHash||null,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.favorite&&!v.excluded&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v))};
 }
 export async function sha256(value){
   const bytes=typeof value==='string'?new TextEncoder().encode(value):value;
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
 }
-export async function modelSignature(profiles,rows){
+export async function modelSignature(profiles,rows,blindReviews=[]){
   const p=profiles.map(x=>[x.id,x.name,x.description||'',x.embeddingKey||'']).sort((a,b)=>a[0].localeCompare(b[0]));
-  const t=rows.filter(x=>x.confirmed&&x.authentic).map(x=>[x.id,x.label,x.sourceHash||'',x.embeddingKey||'',x.analysisKey||'']).sort((a,b)=>a[0].localeCompare(b[0]));
-  return sha256(JSON.stringify([p,t]));
+  const t=rows.filter(reviewedTrainingExample).map(x=>[x.id,x.label,x.sourceHash||'',x.embeddingKey||'',x.analysisKey||'',x.sourceReview.reviewedAt]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const b=blindReviews.map(r=>[r.videoId,r.sourceHash,r.analysisKey,r.kind,r.collectionId,r.runId,r.reviewedAt]).sort((a,b)=>a[0].localeCompare(b[0]));
+  return sha256(JSON.stringify([3,p,t,b]));
 }
 
 // A conservative precheck, not speech detection. Suppress near-silence so an ASR
