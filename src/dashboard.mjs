@@ -1,13 +1,14 @@
-import {ownerKey,validOwner,validId,videoLink,collectionLink,parseFavoriteExport,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean} from './core.mjs';
-import {list,get,put,putMany,mergeVideos,exportAccount,importBackup,importHistorical} from './db.mjs';
+import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean} from './core.mjs';
+import {list,get,put,putMany,mergeVideos,exportAccount,deleteAccountData,importBackup,importHistorical} from './db.mjs';
 import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor} from './model-client.mjs';
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
 import {prepareManual,reconcileManual} from './placement.mjs';
-import {parseTikTokArchive,createEvidenceArchive} from './archive.mjs';
+import {createEvidenceArchive} from './archive.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,device:'wasm',batchLimit:'all',intervalSeconds:1};
 const $=id=>document.getElementById(id);
-const state={account:'',settings:{...DEFAULT},videos:[],collections:[],journal:[],legacyJournal:[],legacyMemberships:[],legacyExceptions:[],scopeExclusions:[],photoDecisions:[],memberships:[],batchRuns:[],legacyAudit:null,membershipAudit:null,inventory:null,model:null,busy:false,stop:false,controller:null,tabId:null,page:'overview',libraryPage:0,reviewPage:0,models:null};
+const state={account:'',settings:{...DEFAULT},videos:[],collections:[],journal:[],legacyJournal:[],legacyMemberships:[],legacyExceptions:[],scopeExclusions:[],photoDecisions:[],memberships:[],batchRuns:[],legacyAudit:null,membershipAudit:null,favoritesImport:null,inventory:null,model:null,busy:false,stop:false,controller:null,tabId:null,page:'overview',libraryPage:0,reviewPage:0,models:null};
+let deleteTarget=null;
 const labels={queued:'Queued',analyzing:'Interrupted analysis',review:'Needs review',suggested:'Eligible suggestion',needs_content:'Missing content',error:'Analysis error',confirmed:'Confirmed',excluded:'Excluded'};
 const el=(tag,text='',cls='')=>{const x=document.createElement(tag);if(text!==''&&text!=null)x.textContent=String(text);if(cls)x.className=cls;return x;};
 const button=(text,action,cls='secondary')=>{const x=el('button',text,cls);x.addEventListener('click',action);x.disabled=state.busy;return x;};
@@ -124,11 +125,11 @@ async function setAccount(account){
 async function reload(redraw=true){
   if(!state.account)return;
   const a=state.account;
-  const [v,c,j,inv,model,settings,legacyJournal,legacyMemberships,legacyExceptions,scopeExclusions,photoDecisions,memberships,batchRuns,legacyAudit,membershipAudit]=await Promise.all([
+  const [v,c,j,inv,model,settings,legacyJournal,legacyMemberships,legacyExceptions,scopeExclusions,photoDecisions,memberships,batchRuns,legacyAudit,membershipAudit,favoritesImport]=await Promise.all([
     list(a,'video'),list(a,'collection'),list(a,'journal'),get(a,'inventory','latest'),get(a,'model','latest'),get(a,'setting','preferences'),
-    list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest')
+    list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest'),get(a,'favoritesImport','current')
   ]);
-  state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
+  state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.favoritesImport=favoritesImport||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
   if(redraw){updateSettings();render();}
 }
 function updateSettings(){
@@ -161,6 +162,9 @@ function render(){
   $('migration-status').textContent=state.videos.length+' imported posts · '+state.scopeExclusions.length+' scope exclusions · '+state.photoDecisions.length+' historical photo decisions · '+state.legacyJournal.length+' historical placement operations.';
   $('queue-status').textContent=Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>k+': '+v).join(' · ')||'No imported posts yet.';
   $('membership-audit-status').textContent=state.membershipAudit?.summary?JSON.stringify(state.membershipAudit.summary):'No full membership audit yet.';
+  const importRun=state.favoritesImport,canResume=!!importRun&&['paused','interrupted','running'].includes(importRun.status);
+  $('start-favorites-import').textContent=canResume?'Resume Favorites scan':'Scan all Favorites';
+  $('favorites-import-status').textContent=importRun?((importRun.count||0)+' unique Favorites observed · '+(importRun.steps||0)+' scroll steps · '+(importRun.status||'unknown')+(importRun.status==='completed'?' · TikTok did not provide an independently verified total.':'')):'No Favorites scan has been run yet.';
   renderList(false);renderList(true);renderCollections();renderJournal();
 }
 function filterVideos(review){
@@ -355,6 +359,48 @@ async function syncCollections(){
   await putMany(state.account,'collection',rows);await invalidateModel('Collection inventory refreshed');
   setNotice('Collection sync complete: '+snap.cards.length+' visible cards, '+snap.api.length+' native identities. '+(snap.complete?'Inventory consistent.':'Placement blocked: '+(snap.error||'Incomplete inventory.')),!snap.complete);
 }
+async function collectFavorites(signal){
+  if(!state.tabId)throw Error('Select your existing logged-in TikTok tab first.');
+  const tab=await chrome.tabs.get(state.tabId);
+  if(!tab.url?.startsWith('https://www.tiktok.com/'))throw Error('The selected tab is no longer on TikTok.');
+  const parsed=new URL(tab.url),pageKey=parsed.pathname+parsed.search;
+  const previous=await get(state.account,'favoritesImport','current');
+  const resumable=previous&&['paused','interrupted','running'].includes(previous.status)&&previous.pageKey===pageKey;
+  const started=await call('favoritesStart',{resume:resumable?previous:null});
+  if(started.account!==state.account)throw Error('Favorites session account does not match the selected Organizer account.');
+  let checkpoint=resumable?{...previous,...started,status:'running',resumedAt:new Date().toISOString()}:{id:'current',account:state.account,status:'running',startedAt:new Date().toISOString(),observedIds:[],count:0,steps:0,idleRounds:0,...started};
+  if(!Array.isArray(checkpoint.observedIds))checkpoint.observedIds=[];
+  checkpoint.count=checkpoint.observedIds.length;
+  await put(state.account,'favoritesImport','current',checkpoint);
+  try{
+    for(let i=0;i<10000;i++){
+      if(signal.aborted)throw signal.reason||Error('Paused by user.');
+      const step=await call('favoritesStep',{checkpoint});
+      if(step.account!==state.account||step.pageKey!==checkpoint.pageKey)throw Error('Favorites page or account changed during collection.');
+      if(step.videos?.length){
+        await mergeVideos(state.account,step.videos);
+        const known=new Set(checkpoint.observedIds);
+        for(const video of step.videos)if(validId(video.id)&&!known.has(video.id)){known.add(video.id);checkpoint.observedIds.push(video.id);}
+      }
+      checkpoint={...checkpoint,status:'running',count:checkpoint.observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:''};
+      await put(state.account,'favoritesImport','current',checkpoint);
+      progress({message:'Collected '+checkpoint.count+' unique Favorites · '+checkpoint.steps+' scroll steps'+(step.atBottom?' · checking end of list':''),progress:step.done?100:undefined});
+      if(step.done){
+        checkpoint={...checkpoint,status:'completed',completedAt:new Date().toISOString(),completionBasis:'visible-list-exhausted-after-three-stable-end-checks'};
+        await put(state.account,'favoritesImport','current',checkpoint);
+        setNotice('Collected '+checkpoint.count+' unique Favorites. The visible list reached a stable end. TikTok provides no verified total here, so absolute completeness cannot be independently proven. You can now analyze the imported items.');
+        return;
+      }
+    }
+    throw Error('Favorites scan reached the 10,000-step safety limit. Its checkpoint was saved and can be resumed.');
+  }catch(error){
+    const paused=signal.aborted;
+    checkpoint={...checkpoint,status:paused?'paused':'interrupted',updatedAt:new Date().toISOString(),error:paused?'':errorText(error)};
+    await put(state.account,'favoritesImport','current',checkpoint);
+    if(paused){setNotice('Favorites scan paused safely after '+checkpoint.count+' unique videos. Select the same Favorites tab and choose Resume Favorites scan.');return;}
+    throw error;
+  }
+}
 async function auditAllCollections(signal){
   const inv=inventoryStatus(state.inventory,state.account);
   if(!inv.ok)throw Error('Sync a complete, recent own-account collection inventory first: '+inv.reason);
@@ -487,21 +533,13 @@ async function readJson(file){
   return JSON.parse(await file.text());
 }
 async function importMigrationFiles(files){
-  if(!files?.length)throw Error('Select one or more previous Organizer or TikTok export files.');
-  const summary={favorites:0,legacyVideos:0,backups:0,exclusions:0,photos:0,operations:0,legacyMemberships:0,exceptions:0};
+  if(!files?.length)throw Error('Select one or more previous Organizer JSON files.');
+  const summary={legacyVideos:0,backups:0,exclusions:0,photos:0,operations:0,legacyMemberships:0,exceptions:0};
   let exclusions=null,photos=null,journal=null;
   for(const file of files){
-    if(/\.zip$/i.test(file.name)){
-      const parsed=parseTikTokArchive(new Uint8Array(await file.arrayBuffer()));
-      summary.favorites+=await mergeVideos(state.account,parsed.videos);
-      continue;
-    }
+    if(/\.zip$/i.test(file.name))throw Error('TikTok Favorites are collected directly from your logged-in browser tab. ZIP exports are no longer used.');
     const data=await readJson(file);
-    const favorite=parseFavoriteExport(data);
-    if(favorite.matchedSection){
-      summary.favorites+=await mergeVideos(state.account,favorite.videos);
-      continue;
-    }
+    if(data?.Activity||data?.['Likes and Favorites'])throw Error('TikTok Favorites are collected directly from your logged-in browser tab. Export uploads are no longer used.');
     if(data?.schema==='user-approved-scope-exclusions-v1'){
       const parsed=parseScopeExclusions(data);
       exclusions=exclusions?{...parsed,records:[...exclusions.records,...parsed.records]}:parsed;
@@ -558,7 +596,7 @@ const analysisClick=async()=>{
 const trainClick=async()=>{if(!state.account||state.busy)return; if(await permissions({media:false}))await withTask('Train and validate personal model',train);};
 for(const b of document.querySelectorAll('[data-page],[data-goto]'))b.addEventListener('click',()=>goto(b.dataset.page||b.dataset.goto));
 bind('start',analysisClick);bind('start-library',analysisClick);bind('validate-model',trainClick);
-bind('pause',()=>{state.stop=true;state.controller?.abort(Error('Paused by user'));state.models?.stop(Error('Paused by user'));progress({message:'Pausing safely. The current item will remain queued.'});$('pause').disabled=true;});
+  bind('pause',()=>{state.stop=true;state.controller?.abort(Error('Paused by user'));state.models?.stop(Error('Paused by user'));progress({message:'Pausing safely. The current operation will save its checkpoint.'});$('pause').disabled=true;});
 bind('open-tiktok',()=>chrome.tabs.create({url:'https://www.tiktok.com/'}).then(t=>{state.tabId=t.id;return tabs();}).catch(e=>setNotice(errorText(e),true)));
 bind('refresh-tabs',()=>tabs().catch(e=>setNotice(errorText(e),true)));
 $('tab-select').addEventListener('change',()=>{state.tabId=Number($('tab-select').value)||null;});
@@ -577,21 +615,13 @@ bind('probe-tiktok-page',()=>withTask('Inspect selected TikTok page',async()=>{
   if(r.owner!==state.account)throw Error('The selected tab is not authenticated as the chosen own account.');
   setNotice('Selected TikTok tab verified for @'+r.owner+' · '+r.page+'. Read-only inspection only.');
 }));
-bind('scan-favorites',()=>withTask('Read visible favorites',async()=>{const r=await call('favorites');const n=await mergeVideos(state.account,r.videos);setNotice(n+' visible favorites imported. Scroll further in TikTok and scan again, or import the official JSON export for completeness.');}));
-$('favorite-file').addEventListener('change',()=>{
-  const input=$('favorite-file'),file=input.files[0];input.value='';if(!file)return;
-  withTask('Import favorites',async()=>{
-    const r=/\.zip$/i.test(file.name)?parseTikTokArchive(new Uint8Array(await file.arrayBuffer())):parseFavoriteExport(await readJson(file));
-    if(!r.matchedSection)throw Error('No official Favorite Videos section found. Choose the TikTok JSON export or ZIP, not a general video history.');
-    const n=await mergeVideos(state.account,r.videos);setNotice(n+' favorites imported or merged from '+(r.fileName||file.name)+'.');
-  });
-});
-$('legacy-file').addEventListener('change',()=>{const i=$('legacy-file'),f=i.files[0];i.value='';if(!f)return;withTask('Import legacy suggestions',async()=>{const r=parseLegacy(await readJson(f));if(!r.length)throw Error('No valid legacy video records found.');await mergeVideos(state.account,r);setNotice(r.length+' legacy records imported as unverified suggestions. Import official favorites separately.');});});
+bind('start-favorites-import',()=>withTask('Collect TikTok Favorites',collectFavorites));
+$('legacy-file').addEventListener('change',()=>{const i=$('legacy-file'),f=i.files[0];i.value='';if(!f)return;withTask('Import legacy suggestions',async()=>{const r=parseLegacy(await readJson(f));if(!r.length)throw Error('No valid legacy video records found.');await mergeVideos(state.account,r);setNotice(r.length+' legacy records imported as unverified suggestions.');});});
 $('migration-files').addEventListener('change',()=>{
   const input=$('migration-files'),files=[...input.files];input.value='';if(!files.length)return;
   withTask('Migrate previous Organizer data',async()=>{
     const r=await importMigrationFiles(files);
-    setNotice('Migration complete. '+r.legacyVideos+' historical video records, '+r.favorites+' favorite links, '+r.exclusions+' exclusions, '+r.photos+' photo decisions, '+r.operations+' historical operations and '+r.legacyMemberships+' previous membership records imported. Historical classifications remain unverified.');
+    setNotice('Migration complete. '+r.legacyVideos+' historical video records, '+r.exclusions+' exclusions, '+r.photos+' photo decisions, '+r.operations+' historical operations and '+r.legacyMemberships+' previous membership records imported. Historical classifications remain unverified.');
   });
 });
 $('backup-file').addEventListener('change',()=>{const i=$('backup-file'),f=i.files[0];i.value='';if(!f)return;withTask('Restore review-only backup',async()=>{await importBackup(state.account,await readJson(f));await invalidateModel('Backup imported');setNotice('Backup imported conservatively. Existing data was preserved; restored labels require fresh review.');});});
@@ -652,6 +682,31 @@ bind('save-settings',()=>{
   withTask('Save local settings',async()=>{await put(state.account,'setting','preferences',{value:next});await invalidateModel('Analysis settings changed');setNotice('Settings saved. Reanalyze confirmed examples using the same mode before validating again.');});
 });
 bind('export-backup',()=>withTask('Export local backup',async()=>{const data=await exportAccount(state.account);download('organizer-backup-'+state.account+'.json',JSON.stringify(data,null,2));setNotice('Backup downloaded locally. Keep it private.');}));
+bind('delete-account-data',()=>{
+  if(state.busy)return;
+  if(!state.account){setNotice('Choose the TikTok account whose local data you want to delete.',true);return;}
+  deleteTarget=state.account;
+  $('delete-account-name').textContent='@'+deleteTarget;
+  $('delete-confirmation').showModal();
+});
+bind('cancel-delete',()=>{
+  deleteTarget=null;
+  $('delete-confirmation').close();
+});
+bind('confirm-delete',()=>{
+  if(state.busy)return;
+  const target=deleteTarget;
+  deleteTarget=null;
+  $('delete-confirmation').close();
+  if(!target||target!==state.account){setNotice('The selected account changed. Reopen the deletion dialog and confirm again.',true);return;}
+  withTask('Delete local account data',async()=>{
+    await deleteAccountData(target);
+    await chrome.storage.local.remove('activeAccount');
+    state.account='';state.videos=[];state.collections=[];state.journal=[];state.legacyJournal=[];state.legacyMemberships=[];state.legacyExceptions=[];state.scopeExclusions=[];state.photoDecisions=[];state.memberships=[];state.batchRuns=[];state.legacyAudit=null;state.membershipAudit=null;state.favoritesImport=null;state.inventory=null;state.model=null;state.settings={...DEFAULT};
+    $('account-input').value='';$('tab-select').value='';
+    setNotice('Deleted all local Saved Organizer data for @'+target+'. TikTok was not changed. Downloaded backups and other exported files are not affected.');
+  });
+});
 bind('export-results',()=>withTask('Export review CSV',async()=>{
   const rows=[['video_id','url','status','collection','confirmed','confidence','description','transcript','ocr','source_hash']];
   for(const v of state.videos){const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));rows.push([v.id,v.url,v.status,c?.name||'',!!v.confirmed,v.prediction?.confidence??'',v.description,v.transcript,v.ocr,v.sourceHash]);}
@@ -667,3 +722,4 @@ $('build-info').textContent='Version '+chrome.runtime.getManifest().version+' ·
   if(validOwner(s.activeAccount))await setAccount(s.activeAccount);else render();
   await tabs();
 })().catch(e=>setNotice(errorText(e),true));
+

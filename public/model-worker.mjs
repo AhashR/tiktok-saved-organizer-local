@@ -72,3 +72,4 @@ self.onmessage=async({data:m})=>{
   }catch(e){self.postMessage({id,error:String(e.message||e)});}
   finally{busy=false;}
 };
+

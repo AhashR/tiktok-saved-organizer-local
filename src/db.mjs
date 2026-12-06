@@ -24,7 +24,8 @@ export async function mergeVideos(a,rows){
     // Imports never overwrite confirmed review or authentic evidence. Historical
     // labels stay separate and never become trusted predictions.
     if(old){
-      const merged={...v,...old,favorite:old.favorite===true||v.favorite===true,description:old.description||v.description||'',transcript:old.transcript||v.transcript||'',url:old.url||v.url,confirmed:old.confirmed===true,status:old.status||v.status||'queued'};
+      const merged={...v,...old,favorite:old.favorite===true||v.favorite===true,description:old.description||v.description||'',creator:old.creator||v.creator||'',mediaType:old.mediaType||v.mediaType||'unknown',metadataSource:old.metadataSource||v.metadataSource||'',sourceCheckedAt:old.sourceCheckedAt||v.sourceCheckedAt||'',transcript:old.transcript||v.transcript||'',url:old.url||v.url,authentic:old.authentic===true||v.authentic===true,confirmed:old.confirmed===true,status:old.status||v.status||'queued'};
+      if((old.source==='legacy-import'||old.source==='official-export')&&v.source)merged.source=v.source;
       for(const [k,value] of Object.entries(v))if(k.startsWith('legacy')&&merged[k]===undefined)merged[k]=value;
       result.push(merged);
     }else result.push({...v,confirmed:false,status:v.source==='legacy-import'?'review':v.status||'queued'});
@@ -73,10 +74,23 @@ export async function exportAccount(a){
   });
   return {schema:1,account:account(a),exportedAt:new Date().toISOString(),records};
 }
+export async function deleteAccountData(a){
+  const key=account(a),c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
+  const cursorRequest=store.openCursor();
+  cursorRequest.onsuccess=()=>{
+    const cursor=cursorRequest.result;
+    if(!cursor)return;
+    if(cursor.value?.account===key)cursor.delete();
+    cursor.continue();
+  };
+  cursorRequest.onerror=()=>t.abort();
+  await completion;
+  return true;
+}
 export async function importBackup(a,backup){
   const key=account(a);
   if(backup?.schema!==1||ownerKey(backup.account)!==key||!Array.isArray(backup.records)||backup.records.length>100000)throw Error('Invalid or different-account backup.');
-  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun']);
+  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport']);
   const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
   // Backup import is deliberately review-only: do not trust authorization, confidence or native inventory from a file.
   for(const row of backup.records){

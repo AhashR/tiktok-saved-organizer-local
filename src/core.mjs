@@ -26,37 +26,6 @@ export function collectionLink(raw) {
     return m && validOwner(m[1]) ? {owner:ownerKey(m[1]),id:m[3],slug:decodeURIComponent(m[2]),url:u.origin+u.pathname.replace(/\/$/,'')} : null;
   }catch{return null;}
 }
-const keyNorm=k=>k.toLowerCase().replace(/[^a-z0-9]/g,'');
-const favoriteKey=k=>/^(?:favorite|favourite)(?:video|videos|videolist|videolists|post|posts|postlist)$/.test(keyNorm(k));
-export function parseFavoriteExport(data) {
-  const found=new Map(), stack=[{value:data,target:false,depth:0}], visited=new Set();
-  let matchedSection=false,skipped=0;
-  while(stack.length){
-    const {value,target,depth}=stack.pop();
-    if(!value||typeof value!=='object'||depth>35||visited.has(value))continue;
-    visited.add(value);
-    if(Array.isArray(value)){
-      if(target){
-        for(const row of value){
-          if(!row||typeof row!=='object'){skipped++;continue;}
-          const fields=[row,...Object.values(row).filter(x=>x&&typeof x==='object'&&!Array.isArray(x))];
-          let link=null,savedAt='';
-          for(const obj of fields)for(const [k,v] of Object.entries(obj)){
-            if(typeof v!=='string')continue;
-            if(/^(date|savedat|createdat|addedat)$/.test(keyNorm(k)))savedAt=clean(v,100);
-            if(/link|url|video/.test(keyNorm(k)))link ||= videoLink(v);
-          }
-          if(link)found.set(link.id,{...link,savedAt,source:'official-export',favorite:true});
-          else skipped++;
-        }
-      } else for(const child of value)stack.push({value:child,target:false,depth:depth+1});
-    } else for(const [k,child] of Object.entries(value)){
-      const match=favoriteKey(k); if(match)matchedSection=true;
-      stack.push({value:child,target:target||match,depth:depth+1});
-    }
-  }
-  return {videos:[...found.values()],matchedSection,skipped};
-}
 export function parseLegacy(data){
   const rows=Array.isArray(data)?data:Array.isArray(data?.videos)?data.videos:
     data?.videos&&typeof data.videos==='object'?Object.entries(data.videos).map(([id,row])=>({...row,id:row?.id||id})):null;

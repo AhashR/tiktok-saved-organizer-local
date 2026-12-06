@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {videoLink,collectionLink,parseFavoriteExport,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,exactAddition,placementGate,rank,predict,validateModel,groupedSplit,wilsonLower,modelSignature} from '../src/core.mjs';
+import {videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,exactAddition,placementGate,rank,predict,validateModel,groupedSplit,wilsonLower,modelSignature} from '../src/core.mjs';
 import {manualPlacementGate,executeSingleAddition,NATIVE_WRITE_RELEASED} from '../src/placement.mjs';
-import {parseTikTokArchive,createEvidenceArchive} from '../src/archive.mjs';
-import {zipSync,strToU8,unzipSync,strFromU8} from 'fflate';
+import {createEvidenceArchive} from '../src/archive.mjs';
+import {unzipSync,strFromU8} from 'fflate';
 const a='demo.user',id='1234567890123456789',id2='2234567890123456789',col='3334567890123456789',col2='4444567890123456789';
 const now=new Date().toISOString();
 const cards=[{id:col,name:'Programming',count:1},{id:col2,name:'Cooking',count:2}];
@@ -18,7 +18,6 @@ const gate={snapshot:inventory,account:a,video,collection:target,prediction,mode
 test('numeric TikTok IDs are never converted to unsafe numbers',()=>{assert.equal(videoLink('https://www.tiktok.com/@creator/video/'+id+'?token=redacted').id,id);assert.equal(videoLink('https://www.tiktok.com/@creator/photo/'+id).mediaType,'photo');assert.equal(videoLink('https://www.tiktokv.com/share/video/'+id+'/').id,id);});
 test('rejects spoofed, private-credential or noncanonical URLs',()=>{for(const u of ['https://tiktok.com.evil.example/@x/video/'+id,'http://www.tiktok.com/@x/video/'+id,'https://u:p@www.tiktok.com/@x/video/'+id,'https://www.tiktok.com:444/@x/video/'+id,'https://www.tiktok.com/@x/video/abc'])assert.equal(videoLink(u),null);});
 test('collection route is account-scoped',()=>{assert.equal(collectionLink('https://www.tiktok.com/@demo.user/collection/Programming-'+col).id,col);assert.equal(collectionLink('https://evil.example/@demo.user/collection/Programming-'+col),null);});
-test('official JSON only imports favorite sections, deduplicates and strips query strings',()=>{const r=parseFavoriteExport({Activity:{'Favorite Videos':{FavoriteVideoList:[{Link:'https://www.tiktokv.com/share/video/'+id+'/?x=y'},{Link:'https://www.tiktokv.com/share/video/'+id+'/'},{Link:'https://www.tiktok.com/@x/photo/'+id2},{Link:'invalid'}]},'Watch History':[{Link:'https://www.tiktok.com/@x/video/99999999999'}]}});assert.equal(r.matchedSection,true);assert.equal(r.videos.length,2);assert.equal(r.skipped,1);assert.ok(r.videos.every(v=>v.favorite&&!v.url.includes('?')));});
 test('legacy import does not treat an existing classification as approved',()=>{const r=parseLegacy([{id,url:video.url,collection:'Programming',status:'classified',confidence:1,confirmed:true,token:'secret'}]);assert.equal(r[0].legacySuggestion,'Programming');assert.equal(r[0].favorite,false);assert.equal(r[0].authentic,false);assert.equal(r[0].confidence,undefined);assert.equal(r[0].token,undefined);});
 test('previous Organizer videos.json keyed by ID migrates without trusting historical AI labels',()=>{
   const data={version:1,categories:['Programming'],videos:{[id]:{id,url:video.url,description:'Python tutorial',transcript:'Code example',collection:'Programming',status:'classified',confidence:.98,classificationHistory:[{status:'classified'}],manualReview:{approved:true},sourceHash:'historical-hash'}}};
@@ -41,11 +40,6 @@ test('historical writeback journal blocks repeating the exact video/collection p
   const legacy=[{videoIds:[id],collection:'Programming',status:'verified'}];
   assert.equal(manualPlacementGate({...gate,legacyJournal:legacy}).ok,false);
   assert.equal(manualPlacementGate({...gate,video:{...video,label:col2},collection:{id:col2,name:'Cooking'},legacyJournal:legacy}).ok,true);
-});
-test('official TikTok ZIP export imports the Favorite Videos section only',()=>{
-  const data={'Likes and Favorites':{'Favorite Videos':{App:'TikTok',FavoriteVideoList:[{Date:'2026-01-01',Link:'https://www.tiktok.com/@demo/video/'+id},{Date:'2026-01-02',Link:'https://www.tiktok.com/@demo/photo/'+id2}]}}};
-  const archive=zipSync({'user_data_tiktok.json':strToU8(JSON.stringify(data)),'README.txt':strToU8('ignore')});
-  const r=parseTikTokArchive(archive);assert.equal(r.videos.length,2);assert.equal(r.matchedSection,true);assert.equal(r.fileName,'user_data_tiktok.json');
 });
 test('native evidence ZIP preserves original bytes and hashes without exporting signed URLs',()=>{
   const bytes=new Uint8Array([1,2,3,4]),pack=createEvidenceArchive([{id,creator:'demo',mediaType:'photo',description:'test',captionText:'hello',captionHash:'abc',slides:[{name:'slide-01.jpg',bytes,sha256:'hash'}],cover:null,sourceUrl:'https://www.tiktok.com/@demo/photo/'+id}]);

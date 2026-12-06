@@ -4,8 +4,9 @@ import {mkdir,cp,readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {existsSync} from 'node:fs';
 import {unzipSync,strFromU8} from 'fflate';
-const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist','extension'),models=process.argv.includes('--models'),local=join(root,'.local');
+const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist','extension'),models=process.argv.includes('--models'),screenshots=process.argv.includes('--screenshots'),local=join(root,'.local'),proofDir=join(local,'browser-test-proof');
 await mkdir(local,{recursive:true});
+if(screenshots)await mkdir(proofDir,{recursive:true});
 if(!existsSync(join(dist,'manifest.json')))throw Error('Run npm run build first.');
 const testRoot=await mkdtemp(join(local,'browser-test-'));
 let context;
@@ -28,10 +29,13 @@ try{
   page.on('console',m=>{if(m.type()==='error')console.log('browser console:',m.text().slice(0,400));});
   await page.goto('chrome-extension://'+id+'/dashboard.html');await page.getByRole('heading',{name:'Overview',exact:true}).waitFor();
   await page.locator('#account-input').fill('demo.user');await page.locator('#save-account').click();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');
-  const v1='1234567890123456789',v2='2234567890123456789',v3='3234567890123456789';
-  const data={Activity:{'Favorite Videos':{FavoriteVideoList:[{Link:'https://www.tiktok.com/@demo/video/'+v1},{Link:'https://www.tiktok.com/@demo/photo/'+v2},{Link:'https://www.tiktok.com/@demo/photo/'+v3}]},'Watch History':[{Link:'https://www.tiktok.com/@demo/video/9999999999999999999'}]}};
-  await page.locator('#favorite-file').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('3 favorites imported'));
+  const v1='1234567890123456789',v2='2234567890123456789',v3='3234567890123456789',v4='4234567890123456789',v5='5234567890123456789',v6='6234567890123456789';
+  await page.evaluate(async rows=>{const {mergeVideos}=await import(chrome.runtime.getURL('db.mjs'));await mergeVideos('demo.user',rows);},[
+    {id:v1,url:'https://www.tiktok.com/@demo/video/'+v1,description:'Seeded existing video',favorite:false,source:'legacy-import',status:'review',legacySuggestion:'Programming'},
+    {id:v2,url:'https://www.tiktok.com/@demo/photo/'+v2,description:'Seeded carousel',favorite:false,source:'legacy-import',status:'review'},
+    {id:v3,url:'https://www.tiktok.com/@demo/photo/'+v3,description:'Seeded photo post',favorite:false,source:'legacy-import',status:'review'}
+  ]);
+  await page.reload();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');
   await page.locator('[data-page=library]').click();await page.waitForFunction(()=>document.querySelector('#library-count').textContent==='1–3 of 3');assert.equal(await page.locator('#library-rows article').count(),3);
   await page.locator('#library-search').fill('1234567890123456789');assert.equal(await page.locator('#library-rows article').count(),1);
   await page.locator('[data-page=settings]').click();await page.locator('#setting-vision').uncheck();await page.locator('#save-settings').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Settings saved'));
@@ -60,14 +64,22 @@ try{
   const c1='3334567890123456789',c2='4444567890123456789',imageUrl='https://p16.tiktokcdn.com/test-slide.jpg';
   const nav='<a data-e2e="profile-icon" href="/@demo.user">Profile</a>';
   const listApi='/api/user/collection_list/?cursor=0';
+  const favoritePages=[
+    [{id:v1,type:'video',description:'Python tutorial'},{id:v2,type:'photo',description:'Photo carousel'}],
+    [{id:v2,type:'photo',description:'Photo carousel duplicate'},{id:v3,type:'photo',description:'Design inspiration'}],
+    [{id:v4,type:'video',description:'Cooking tutorial'},{id:v5,type:'video',description:'Travel clip'}],
+    [{id:v5,type:'video',description:'Travel clip duplicate'},{id:v6,type:'photo',description:'Product inspiration'}]
+  ];
+  const favoritesGrid='<div data-e2e="favorite-item-list" style="height:240px;overflow-y:auto;border:1px solid #ddd"></div>';
+  const favoritesScript=`<script>(()=>{const pages=${JSON.stringify(favoritePages)};const grid=document.querySelector('[data-e2e="favorite-item-list"]');let page=0;const render=()=>{grid.replaceChildren();for(const item of pages[page]){const a=document.createElement('a');a.href='/@demo/'+item.type+'/'+item.id;a.textContent=item.description;a.setAttribute('aria-label',item.description);a.style.display='block';a.style.height='150px';grid.append(a);}};grid.addEventListener('scroll',()=>{if(page<pages.length-1&&grid.scrollTop+grid.clientHeight>=grid.scrollHeight-4){page++;render();grid.scrollTop=0;}});render();})();</script>`;
   await context.route('https://www.tiktok.com/**',async route=>{
     const u=new URL(route.request().url()),p=u.pathname;
     const reply=body=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
     if(p==='/api/user/collection_list/')return reply(u.searchParams.get('cursor')==='0'?{status_code:0,total:2,collectionList:[{collectionId:c1,name:'Programming',total:1}],hasMore:true,cursor:'1'}:{status_code:0,total:2,collectionList:[{collectionId:c2,name:'Cooking',total:1}],hasMore:false,cursor:'2'});
     if(p==='/api/collection/item_list/'){const id=u.searchParams.get('collectionId');return reply({status_code:0,itemList:[{id:id===c1?v1:v3}],hasMore:false});}
     if(p==='/api/collection/detail/'){const id=u.searchParams.get('collectionId');return reply({status_code:0,collectionInfo:{collectionId:id,name:id===c1?'Programming':'Cooking',total:1}});}
-    let body=nav;
-    if(p==='/@demo.user')body+='<button>Collections 2</button><main><a href="/@demo.user/collection/Programming-'+c1+'">Programming 1 videos</a><a href="/@demo.user/collection/Cooking-'+c2+'">Cooking 1 videos</a><div data-e2e="favorite-item-list"><a href="/@demo/video/'+v1+'">Tutorial</a></div></main><script>fetch('+JSON.stringify(listApi)+')</script>';
+    let body=p==='/login'?'':nav;
+    if(p==='/@demo.user')body+='<button>Collections 2</button><main><a href="/@demo.user/collection/Programming-'+c1+'">Programming 1 videos</a><a href="/@demo.user/collection/Cooking-'+c2+'">Cooking 1 videos</a>'+favoritesGrid+favoritesScript+'</main><script>fetch('+JSON.stringify(listApi)+')</script>';
     else if(p.includes('/collection/')){const m=p.match(/\/collection\/(.+)-(\d+)/),slug=m?.[1]||'Programming',cid=m?.[2]||c1;body+='<h1>'+slug+'</h1><h2>Created by demo.user</h2><script>fetch("/api/collection/item_list/?collectionId='+cid+'&cursor=0")</script>';}
     else if(p.startsWith('/@_/video/')||p.startsWith('/@demo.user/video/')){
       const vid=p.split('/').pop(),item=vid===v3?{id:v3,author:{uniqueId:'demo'},desc:'Photo carousel fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:vid===v2?{id:v2,author:{uniqueId:'demo'},desc:'Excluded photo fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:{id:v1,author:{uniqueId:'demo'},desc:'Python programming fixture',video:{}};
@@ -76,17 +88,47 @@ try{
     return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+body+'</body></html>'});
   });
   await context.route('https://p16.tiktokcdn.com/**',route=>route.fulfill({status:200,contentType:'image/jpeg',body:Buffer.from([0xff,0xd8,0xff,0xd9])}));
-  const tt=await context.newPage();await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
+  const tt=await context.newPage(),tiktokMethods=[];tt.on('request',request=>tiktokMethods.push({method:request.method(),url:request.url()}));await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
   async function send(action,account='demo.user',args={}){return page.evaluate(async({action,account,args})=>{const [tab]=await chrome.tabs.query({url:'https://www.tiktok.com/*'});return chrome.tabs.sendMessage(tab.id,{app:'tiktok-organizer-local-v1',action,account,...args});},{action,account,args});}
   const inv=await send('inventory');assert.equal(inv.ok,true,JSON.stringify(inv));assert.equal(inv.data.complete,true,JSON.stringify(inv));assert.equal(inv.data.api.length,2);
-  assert.equal((await send('favorites')).data.videos[0].id,v1);
+  assert.ok((await send('favorites')).data.videos.some(x=>x.id===v1));
   assert.equal((await send('favorites','wrong.user')).ok,false);
+  const started=await send('favoritesStart');assert.equal(started.ok,true,JSON.stringify(started));
+  let checkpoint={...started.data,observedIds:[],idleRounds:0},collected=new Map(),finished=false;
+  for(let i=0;i<30;i++){
+    const step=await send('favoritesStep','demo.user',{checkpoint});assert.equal(step.ok,true,JSON.stringify(step));
+    for(const video of step.data.videos){collected.set(video.id,video);checkpoint.observedIds.push(video.id);}
+    checkpoint={...checkpoint,...step.data,observedIds:[...new Set(checkpoint.observedIds)]};
+    if(step.data.done){finished=true;break;}
+  }
+  assert.equal(finished,true,'Favorites collector should detect a stable end of the virtualized list.');
+  assert.deepEqual([...collected.keys()].sort(),[v1,v2,v3,v4,v5,v6].sort());
+  assert.ok([...collected.values()].every(x=>x.favorite===true&&x.creator==='demo'&&x.metadataSource==='visible-dom'&&x.authentic===false));
+  const resumeState={...checkpoint,scrollTop:checkpoint.scrollTop};
+  const resumed=await send('favoritesStart','demo.user',{resume:resumeState});assert.equal(resumed.ok,true,JSON.stringify(resumed));assert.equal(resumed.data.resumed,true);
+  await tt.goto('https://www.tiktok.com/login');
+  const loggedOut=await send('favoritesStart');assert.equal(loggedOut.ok,false,'Logged-out pages must not be collected.');
+  await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
   const ev=await send('evidence','demo.user',{id:v1});assert.equal(ev.ok,true,JSON.stringify(ev));assert.equal(ev.data.description,'Python programming fixture');
   const photo=await send('evidence','demo.user',{id:v3});assert.equal(photo.ok,true,JSON.stringify(photo));assert.equal(photo.data.mediaType,'photo');assert.equal(photo.data.photoCount,1);
+  await tt.goto('https://www.tiktok.com/@demo.user/video/'+v1);
+  const notFavorites=await send('favoritesStart');assert.equal(notFavorites.ok,false,'A non-Favorites page must not be scanned.');
   await tt.goto('https://www.tiktok.com/@demo.user/collection/Programming-'+c1);await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/collection/item_list/')));
   const members=await send('members','demo.user',{collectionId:c1});assert.equal(members.ok,true,JSON.stringify(members));assert.deepEqual(members.data.ids,[v1]);assert.equal((await send('members','demo.user',{collectionId:c2})).ok,false);
   await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
-  await page.locator('[data-page=overview]').click();await page.locator('#refresh-tabs').click();await page.locator('#sync-collections').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Inventory consistent'));
+  await page.locator('[data-page=overview]').click();await page.locator('#refresh-tabs').click();
+  await page.locator('#start-favorites-import').click();await page.locator('#busy-panel').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#busy-detail').textContent.includes('Collected '),null,{timeout:15000});
+  await page.locator('#pause').click();await page.locator('#busy-panel').waitFor({state:'hidden',timeout:30000});
+  const pausedImport=await page.evaluate(async()=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return get('demo.user','favoritesImport','current');});
+  assert.equal(pausedImport.status,'paused');assert.ok(pausedImport.count>=2);assert.ok(pausedImport.observedIds.length>=2);
+  await page.locator('#start-favorites-import').click();
+  await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('Collected 6 unique Favorites'),null,{timeout:60000});
+  const completedImport=await page.evaluate(async()=>{const {get,list}=await import(chrome.runtime.getURL('db.mjs'));return {run:await get('demo.user','favoritesImport','current'),videos:await list('demo.user','video')};});
+  assert.equal(completedImport.run.status,'completed');assert.equal(completedImport.run.count,6);assert.equal(completedImport.run.completionBasis,'visible-list-exhausted-after-three-stable-end-checks');
+  const collectedRows=completedImport.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id));assert.equal(collectedRows.length,6);assert.ok(collectedRows.every(v=>v.favorite===true&&v.creator==='demo'&&v.metadataSource==='visible-dom'&&v.authentic===false));
+  const preservedSeed=collectedRows.find(v=>v.id===v1);assert.equal(preservedSeed.description,'Seeded existing video');assert.equal(preservedSeed.legacySuggestion,'Programming');assert.equal(preservedSeed.status,'review');
+  await page.locator('#sync-collections').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Inventory consistent'));
   await page.locator('[data-page=collections]').click();await page.locator('#audit-all-collections').click();await page.locator('#busy-panel').waitFor({state:'hidden',timeout:60000});
   const auditNotice=await page.locator('#notice').textContent();if(!auditNotice.includes('Read-only audit complete'))throw Error('Collection audit failed: '+auditNotice);
   const audit=JSON.parse(await page.locator('#membership-audit-status').textContent());assert.equal(audit.collectionsAudited,2);assert.equal(audit.totalMemberships,2);assert.equal(audit.uniqueVideoIds,2);assert.equal(audit.duplicateMemberships,0);assert.equal(audit.complete,true);
@@ -111,7 +153,8 @@ try{
   await page.locator('[data-page=settings]').click();await page.locator('#native-evidence-ids').fill(v3);
   const [evidenceDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export-native-evidence').click()]);const evidenceFiles=unzipSync(new Uint8Array(await readFile(await evidenceDownload.path())));
   assert.ok(evidenceFiles['videos/'+v3+'/photos/slide-01.jpg']);assert.ok(evidenceFiles['videos/'+v3+'/manual-frame.jpg']);assert.equal(strFromU8(evidenceFiles['videos/'+v3+'/captions.txt']||new Uint8Array()),'');
-  await tt.close();await context.unrouteAll();console.log('PASS native read adapter fixture: collection pagination, exact evidence, complete all-collection audit, migration and native photo evidence export. No TikTok write actions.');
+  assert.ok(tiktokMethods.every(x=>['GET','HEAD'].includes(x.method)),'Favorites collector and surrounding read-only flow must not issue TikTok write requests: '+JSON.stringify(tiktokMethods.filter(x=>!['GET','HEAD'].includes(x.method))));
+  await tt.close();await context.unrouteAll();console.log('PASS native read adapter fixture: Favorites virtualized pagination, deduplication, pause/resume, logged-out/non-Favorites rejection, exact evidence, collection audit and no TikTok write requests.');
   await page.locator('[data-page=overview]').click();await page.locator('#account-input').fill('another.user');await page.locator('#save-account').click();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@another.user');await page.waitForFunction(()=>document.querySelector('#metrics .metric strong').textContent==='0');
   const restore={schema:1,account:'another.user',records:[
     {account:'another.user',kind:'video',id:v1,url:'https://www.tiktok.com/@demo/video/'+v1,description:'Restored historical suggestion',favorite:true,authentic:true,confirmed:true,status:'suggested',prediction:{confidence:.99,automaticEligible:true}},
@@ -123,8 +166,25 @@ try{
   assert.equal(restored.video.favorite,false);assert.equal(restored.video.authentic,false);assert.equal(restored.video.confirmed,false);assert.equal(restored.video.status,'review');assert.equal(restored.video.prediction,undefined);
   assert.equal(restored.collection.verified,false);assert.equal(restored.collection.name,'Imported collection');
   await page.waitForFunction(()=>document.querySelector('#metrics .metric strong').textContent==='1');
+  await page.locator('[data-page=settings]').click();
+  if(screenshots)await page.screenshot({path:join(proofDir,'01-delete-entry.png'),fullPage:true});
+  await page.locator('#delete-account-data').click();
+  await page.locator('#delete-confirmation').waitFor({state:'visible'});
+  assert.equal(await page.locator('#delete-account-name').textContent(),'@another.user');
+  if(screenshots)await page.screenshot({path:join(proofDir,'02-delete-confirmation.png'),fullPage:true});
+  await page.locator('#confirm-delete').click();
+  await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='No account selected');
+  assert.match(await page.locator('#notice').textContent(),/Deleted all local Saved Organizer data for @another\.user/);
+  if(screenshots)await page.screenshot({path:join(proofDir,'03-delete-complete.png'),fullPage:true});
+  const deletionCheck=await page.evaluate(async()=>{
+    const {db}=await import(chrome.runtime.getURL('db.mjs')),d=await db(),t=d.transaction('records','readonly');
+    const rows=await new Promise((resolve,reject)=>{const r=t.objectStore('records').getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    const active=await chrome.storage.local.get('activeAccount');
+    return {remaining:rows.filter(x=>x.account==='another.user').length,activeAccount:active.activeAccount};
+  });
+  assert.equal(deletionCheck.remaining,0);assert.equal(deletionCheck.activeAccount,undefined);
   if(errors.length)throw Error(errors.join('\n'));
-  console.log('PASS browser: installation context, navigation, official JSON import, search, persistence, export, settings, account isolation.');
+  console.log('PASS browser: installation context, navigation, direct Favorites collection, search, persistence, export, settings, account isolation.');
   if(models){
     const net=[];
     context.on('request',r=>{if(r.url().startsWith('http'))net.push({method:r.method(),url:new URL(r.url()).origin+new URL(r.url()).pathname});});
@@ -151,3 +211,4 @@ try{
     console.log('PASS all four model smoke tests (not an accuracy benchmark).');
   }
 }finally{await context?.close();await rm(testRoot,{recursive:true,force:true});}
+

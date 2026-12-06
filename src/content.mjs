@@ -25,17 +25,68 @@ function requireAccount(account,profile=false){
 function scopedCards(){
   // Restrict to explicit TikTok favorite grid containers; never search entire page.
   const nodes=[...document.querySelectorAll('[data-e2e="favorite-item-list"],[data-e2e="favorites-item-list"],[data-e2e="favourite-item-list"],[data-e2e="user-favorite-list"],[data-e2e="user-favourite-list"]')];
-  if(nodes.length!==1)throw Error('Favorites grid not recognized. Open Favorites, or import your official TikTok data export.');
+  if(nodes.length!==1)throw Error('Favorites grid not recognized. Open Favorites on your own TikTok profile and retry.');
   return nodes[0];
+}
+function favoriteCards(grid){
+  const seen=new Map();
+  for(const a of grid.querySelectorAll('a[href]')){
+    let raw;try{raw=new URL(a.getAttribute('href'),origin);}catch{continue;}
+    if(raw.origin!==origin)continue;
+    const v=videoLink(raw.href);if(!v)continue;
+    const creator=raw.pathname.match(/^\/@([A-Za-z0-9._]+)\/(?:video|photo)\//)?.[1]||'';
+    const image=a.querySelector('img');
+    const description=String(image?.getAttribute('alt')||a.getAttribute('aria-label')||a.getAttribute('title')||a.innerText||a.textContent||'').trim().slice(0,2000);
+    seen.set(v.id,{...v,description,creator,mediaType:v.mediaType==='unknown'?'video':v.mediaType,favorite:true,source:'visible-favorites',metadataSource:'visible-dom',sourceCheckedAt:new Date().toISOString(),authentic:false});
+  }
+  return [...seen.values()];
+}
+function favoriteScrollRoot(grid){
+  for(let node=grid;node&&node!==document.body&&node!==document.documentElement;node=node.parentElement){
+    const style=getComputedStyle(node),overflow=style.overflowY;
+    if((overflow==='auto'||overflow==='scroll'||overflow==='overlay')&&node.scrollHeight>node.clientHeight+8)return node;
+  }
+  return document.scrollingElement||document.documentElement;
+}
+function waitForFavoriteGrid(grid,quietMs=900,maxMs=6000){
+  return new Promise(resolve=>{
+    let quietTimer,hardTimer,finished=false;
+    const observer=new MutationObserver(()=>{clearTimeout(quietTimer);quietTimer=setTimeout(finish,quietMs);});
+    function finish(){if(finished)return;finished=true;clearTimeout(quietTimer);clearTimeout(hardTimer);observer.disconnect();resolve();}
+    observer.observe(grid,{childList:true,subtree:true,attributes:true});
+    quietTimer=setTimeout(finish,quietMs);hardTimer=setTimeout(finish,maxMs);
+  });
 }
 function favorites(account){
   requireAccount(account,true);
-  const grid=scopedCards(),seen=new Map();
-  for(const a of grid.querySelectorAll('a[href]')){
-    const v=videoLink(new URL(a.getAttribute('href'),origin).href);
-    if(v){const desc=a.querySelector('img')?.alt||a.getAttribute('aria-label')||'';seen.set(v.id,{...v,description:desc.slice(0,2000),favorite:true,source:'visible-favorites',authentic:false});}
-  }
-  return {videos:[...seen.values()],complete:false};
+  const grid=scopedCards();
+  return {videos:favoriteCards(grid),complete:false,source:'visible-favorites'};
+}
+async function favoritesStart(account,resume=null){
+  requireAccount(account,true);
+  const grid=scopedCards(),root=favoriteScrollRoot(grid),pageKey=location.pathname+location.search;
+  const canResume=resume&&resume.pageKey===pageKey&&Number.isFinite(resume.scrollTop)&&resume.scrollTop>=0;
+  const maxTop=Math.max(0,root.scrollHeight-root.clientHeight);
+  root.scrollTo({top:canResume?Math.min(maxTop,resume.scrollTop):0,behavior:'instant'});
+  await pause(150);
+  requireAccount(account,true);
+  return {account:ownerKey(account),pageKey,scrollTop:root.scrollTop,scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,resumed:!!canResume};
+}
+async function favoritesStep(account,checkpoint={}){
+  requireAccount(account,true);
+  const pageKey=location.pathname+location.search;
+  if(checkpoint.pageKey&&checkpoint.pageKey!==pageKey)throw Error('TikTok Favorites page changed. Reopen your own Favorites page before resuming.');
+  const grid=scopedCards(),root=favoriteScrollRoot(grid),beforeHeight=root.scrollHeight,viewport=Math.max(1,root.clientHeight||innerHeight),beforeTop=root.scrollTop;
+  const before=favoriteCards(grid),target=Math.min(Math.max(0,beforeHeight-viewport),beforeTop+Math.max(240,Math.round(viewport*.75)));
+  if(target>beforeTop+2)root.scrollTo({top:target,behavior:'instant'});
+  await waitForFavoriteGrid(grid);
+  requireAccount(account,true);
+  const afterGrid=scopedCards(),afterRoot=favoriteScrollRoot(afterGrid),after=favoriteCards(afterGrid),known=new Set(Array.isArray(checkpoint.observedIds)?checkpoint.observedIds.filter(validId):[]),batch=new Map();
+  for(const video of [...before,...after])if(!known.has(video.id))batch.set(video.id,video);
+  const height=afterRoot.scrollHeight,top=afterRoot.scrollTop,clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight),atBottom=top+clientHeight>=height-8;
+  const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
+  const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
+  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,done:idleRounds>=3,visibleCount:after.length,source:'visible-favorites',checkedAt:new Date().toISOString()};
 }
 function collectionCards(account){
   requireAccount(account,true);
@@ -198,7 +249,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   const dashboardSender=s.url?.startsWith(chrome.runtime.getURL('dashboard.html'));
   const popupSender=s.url?.startsWith(chrome.runtime.getURL('popup.html'))&&m.action==='pageContext';
   if(s.id!==chrome.runtime.id||m?.app!==APP||(!dashboardSender&&!popupSender))return;
-  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),favorites:()=>favorites(m.account),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id)};
+  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id)};
   if(!Object.hasOwn(actions,m.action))return;
   Promise.resolve().then(actions[m.action]).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:String(e.message||e)}));return true;
 });

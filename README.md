@@ -12,7 +12,7 @@
 ## Use
 
 1. Open your own TikTok profile. Open the extension dashboard, select the TikTok tab, detect or enter your username, and confirm the account.
-2. Import your official TikTok **ZIP or JSON** data export. ZIP extraction is performed locally. Or use the read-only visible favorites scan where the grid is recognized.
+2. In the selected tab, open your own TikTok profile and choose **Favorites**. Select **Scan all Favorites** in the dashboard. The extension reads the rendered Favorites grid, scrolls through the list sequentially, deduplicates video IDs and saves a checkpoint after every scroll step. Pause and resume are supported.
 3. In TikTok, open Favorites > Collections on your own profile. Sync collection inventory. The app compares native collection identities and counts against visible cards. Incomplete inventories are explicitly reported.
 4. Start analysis. Choose a batch size of 10, 50 or all queued posts and an interval of 1, 5 or 10 seconds. Allow the requested model/media download permissions. Model weights download from pinned Hugging Face model revisions, but inference runs in the browser. OCR code and English/Dutch OCR language data are bundled. All four modalities are included.
 5. Review the proposed collection, confirm or correct it. Descriptions can be edited locally to teach the model. The personal classifier learns only from explicitly confirmed authentic examples.
@@ -21,10 +21,11 @@
 8. For manual placement, open the exact existing collection, refresh the inventory and prepare one confirmed authentic favorite. Add it using TikTok's own UI. Verify the journal entry against a fresh exact membership read. Uncertain results are not retried.
 9. On an individual TikTok post, click the extension icon and capture a visible frame. The screenshot is stored in local IndexedDB and can be included in a native evidence ZIP.
 10. Export a private backup or review CSV. Keep these local; don't commit them. JSON backups retain screenshot metadata but not screenshot bytes; use the native evidence ZIP to preserve image bytes.
+11. To remove an account's data from this browser, open Settings → Privacy & data and choose **Delete all local data for this account**. This does not change TikTok and does not delete backup files already downloaded.
 
 ### Migrating from the previous Organizer
 
-Select multiple files in Settings → Backup & migration: the previous videos.json, writeback-verified.json, the approved scope-exclusions JSON, the exact photo-review plan, and the TikTok ZIP/JSON export. The importer supports the previous ID-keyed database, all 2,173 historical posts, exclusions, photo decisions and placement journal. Historical AI scores and approvals are retained as read-only history, never treated as fresh confirmation or write authorization.
+Select multiple files in Settings → Backup & migration: the previous videos.json, writeback-verified.json, the approved scope-exclusions JSON and the exact photo-review plan. The importer supports the previous ID-keyed database, historical posts, exclusions, photo decisions and placement journal. Historical AI scores and approvals are retained as read-only history, never treated as fresh confirmation or write authorization. TikTok Favorites are collected from the logged-in browser tab, not from an uploaded export.
 
 ## Build from source
 
@@ -48,9 +49,13 @@ Output: artifacts/TikTokSavedOrganizerLocal-Setup.exe, artifacts/TikTokSavedOrga
 
 ## Architecture
 
-    TikTok authenticated tab / official JSON export
+    TikTok authenticated Favorites tab
                      |
-         exact account and item identity
+       visible cards + sequential UI scrolling
+                     |
+       account checks + unique video IDs
+                     |
+       resumable IndexedDB collection log
                      |
            persistent IndexedDB queue
                      |
@@ -78,7 +83,8 @@ All private data is separated by account and remains in IndexedDB. Public model 
 ## Important boundaries
 
 - This is not a production-ready public release. The native web interface changes frequently. If the own-account marker, native collection or media schema is not recognized, the app fails closed.
-- The API-style TikTok reads are based on observed native first-party requests. The extension never manufactures signed request fields, bypasses access checks, reads private unrelated content, alters favorite status or issues a TikTok POST.
+- Favorites collection reads only the rendered grid on the user's own authenticated profile and scrolls the normal page UI. It does not read cookies, passwords, private messages or unrelated account data. It does not call TikTok mutation endpoints or alter favorites, likes, follows or collections.
+- A scan is marked finished only after the visible list reaches the bottom and three consecutive end-of-list checks produce no new items or list growth. TikTok does not expose a verified total through this UI, so a finished scan is an exhausted visible-list result, not an independent proof that every saved item was returned.
 - Native automatic placement is deliberately locked. A single-operation safety contract and regression tests exist, but no real write adapter is shipped. A fresh policy review and independent live tests are required before enabling it.
 - A collection count mismatch (such as one missing collection) is not inferred away. It blocks placement until the complete inventory is verified.
 - Media limits in this preview: 100 MB video, five-minute decoded audio, 35 photo slides, four or ten sampled video frames, and 5 MB per manually captured screenshot. If audio cannot be decoded, captions are missing, or a slide is inaccessible, the item remains under review rather than fabricating evidence.
@@ -87,4 +93,5 @@ All private data is separated by account and remains in IndexedDB. Public model 
 - Model confidence is calibrated on grouped, separate train/tune/calibration/test sets. A release threshold is not a guarantee of accuracy on every account. Low-data and out-of-distribution categories remain review-only.
 
 See docs/MODELS.md, PRIVACY.md, SECURITY.md and docs/RELEASE-GATES.md. Independent project, not affiliated with TikTok.
+
 
