@@ -6,6 +6,13 @@ export const validId = x => typeof x === 'string' && ID.test(x);
 export const ownerKey = x => String(x || '').trim().replace(/^@/,'').toLowerCase();
 export const validOwner = x => /^[a-z0-9._]{1,40}$/.test(ownerKey(x)) && ownerKey(x) !== '_';
 export function favoritesCompletion({count,expectedCount,countChanged}){return !Number.isSafeInteger(expectedCount)||expectedCount<0?'unverified':!countChanged&&count===expectedCount?'completed':'partial';}
+// Compare exact IDs across completed attempts, never treat a historical union as a live count.
+export function favoritesPassSummary(current,previous=null){
+  const ids=new Set((current.observedIds||[]).filter(validId)),expected=Number.isSafeInteger(current.expectedCount)&&current.expectedCount>=0?current.expectedCount:null;
+  const prior=previous&&Array.isArray(previous.observedIds)?new Set(previous.observedIds.filter(validId)):null;
+  return {observed:ids.size,reported:expected,notAccountedFor:expected===null?null:Math.max(0,expected-ids.size),previousObserved:prior?.size??null,newSincePrevious:prior?[...ids].filter(id=>!prior.has(id)).length:null,previousNotSeen:prior?[...prior].filter(id=>!ids.has(id)).length:null,unionAcrossTwoPasses:prior?new Set([...prior,...ids]).size:null,sameVisibleIds:prior?ids.size===prior.size&&[...ids].every(id=>prior.has(id)):null};
+}
+export function usableFavoritesScan(run){return !!(run&&!run.historicalOnly&&['completed','partial','unverified'].includes(run.status)&&['stable-visible-end-and-matching-favorites-count','stable-visible-end-without-matching-count'].includes(run.completionBasis)&&run.count>0);}
 export const norm = x => String(x || '').normalize('NFKC').toLowerCase().replace(/https?:\/\/\S+|@[a-z0-9._]+/gi,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export const clean = (x,n=12000) => typeof x === 'string' ? x.trim().slice(0,n) : '';
 export function videoLink(raw) {

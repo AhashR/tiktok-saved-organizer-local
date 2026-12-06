@@ -1,6 +1,6 @@
 {
   "name": "tiktok-saved-organizer-local",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Privacy-first TikTok favorites organizer with on-device multimodal AI",
   "scripts": {
     "test": "node --test tests/*.test.mjs",

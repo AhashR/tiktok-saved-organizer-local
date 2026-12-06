@@ -1,4 +1,4 @@
-import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,completePhotoEvidence,cosine} from './core.mjs';
+import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,favoritesPassSummary,usableFavoritesScan,completePhotoEvidence,cosine} from './core.mjs';
 import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical} from './db.mjs';
 import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor,previewMedia} from './model-client.mjs';
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
@@ -169,8 +169,9 @@ function modelMessage(){
 function render(){
   $('active-account').textContent=state.account?'@'+state.account:tr('No account selected');
   const importRun=state.favoritesImport,verifiedImport=importRun?.status==='completed'&&importRun.completionBasis==='stable-visible-end-and-matching-favorites-count'&&!importRun.historicalOnly;
+  const usableImport=verifiedImport||usableFavoritesScan(importRun);
   const inventoryOk=inventoryStatus(state.inventory,state.account).ok;
-  $('setup-state').textContent=tr(!state.account?'Connect account':!verifiedImport?'Verify Favorites':!inventoryOk?'Verify collections':'Ready to analyze');
+  $('setup-state').textContent=tr(!state.account?'Connect account':!usableImport?'Verify Favorites':!inventoryOk?'Verify collections':!verifiedImport?'Ready to analyze observed Favorites':'Ready to analyze');
   $('inventory-status').textContent=tr(invMessage());$('collection-inventory').textContent=tr(invMessage());$('model-status').textContent=tr(modelMessage());
   const metrics=$('metrics');metrics.replaceChildren();
   const memberships=new Set(state.memberships.filter(m=>m.snapshot?.complete===true).flatMap(m=>m.snapshot.ids||[]));
@@ -183,10 +184,11 @@ function render(){
   $('membership-audit-status').textContent=summary?summary.collectionsAudited+' / '+summary.collectionsExpected+' collections checked · '+summary.totalMemberships+' memberships · '+summary.uniqueVideoIds+' unique posts · '+summary.duplicateMemberships+' duplicate memberships · '+(summary.complete?'Complete':'Incomplete')+' · '+(summary.checkedAt||''):'No full membership audit yet.';
   const canResume=!!importRun&&!importRun.historicalOnly&&['paused','interrupted','running'].includes(importRun.status);
   $('start-favorites-import').textContent=tr(canResume?'Resume Favorites scan':importRun?'Sync Favorites again':'Scan all Favorites');
-  $('favorites-import-status').textContent=importRun?((importRun.count||0)+(Number.isSafeInteger(importRun.expectedCount)?' / '+importRun.expectedCount:' / unknown')+' unique Favorites · '+(verifiedImport?'Count matched':importRun.status==='completed'?'Legacy scan; completeness unverified':importRun.status||'unknown')+' · '+(importRun.lastStepAt||importRun.startedAt||'')+(importRun.error?' · '+importRun.error:'')):'No Favorites scan has been run yet.';
+  const pass=importRun?.passSummary||(usableImport?favoritesPassSummary(importRun,importRun.previousPass):null);
+  $('favorites-import-status').textContent=importRun?((importRun.count||0)+(Number.isSafeInteger(importRun.expectedCount)?' / '+importRun.expectedCount:' / unknown')+' unique Favorites · '+(verifiedImport?'Count matched':usableImport?'Visible list exhausted; total not verified':importRun.status==='completed'?'Legacy scan; completeness unverified':importRun.status||'unknown')+(pass?.notAccountedFor>0?' · '+pass.notAccountedFor+' not accounted for by this scan':'')+(pass?.previousObserved!=null?' · '+pass.newSincePrevious+' newly seen vs previous pass; '+pass.previousNotSeen+' previously seen but not seen this pass':'')+' · '+(importRun.lastStepAt||importRun.startedAt||'')+(importRun.error?' · '+importRun.error:'')):'No Favorites scan has been run yet.';
   $('connection-status').textContent=state.tabId?(state.account?tr('Selected TikTok tab')+' · @'+state.account+' ('+tr('verified on read')+')':tr('TikTok tab selected · confirm account')):tr('No TikTok tab selected');
-  $('next-step').textContent=tr(!state.account?'Connect your TikTok account':!verifiedImport?'Scan and verify Favorites':!inventoryOk?'Sync and verify collections':state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status))?'Analyze queued items':'Review suggestions');
-  $('next-action').textContent=tr(!state.account?'Connect TikTok':!verifiedImport?(canResume?'Resume scan':'Scan Favorites'):!inventoryOk?'Sync collections':state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status))?'Start analysis':'Open review');
+  $('next-step').textContent=tr(!state.account?'Connect your TikTok account':!usableImport?'Scan and verify Favorites':!inventoryOk?'Sync and verify collections':state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status))?'Analyze queued items':'Review suggestions');
+  $('next-action').textContent=tr(!state.account?'Connect TikTok':!usableImport?(canResume?'Resume scan':'Scan Favorites'):!inventoryOk?'Sync collections':state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status))?'Start analysis':'Open review');
   $('next-action').disabled=state.busy;
   for(const id of ['start-favorites-import','sync-collections','sync-collections-alt','probe-tiktok-page'])$(id).disabled=state.busy||!state.account||!state.tabId;
   for(const id of ['start','start-library'])$(id).disabled=state.busy||!state.account||!state.tabId||state.collections.length<2||!state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status));
@@ -482,7 +484,8 @@ async function collectFavorites(signal){
   const started=await call('favoritesStart',{resume:resumable?previous:null});
   if(started.account!==state.account)throw Error('Favorites session account does not match the selected Organizer account.');
   // A fresh document is independently recounted. A live paused pass retains its exact IDs.
-  let checkpoint=started.resumed&&resumable?{...previous,...started,status:'running',idleRounds:0,resumedAt:new Date().toISOString()}:{id:'current',account:state.account,status:'running',startedAt:new Date().toISOString(),observedIds:[],count:0,steps:0,idleRounds:0,...started,initialExpectedCount:started.expectedCount??null,countChanged:false,previousCount:previous?.count??null};
+  const previousPass=usableFavoritesScan(previous)?{observedIds:previous.observedIds,expectedCount:previous.expectedCount,completedAt:previous.completedAt}:!previous?.historicalOnly?previous?.previousPass??null:null;
+  let checkpoint=started.resumed&&resumable?{...previous,...started,status:'running',idleRounds:0,resumedAt:new Date().toISOString()}:{id:'current',account:state.account,status:'running',startedAt:new Date().toISOString(),observedIds:[],count:0,steps:0,idleRounds:0,...started,initialExpectedCount:started.expectedCount??null,countChanged:false,previousCount:previous?.count??null,previousPass};
   await put(state.account,'favoritesImport','current',checkpoint);
   try{
     for(let i=0;i<10000;i++){
@@ -498,11 +501,12 @@ async function collectFavorites(signal){
       progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites · '+checkpoint.steps+' scroll steps'+(step.rearmed?' · retriggering TikTok lazy loading':step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
       if(step.done){
         const status=favoritesCompletion(checkpoint);
-        const terminal={...checkpoint,status,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
+        const passSummary=favoritesPassSummary(checkpoint,checkpoint.previousPass);
+        const terminal={...checkpoint,status,passSummary,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
         const notObserved=status==='completed'?await reconcileFavorites(state.account,checkpoint.observedIds,terminal):null;
         if(status!=='completed')await put(state.account,'favoritesImport','current',terminal);
         checkpoint={...terminal,notObserved};
-        setNotice('Collected '+checkpoint.count+' unique Favorites. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Incomplete: TikTok shows '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. Loading recovery attempts: '+(checkpoint.recoveryRounds||0)+'. Keep the TikTok tab visible and retry; existing data is retained.':'Completeness unverified: the Favorites count is unavailable. Retry from the top or analyze the available items.'),status!=='completed');
+        setNotice('Collected '+checkpoint.count+' unique Favorites. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Visible list exhausted after '+(checkpoint.recoveryRounds||0)+' loading recovery attempts. TikTok reports '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. '+passSummary.notAccountedFor+' not accounted for by this scan; their availability is unknown. '+(passSummary.previousObserved!==null?'Compared with previous pass: '+passSummary.newSincePrevious+' newly observed, '+passSummary.previousNotSeen+' not seen again. ':'')+'You can sync collections and analyze observed posts, or retry later. All previous data is retained.':'Completeness unverified: the Favorites count is unavailable. You can analyze observed items or retry later.'),status!=='completed');
         return;
       }
     }
@@ -734,7 +738,7 @@ const analysisClick=async()=>{
 const trainClick=async()=>{if(!state.account||state.busy)return; if(await permissions({media:false}))await withTask('Train and validate personal model',train);};
 for(const b of document.querySelectorAll('[data-page],[data-goto]'))b.addEventListener('click',()=>{setNotice('');goto(b.dataset.page||b.dataset.goto);});
 bind('start',analysisClick);bind('start-library',analysisClick);bind('validate-model',trainClick);
-bind('next-action',()=>{const r=state.favoritesImport;if(!state.account||!state.tabId){$('connect-panel').scrollIntoView({block:'start'});$('account-input').focus();return;}if(!(r?.status==='completed'&&r.completionBasis==='stable-visible-end-and-matching-favorites-count'&&!r.historicalOnly)){$('start-favorites-import').click();return;}if(!inventoryStatus(state.inventory,state.account).ok){$('sync-collections').click();return;}if(!$('start').disabled){$('start').click();return;}goto('review');});
+bind('next-action',()=>{const r=state.favoritesImport;if(!state.account||!state.tabId){$('connect-panel').scrollIntoView({block:'start'});$('account-input').focus();return;}if(!usableFavoritesScan(r)&&!(r?.status==='completed'&&r.completionBasis==='stable-visible-end-and-matching-favorites-count'&&!r.historicalOnly)){$('start-favorites-import').click();return;}if(!inventoryStatus(state.inventory,state.account).ok){$('sync-collections').click();return;}if(!$('start').disabled){$('start').click();return;}goto('review');});
   bind('pause',()=>{state.stop=true;state.controller?.abort(Error('Paused by user'));state.models?.stop(Error('Paused by user'));progress({message:'Pausing safely. The current operation will save its checkpoint.'});$('pause').disabled=true;});
 bind('open-tiktok',()=>chrome.tabs.create({url:'https://www.tiktok.com/'}).then(t=>{state.tabId=t.id;return tabs();}).catch(e=>setNotice(errorText(e),true)));
 bind('refresh-tabs',()=>tabs().catch(e=>setNotice(errorText(e),true)));
