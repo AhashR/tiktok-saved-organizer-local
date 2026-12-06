@@ -1,4 +1,4 @@
-import {ownerKey,validOwner,validId,videoLink,collectionLink,exactAddition} from './core.mjs';
+import {ownerKey,validOwner,validId,videoLink,collectionLink,exactAddition,mediaUrlAllowed as mediaAllowed} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const favoriteDocumentId=crypto.randomUUID();
 const origin='https://www.tiktok.com';
@@ -20,6 +20,7 @@ function ownHandle(){
   return ids.size===1?[...ids][0]:null;
 }
 function requireAccount(account,profile=false){
+  if(document.querySelector('img[alt="Captcha"],#captcha-verify-image,[id="captcha_container"], [id="captcha-verify-container"]'))throw Error('TikTok CAPTCHA requires manual verification; processing paused.');
   const a=ownerKey(account),own=ownHandle();
   if(!validOwner(a)||own!==a||(profile&&profileOwner()!==a))throw Error('Open your own TikTok profile and confirm you are signed in as @'+a+'. The own-profile navigation control must match.');
 }
@@ -216,7 +217,9 @@ async function json(url){
   if(url.origin!==origin)throw Error('Unexpected origin');
   const r=await fetch(url.href,{method:'GET',credentials:'include',cache:'no-store',redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error('TikTok HTTP '+r.status);
-  const j=await r.json();if(Number(j?.status_code??j?.statusCode)!==0)throw Error('TikTok did not return valid collection data');return j;
+  const raw=await r.text();
+  if(/^\s*</.test(raw)){const doc=new DOMParser().parseFromString(raw,'text/html');if(doc.querySelector('img[alt="Captcha"],#captcha-verify-image,#captcha_container,#captcha-verify-container'))throw Error('TikTok CAPTCHA requires manual verification; processing paused.');throw Error('Unexpected HTML response; native read stopped');}
+  const j=JSON.parse(raw);if(Number(j?.status_code??j?.statusCode)!==0)throw Error('TikTok did not return valid collection data');return j;
 }
 async function inventory(account){
   const {cards,reported}=collectionCards(account), source=observedRequest('/api/user/collection_list/');
@@ -264,9 +267,8 @@ async function members(account,collectionId){
     const u=new URL(source.href);u.searchParams.set('cursor',cursor);
     const j=await json(u),batch=j.itemList??j.item_list??[],more=j.hasMore??j.has_more,next=String(j.cursor??j.next_cursor??'');
     if(!Array.isArray(batch)||typeof more!=='boolean')throw Error('Invalid member response');
-    for(const v of batch){const id=String(v.id??v.item_id??'');if(!validId(id)||seen.has(id))throw Error('Invalid or duplicate member ID');seen.add(id);ids.push(id);}
+    for(const v of batch){const raw=v.id??v.item_id??'',id=typeof raw==='string'||Number.isSafeInteger(raw)?String(raw):'';if(!validId(id)||seen.has(id))throw Error('Invalid or duplicate member ID');seen.add(id);ids.push(id);}
     if(!more){
-      if(!batch.length&&i>0)throw Error('Empty terminal page after earlier members');
       route(account,collectionId);
       // A separate native detail count is required, not the POST response or DOM count.
       const detailSource=observedRequest('/api/collection/detail/',collectionId);
@@ -276,24 +278,27 @@ async function members(account,collectionId){
       d.searchParams.set('collectionId',collectionId);
       const j2=await json(d),info=j2.collectionInfo??j2.data?.collectionInfo;
       if(String(info?.collectionId)!==collectionId||String(info?.name)!==c.slug||Number(info?.total)!==ids.length)throw Error('Independent collection detail count disagrees');
-      return {account:c.owner,collectionId,ids,complete:true,checkedAt:new Date().toISOString()};
+      route(account,collectionId);
+      return {account:c.owner,collectionId,ids,complete:true,identityVerified:true,collectionName:c.slug,detailCount:ids.length,pages:i+1,checkedAt:new Date().toISOString()};
     }
     if(!batch.length||!/^\d+$/.test(next)||BigInt(next)<=BigInt(cursor))throw Error('Member pagination stalled');
     cursor=next;await pause(250);
   }
   throw Error('Member page limit reached');
 }
-async function auditMembers(account,collectionId,expectedName,expectedCount){
+async function auditMembers(account,collectionId,expectedName,expectedCount,exactRoute=false){
   requireAccount(account);
   const active=collectionLink(location.href);
   if(!active||active.owner!==ownerKey(account))throw Error('Open one of your own existing collection pages before starting the membership audit.');
   if(!validId(collectionId)||typeof expectedName!=='string'||!Number.isSafeInteger(expectedCount)||expectedCount<0)throw Error('Invalid collection audit request.');
+  if(exactRoute&&route(account,collectionId).slug!==expectedName)throw Error('Exact collection name mismatch');
   let source=observedRequest('/api/collection/item_list/',active.id);
   for(let i=0;!source&&i<40;i++){requireAccount(account);await pause(250);source=observedRequest('/api/collection/item_list/',active.id);}
   if(!source||!source.searchParams.has('cursor'))throw Error('TikTok did not load a native member-list request. Reload one existing collection and retry.');
   let cursor='0';const ids=[],seen=new Set();
   for(let i=0;i<100;i++){
     requireAccount(account);
+    if(exactRoute)route(account,collectionId);
     const u=new URL(source.href);u.searchParams.set('collectionId',collectionId);u.searchParams.set('cursor',cursor);
     const j=await json(u),batch=j.itemList??j.item_list??[],more=j.hasMore??j.has_more,next=String(j.cursor??j.next_cursor??'');
     if(!Array.isArray(batch)||typeof more!=='boolean')throw Error('Invalid native member response for '+expectedName);
@@ -305,18 +310,16 @@ async function auditMembers(account,collectionId,expectedName,expectedCount){
       const detail=await json(d),info=detail.collectionInfo??detail.data?.collectionInfo;
       if(String(info?.collectionId)!==collectionId||String(info?.name)!==expectedName||!Number.isSafeInteger(Number(info?.total))||Number(info.total)<0)throw Error('Independent collection detail identity disagrees for '+expectedName);
       requireAccount(account);
+      if(exactRoute)route(account,collectionId);
       const complete=ids.length===expectedCount&&Number(info.total)===ids.length;
-      return {account:ownerKey(account),collectionId,ids,complete,identityVerified:true,checkedAt:new Date().toISOString(),detailCount:Number(info.total),collectionName:expectedName,error:complete?null:'Membership count mismatch; observed IDs are discovery evidence only.'};
+      return {account:ownerKey(account),collectionId,ids,complete,identityVerified:true,checkedAt:new Date().toISOString(),expectedCount,detailCount:Number(info.total),collectionName:expectedName,pages:i+1,error:complete?null:'Membership count mismatch; observed '+ids.length+', profile '+expectedCount+', detail '+Number(info.total)+'; discovery evidence only.'};
     }
     if(!batch.length||!/^\d+$/.test(next)||BigInt(next)<=BigInt(cursor))throw Error('Member pagination stalled for '+expectedName);
     cursor=next;await pause(250);
   }
   throw Error('Member page limit reached for '+expectedName);
 }
-function mediaAllowed(raw){
-  try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h));}catch{return false;}
-}
-const firstMedia=x=>{const candidates=typeof x==='string'?[x]:Array.isArray(x)?x:x?.urlList??x?.UrlList??x?.url_list??[];return candidates.find(mediaAllowed)||null;};
+const firstMedia=x=>{const candidates=typeof x==='string'?[x]:Array.isArray(x)?x:x?.urlList??x?.UrlList??x?.url_list??[];return Array.isArray(candidates)?candidates.find(mediaAllowed)||null:null;};
 function captions(item){
   const stack=[item],seen=new Set(),tracks=[];
   while(stack.length&&seen.size<10000){
@@ -333,32 +336,33 @@ async function evidence(account,id,knownUrl=null){
   const known=videoLink(knownUrl);const url=known?.id===id&&known.url.startsWith(origin+'/')?known.url:origin+'/@_/video/'+id;
   const res=await fetch(url,{credentials:'include',cache:'no-store',redirect:'follow',signal:AbortSignal.timeout(20000)});
   if(!res.ok)throw Error('Video HTTP '+res.status);
-  const link=videoLink(res.url);if(!link||link.id!==id||!link.url.startsWith(origin+'/'))throw Error('Source redirect does not match exact video identity');
   const html=await res.text();if(html.length>15000000)throw Error('Source HTML too large');
   const doc=new DOMParser().parseFromString(html,'text/html'),tag=doc.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+  if(doc.querySelector('img[alt="Captcha"],#captcha-verify-image,#captcha_container,#captcha-verify-container'))throw Error('TikTok CAPTCHA requires manual verification; processing paused.');
+  const link=videoLink(res.url);if(!link||link.id!==id||!link.url.startsWith(origin+'/'))throw Error('Source redirect does not match exact video identity');
   const detail=tag?JSON.parse(tag.textContent).__DEFAULT_SCOPE__?.['webapp.video-detail']:null,item=detail?.itemInfo?.itemStruct;
-  if(String(item?.id)!==id||Number(detail?.statusCode??detail?.status_code??-1)!==0)throw Error('Exact TikTok source unavailable or does not match');
+  if(String(item?.id)!==id||Number(detail?.statusCode??detail?.status_code??-1)!==0){const code=detail?.statusCode??detail?.status_code;throw Error('Exact TikTok source unavailable or does not match'+(Number.isSafeInteger(code)?' (native detail status '+code+')':''));}
   const creator=String(item.author?.uniqueId||'');
   if(!validOwner(creator)||(!link.url.startsWith(origin+'/@_/')&&!link.url.toLowerCase().startsWith(origin+'/@'+ownerKey(creator)+'/')))throw Error('Creator identity mismatch');
   const photos=Array.isArray(item.imagePost?.images)?item.imagePost.images:[];
   if(photos.length>35)throw Error('Carousel exceeds safe limit');
   const imageUrls=photos.map(p=>firstMedia(p.imageURL));
-  const videoUrl=firstMedia(item.video?.playAddr)||firstMedia(item.video?.downloadAddr);
+  const videoUrl=firstMedia(item.video?.playAddr)||firstMedia(item.video?.downloadAddr)||firstMedia(item.video?.PlayAddrStruct);
   const cover=firstMedia(item.video?.cover);
   requireAccount(account);
-  return {id,creator,description:String(item.desc||'').slice(0,12000),mediaType:photos.length?'photo':item.video?'video':'unknown',photoCount:photos.length,imageUrls,videoUrl,cover,captionTracks:captions(item),checkedAt:new Date().toISOString(),resolvedUrl:link.url,authentic:true};
+  return {id,creator,description:String(item.desc||'').slice(0,12000),mediaType:photos.length?'photo':item.video?'video':'unknown',photoCount:photos.length,imageUrls,videoUrl,cover,captionTracks:captions(item),checkedAt:new Date().toISOString(),resolvedUrl:link.url,authentic:true,collected:typeof item.collected==='boolean'?item.collected:null};
 }
 async function checkKnownPost(account,id,url){
   requireAccount(account);if(!validId(id))throw Error('Invalid video ID');
-  try{const source=await evidence(account,id,url);return {id,availability:'available',checkedAt:source.checkedAt,resolvedUrl:source.resolvedUrl,creator:source.creator,mediaType:source.mediaType};}
-  catch(e){requireAccount(account);const error=String(e.message||e),known=videoLink(url),exact=known?.id===id&&known.url.startsWith(origin+'/@')&&!known.url.startsWith(origin+'/@_/');if(/HTTP (?:401|403|429)|own TikTok profile|account/i.test(error))throw e;return {id,availability:exact&&/^Video HTTP (?:404|410)$/.test(error)?'unavailable':'unverified',checkedAt:new Date().toISOString(),error};}
+  try{const source=await evidence(account,id,url);return {id,availability:'available',checkedAt:source.checkedAt,resolvedUrl:source.resolvedUrl,creator:source.creator,mediaType:source.mediaType,collected:source.collected};}
+  catch(e){requireAccount(account);const error=String(e.message||e),known=videoLink(url),exact=known?.id===id&&known.url.startsWith(origin+'/@')&&!known.url.startsWith(origin+'/@_/');if(/CAPTCHA|HTTP (?:401|403|429)|own TikTok profile|account/i.test(error))throw e;return {id,availability:exact&&/^Video HTTP (?:404|410)$/.test(error)?'unavailable':'unverified',checkedAt:new Date().toISOString(),error};}
 }
 // Public preview is read-only. No internal TikTok mutation endpoint is exposed.
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
   const dashboardSender=s.url?.startsWith(chrome.runtime.getURL('dashboard.html'));
   const popupSender=s.url?.startsWith(chrome.runtime.getURL('popup.html'))&&m.action==='pageContext';
   if(s.id!==chrome.runtime.id||m?.app!==APP||(!dashboardSender&&!popupSender))return;
-  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),collectionStep:()=>collectionStep(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id,m.url),checkKnownPost:()=>checkKnownPost(m.account,m.id,m.url)};
+  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>{if(document.querySelector('img[alt="Captcha"],#captcha-verify-image,#captcha_container,#captcha-verify-container'))throw Error('TikTok CAPTCHA requires manual verification; processing paused.');return {owner:ownHandle(),profile:profileOwner(),page:location.pathname};},openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),collectionStep:()=>collectionStep(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count,m.exactRoute===true),evidence:()=>evidence(m.account,m.id,m.url),checkKnownPost:()=>checkKnownPost(m.account,m.id,m.url)};
   if(!Object.hasOwn(actions,m.action))return;
   Promise.resolve().then(actions[m.action]).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:String(e.message||e)}));return true;
 });

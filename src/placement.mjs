@@ -1,12 +1,17 @@
-import {inventoryStatus,validId,exactAddition,placementGate,completePhotoEvidence} from './core.mjs';
+import {collectionIdentityStatus,validId,exactAddition,placementGate,completePhotoEvidence} from './core.mjs';
 import {list,put,get} from './db.mjs';
 // Release gate: the undocumented native mutation endpoint is deliberately not
 // available in the public preview. The adapter below can be integration-tested
 // without writing to TikTok. Manual actions happen in TikTok's own interface.
 export const NATIVE_WRITE_RELEASED=false;
+export function exactBeforeState(before,account,collection,count,now=Date.now()){
+  const checked=Date.parse(before?.checkedAt);
+  return !!(before?.complete===true&&before.identityVerified===true&&before.account===account&&before.collectionId===collection.id&&before.collectionName===collection.name&&Number.isFinite(checked)&&checked<=now+1000&&now-checked<=60000&&Array.isArray(before.ids)&&before.ids.every(validId)&&new Set(before.ids).size===before.ids.length&&before.ids.length===count&&before.detailCount===count);
+}
 export function manualPlacementGate({snapshot,account,video,collection,journal=[],legacyJournal=[],now=Date.now()}){
-  const inv=inventoryStatus(snapshot,account,now);if(!inv.ok)return inv;
-  if(!video||video.favorite!==true||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
+  const inv=collectionIdentityStatus(snapshot,account,collection,now);if(!inv.ok)return inv;
+  if(!video||video.favorite!==true||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
+  if(!video.sourceHash||video.sourceReview?.sourceHash!==video.sourceHash||video.sourceReview?.collectionId!==collection.id||video.sourceReview?.fullOriginalReviewed!==true)return {ok:false,reason:'Explicit review of the complete original post is required'};
   if(!completePhotoEvidence(video))return {ok:false,reason:'Analyze every original carousel slide before placement'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection is not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Resolve the previous operation before preparing another'};
@@ -19,7 +24,8 @@ export async function prepareManual({account,video,collection,snapshot,readMembe
   const g=manualPlacementGate({snapshot,account,video,collection,journal,legacyJournal});
   if(!g.ok)throw Error(g.reason);
   const before=await readMembers(collection.id);
-  if(before?.complete!==true||before.collectionId!==collection.id||before.account!==account||!Array.isArray(before.ids)||new Set(before.ids).size!==before.ids.length||before.ids.some(x=>!validId(x)))throw Error('Incomplete collection before-state');
+  const identity=collectionIdentityStatus(snapshot,account,collection);
+  if(!identity.ok||!exactBeforeState(before,account,collection,identity.count))throw Error('Incomplete collection before-state or count changed since inventory; resync before placement');
   if(before.ids.includes(video.id)){
     const id=crypto.randomUUID();
     await put(account,'journal',id,{videoId:video.id,collectionId:collection.id,status:'already_present',before,createdAt:new Date().toISOString(),mode:'manual'});
@@ -50,7 +56,8 @@ export async function executeSingleAddition({account,video,collection,prediction
   const gate=placementGate({snapshot,account,video,collection,prediction,model,journal,authorization});
   if(!gate.ok)throw Error(gate.reason);
   const before=await readMembers(collection.id);
-  if(before?.complete!==true||before.account!==account||before.collectionId!==collection.id||!Array.isArray(before.ids)||before.ids.some(x=>!validId(x))||new Set(before.ids).size!==before.ids.length)throw Error('Incomplete native before-state');
+  const identity=collectionIdentityStatus(snapshot,account,collection);
+  if(!identity.ok||!exactBeforeState(before,account,collection,identity.count))throw Error('Incomplete native before-state or changed collection count');
   if(before.ids.includes(video.id))return {status:'already_present'};
   const id=crypto.randomUUID(),record={id,videoId:video.id,collectionId:collection.id,status:'reserved',before,createdAt:new Date().toISOString(),mode:'automatic'};
   await storage.put(record);

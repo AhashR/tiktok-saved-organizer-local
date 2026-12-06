@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$extension = Join-Path $root 'dist\extension'
-$artifacts = Join-Path $root 'artifacts'
+$extension = Join-Path $root $(if ($env:ORGANIZER_STAGE -eq '1') { 'dist\extension-staging' } else { 'dist\extension' })
+$artifacts = Join-Path $root $(if ($env:ORGANIZER_STAGE -eq '1') { 'artifacts\staging' } else { 'artifacts' })
 if (-not (Test-Path (Join-Path $extension 'manifest.json'))) { throw 'Run npm run build first.' }
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 $payload = Join-Path $artifacts 'TikTokSavedOrganizerLocal-extension.zip'

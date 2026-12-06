@@ -5,6 +5,23 @@ export const ID = /^\d{8,22}$/;
 export const validId = x => typeof x === 'string' && ID.test(x);
 export const ownerKey = x => String(x || '').trim().replace(/^@/,'').toLowerCase();
 export const validOwner = x => /^[a-z0-9._]{1,40}$/.test(ownerKey(x)) && ownerKey(x) !== '_';
+// Native detail responses can use these exact official playback hosts in
+// addition to the documented CDN suffixes. Never accept arbitrary TikTok
+// subdomains, credential-bearing URLs or non-HTTPS media.
+export function mediaUrlAllowed(raw){
+  try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(['v16-webapp-prime.tiktok.com','v19-webapp-prime.tiktok.com'].includes(u.hostname)||['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)));}catch{return false;}
+}
+export function incompleteAnalysis(v){return !!(v?.favorite&&!v.excluded&&v.authentic&&v.prediction&&v.status!=='queued'&&v.status!=='analyzing'&&(v.analysisDepth!=='full'||(v.analysisIssues||[]).length||!completePhotoEvidence(v)));}
+// A direct authenticated exact-post response is a distinct membership source.
+// It must never be represented as a DOM Favorites observation.
+export function applyNativeFavoriteCheck(video,result){
+  if(result?.id!==video?.id||result.availability!=='available'||typeof result.collected!=='boolean'||!Number.isFinite(Date.parse(result.checkedAt)))return video;
+  const next={...video,nativeFavorite:result.collected,nativeFavoriteCheckedAt:result.checkedAt,nativeFavoriteEvidence:'authenticated-exact-post-detail'};
+  if(result.collected){next.favorite=true;if(!video.authentic&&!video.confirmed)next.status='queued';}
+  else if(video.favorite===true){next.favoriteConflict=true;next.prediction=video.prediction?{...video.prediction,automaticEligible:false}:video.prediction;}
+  if(result.collected)next.favoriteConflict=false;
+  return next;
+}
 export function favoritesCompletion({count,expectedCount,countChanged}){return !Number.isSafeInteger(expectedCount)||expectedCount<0?'unverified':!countChanged&&count===expectedCount?'completed':'partial';}
 // Compare exact IDs across completed attempts, never treat a historical union as a live count.
 export function favoritesPassSummary(current,previous=null){
@@ -28,7 +45,7 @@ export function cumulativeFavorites(rows,run=null){
 export function recoverySummary(rows,run,memberships=[]){
   const observed=new Set(usableFavoritesScan(run)?(run.observedIds||[]).filter(validId):[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]).filter(validId));
   const known=rows.filter(v=>!v.excluded&&validId(v.id)&&!observed.has(v.id)&&(v.favorite===true||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import'));
-  const direct=directlyObservedIds(rows,run);return {...cumulativeFavorites(rows,run),latestObserved:observed.size,reported:usableFavoritesScan(run)?run.expectedCount??null:null,unknownCount:usableFavoritesScan(run)&&Number.isSafeInteger(run.expectedCount)?Math.max(0,run.expectedCount-observed.size):null,collectionIds:members.size,collectionOnly:[...members].filter(id=>!observed.has(id)).length,collectionNeverSeen:[...members].filter(id=>!direct.has(id)).length,knownMissing:known.length,knownPreviouslySeen:known.filter(v=>direct.has(v.id)).length,available:known.filter(v=>v.availability==='available').length,unavailable:known.filter(v=>v.availability==='unavailable').length,unverified:known.filter(v=>!['available','unavailable'].includes(v.availability)).length};
+  const direct=directlyObservedIds(rows,run),nativeOnly=known.filter(v=>!direct.has(v.id)&&v.nativeFavorite===true&&v.nativeFavoriteEvidence==='authenticated-exact-post-detail'&&Number.isFinite(Date.parse(v.nativeFavoriteCheckedAt)));return {...cumulativeFavorites(rows,run),latestObserved:observed.size,reported:usableFavoritesScan(run)?run.expectedCount??null:null,unknownCount:usableFavoritesScan(run)&&Number.isSafeInteger(run.expectedCount)?Math.max(0,run.expectedCount-observed.size):null,collectionIds:members.size,collectionOnly:[...members].filter(id=>!observed.has(id)).length,collectionNeverSeen:[...members].filter(id=>!direct.has(id)).length,knownMissing:known.length,knownPreviouslySeen:known.filter(v=>direct.has(v.id)).length,nativeFavoriteOutsideDirect:nativeOnly.length,nativeNotFavorite:known.filter(v=>v.nativeFavorite===false).length,available:known.filter(v=>v.availability==='available').length,unavailable:known.filter(v=>v.availability==='unavailable').length,unverified:known.filter(v=>!['available','unavailable'].includes(v.availability)).length};
 }
 export function recoveryCandidates(rows,run,memberships=[],now=Date.now()){
   const seen=new Set(usableFavoritesScan(run)?run.observedIds||[]:[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]));
@@ -128,7 +145,7 @@ export function parseLegacyJournal(data){
   return {version:data.version,operations,videos,exceptions,audits,summary:{operations:operations.length,verified:operations.filter(x=>x.status==='verified').length,uncertain:operations.filter(x=>x.status==='uncertain').length,reconciled:operations.filter(x=>x.status==='reconciled').length,videoRecords:videos.length,exceptions:exceptions.length},historicalOnly:true,authorization:false,nativeWritePerformed:false};
 }
 export function inventoryStatus(snapshot,account,now=Date.now(),ttl=15*60*1000){
-  if(!snapshot||ownerKey(snapshot.account)!==ownerKey(account))return {ok:false,reason:'Wrong or missing account'};
+  if(!snapshot||snapshot.historicalOnly||ownerKey(snapshot.account)!==ownerKey(account))return {ok:false,reason:'Wrong, missing or historical account inventory'};
   const {cards,api,reported,apiTotal,complete,checkedAt}=snapshot;
   if(!Array.isArray(cards)||!Array.isArray(api)||!Number.isSafeInteger(reported)||reported<0||!Number.isSafeInteger(apiTotal)||apiTotal!==reported||cards.length!==reported||api.length!==reported||complete!==true)
     return {ok:false,reason:'Incomplete collection inventory'};
@@ -138,6 +155,17 @@ export function inventoryStatus(snapshot,account,now=Date.now(),ttl=15*60*1000){
   if(snapshot.ownProfile!==true)return {ok:false,reason:'Own account not independently established'};
   return {ok:true,reason:'Collection inventory verified'};
 }
+// Individual identity checks do not certify the full collection universe.
+export function collectionIdentityStatus(snapshot,account,collection,now=Date.now(),ttl=15*60*1000){
+  if(!snapshot||!validOwner(ownerKey(account))||snapshot.account!==ownerKey(account)||snapshot.ownProfile!==true||snapshot.historicalOnly||!validId(collection?.id)||typeof collection.name!=='string'||!collection.name.trim()||!Array.isArray(snapshot.cards)||!Array.isArray(snapshot.api))return {ok:false,reason:'Own collection identity not established'};
+  const time=Date.parse(snapshot.checkedAt);if(!Number.isFinite(time)||time>now+1000||now-time>ttl)return {ok:false,reason:'Inventory expired'};
+  const cards=snapshot.cards.filter(c=>c?.id===collection.id),api=snapshot.api.filter(c=>c?.id===collection.id),c=cards[0],a=api[0];
+  if(cards.length!==1||api.length!==1||c.name!==collection.name||a.name!==c.name||!Number.isSafeInteger(c.count)||c.count<0||a.count!==c.count)return {ok:false,reason:'Exact collection identity or counts disagree'};
+  return {ok:true,count:c.count,reason:'Exact collection identity verified; full inventory may be incomplete'};
+}
+// Retained count matches are diagnostic only: they never authorize a new mutation.
+export function membershipSnapshotMatches(s,account,c){return !!(s&&c&&validId(c.id)&&s.account===account&&s.collectionId===c.id&&s.complete===true&&!s.historicalOnly&&Array.isArray(s.ids)&&s.ids.every(validId)&&new Set(s.ids).size===s.ids.length&&Number.isSafeInteger(c.count)&&c.count===s.ids.length&&(s.collectionName==null||s.collectionName===c.name)&&(s.detailCount==null||s.detailCount===c.count));}
+export function membershipRetryTargets(collections,memberships,account){const byId=new Map(memberships.map(m=>[m.id,m.snapshot]));return collections.filter(c=>!membershipSnapshotMatches(byId.get(c.id),account,c));}
 export function exactAddition(before,after,id){
   if(!validId(id)||!Array.isArray(before?.ids)||!Array.isArray(after?.ids)||before.complete!==true||after.complete!==true||
     before.collectionId!==after.collectionId||before.account!==after.account||before.ids.some(x=>!validId(x))||after.ids.some(x=>!validId(x)))return false;
@@ -147,12 +175,12 @@ export function exactAddition(before,after,id){
 export function placementGate({snapshot,account,video,collection,prediction,model,journal=[],authorization,now=Date.now()}){
   const inv=inventoryStatus(snapshot,account,now); if(!inv.ok)return inv;
   if(authorization!==true)return {ok:false,reason:'No explicit authorization'};
-  if(!video||video.favorite!==true||video.authentic!==true||!validId(video.id))return {ok:false,reason:'Favorite identity or evidence missing'};
-  if(!completePhotoEvidence(video)||video.analysisDepth==='text-triage')return {ok:false,reason:'Complete source analysis is required'};
+  if(!video||video.favorite!==true||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||!validId(video.id)||!video.sourceHash)return {ok:false,reason:'Favorite identity or evidence missing'};
+  if(!completePhotoEvidence(video)||video.analysisDepth!=='full'||(video.analysisIssues||[]).length)return {ok:false,reason:'Complete source analysis is required'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Unresolved operation'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','uncertain','reserved','already_present'].includes(j.status)))return {ok:false,reason:'Operation already exists'};
-  if(prediction?.collectionId!==collection.id||prediction?.modelSignature!==model?.signature||!Number.isFinite(prediction?.confidence)||prediction.confidence<MIN_CONFIDENCE||model?.passed!==true||!model.classes?.includes(collection.id))
+  if(prediction?.automaticEligible!==true||prediction.collectionId!==collection.id||prediction.modelSignature!==model?.signature||!Number.isFinite(prediction.confidence)||prediction.confidence<MIN_CONFIDENCE||model?.passed!==true||!model.classes?.includes(collection.id))
     return {ok:false,reason:'Model not independently validated for this prediction'};
   return {ok:true,reason:'All classification gates passed'};
 }
@@ -261,7 +289,7 @@ export function predict(v,profiles,rows,model,signature){
   const ranking=rank(v,profiles,training,compatible?model.weights:undefined);
   const quality=qualityOf(ranking),best=ranking[0];
   const confidence=compatible&&v.analysisDepth!=='text-triage'&&completePhotoEvidence(v)&&quality!==null&&best?.examples>=3?model.bins[binOf(quality)]?.confidence??null:null;
-  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.authentic&&v.favorite&&v.sourceHash&&completePhotoEvidence(v)&&!(v.analysisIssues||[]).length)};
+  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.authentic&&v.favorite&&!v.favoriteConflict&&v.nativeFavorite!==false&&v.sourceHash&&v.analysisDepth==='full'&&completePhotoEvidence(v)&&!(v.analysisIssues||[]).length)};
 }
 export async function sha256(value){
   const bytes=typeof value==='string'?new TextEncoder().encode(value):value;

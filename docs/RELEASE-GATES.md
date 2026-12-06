@@ -14,6 +14,8 @@ The repository starts as a review-only development preview. Passing unit tests o
 
 ## Current known limitations
 - Automatic native placement is not released.
+- Targeted membership rechecks retain earlier count-matched snapshots only as historical observations, never as new write authorization. Manual preparation requires exact fresh target identity, a matching independent member detail count, and explicit full-source review bound to the current source hash. The full automatic inventory gate remains unchanged in scope.
+- OCR initialization and recognition have separate deadlines and cancellation handling. Failed OCR is an analysis error requiring review, not evidence that a post is inaccessible or correctly categorized.
 - Native reads are dependent on TikTok's evolving web schema and available account controls. Real-account inventory is not certified.
 - Favorites collection depends on recognized Favorites-grid DOM selectors and sequential UI scrolling. Delayed pages receive a longer quiet window. Completion requires an unchanged matching Favorites Posts UI count, otherwise the scan remains partial or unverified. A synthetic 2,641-post/47-collection scale test verifies the storage, restart and pagination paths; real-account completeness and exact native identities still require live validation.
 - Text-only/adaptive triage remains review-only. Photo placement and model validation require every original slide to have been fetched and analyzed. Held-out confidence and precision gates are enforced per eligible class; actual real-account model accuracy is not established by synthetic tests.

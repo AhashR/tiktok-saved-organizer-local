@@ -1,16 +1,14 @@
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
-import {sha256,clean,evidenceText,hasAudibleSignal,rank} from './core.mjs';
+import {sha256,clean,evidenceText,hasAudibleSignal,rank,mediaUrlAllowed} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
-export function allowedMedia(raw){
-  try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h));}catch{return false;}
-}
+export const allowedMedia=mediaUrlAllowed;
 export async function analysisKeyFor(profiles,settings){
   return sha256(JSON.stringify([VERSION,settings.strategy||'adaptive',settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
 }
 export class LocalModels{
-  constructor(onProgress=()=>{},device='wasm'){this.onProgress=onProgress;this.device=device;this.pending=new Map();this.worker=null;this.ocrWorker=null;}
+  constructor(onProgress=()=>{},device='wasm',{ocrFactory=(...args)=>Tesseract.createWorker(...args),ocrStartupTimeout=180000,ocrTimeout=90000}={}){this.onProgress=onProgress;this.device=device;this.pending=new Map();this.worker=null;this.ocrWorker=null;this.ocrPending=null;this.ocrFactory=ocrFactory;this.ocrStartupTimeout=ocrStartupTimeout;this.ocrTimeout=ocrTimeout;}
   start(){
     if(this.worker)return;
     const w=new Worker(chrome.runtime.getURL('model-worker.mjs'),{type:'module'});
@@ -45,22 +43,38 @@ export class LocalModels{
     if(!hasAudibleSignal(audio))return Promise.resolve('');
     return this.run('speech',{audio});
   }
+  // Bound worker initialization and recognition separately. A broken OCR
+  // promise must not hold the queue or prevent a safe pause indefinitely.
+  waitOCR(task,timeout,onLate){
+    if(this.ocrPending)throw Error('OCR operation already running');
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const finish=(error,value)=>{if(settled)return;settled=true;clearTimeout(timer);if(this.ocrPending===cancel)this.ocrPending=null;error?reject(error):resolve(value);};
+      const cancel=error=>finish(error);
+      const timer=setTimeout(()=>cancel(Error('OCR operation timed out; source requires further review')),timeout);
+      this.ocrPending=cancel;
+      Promise.resolve().then(task).then(value=>{if(settled){onLate?.(value);return;}finish(null,value);},error=>finish(error));
+    });
+  }
   async ocr(image){
-    if(!this.ocrWorker){
-      this.onProgress({message:'Starting local OCR (English + Dutch)'});
-      this.ocrWorker=await Tesseract.createWorker(['eng','nld'],1,{
-        workerPath:chrome.runtime.getURL('vendor/ocr/worker.min.js'),
-        corePath:chrome.runtime.getURL('vendor/ocr/core/'),
-        langPath:chrome.runtime.getURL('vendor/ocr/lang/'),
-        workerBlobURL:false,
-        cacheMethod:'none',
-        logger:m=>this.onProgress({message:'OCR · '+m.status,progress:Math.round((m.progress||0)*100)})
-      });
-    }
-    const result=await this.ocrWorker.recognize(image);
-    return clean(result?.data?.text,6000);
+    try{
+      if(!this.ocrWorker){
+        this.onProgress({message:'Starting local OCR (English + Dutch)'});
+        this.ocrWorker=await this.waitOCR(()=>this.ocrFactory(['eng','nld'],1,{
+          workerPath:chrome.runtime.getURL('vendor/ocr/worker.min.js'),
+          corePath:chrome.runtime.getURL('vendor/ocr/core/'),
+          langPath:chrome.runtime.getURL('vendor/ocr/lang/'),
+          workerBlobURL:false,
+          cacheMethod:'none',
+          logger:m=>this.onProgress({message:'OCR · '+m.status,progress:Math.round((m.progress||0)*100)})
+        }),this.ocrStartupTimeout,w=>Promise.resolve(w?.terminate()).catch(()=>{}));
+      }
+      const worker=this.ocrWorker,result=await this.waitOCR(()=>worker.recognize(image),this.ocrTimeout);
+      return clean(result?.data?.text,6000);
+    }catch(error){const worker=this.ocrWorker;this.ocrWorker=null;if(worker)Promise.resolve(worker.terminate()).catch(()=>{});throw error;}
   }
   stop(error=Error('Analysis stopped')){
+    this.ocrPending?.(error);
     this.worker?.terminate();this.worker=null;
     for(const t of this.pending.values()){clearTimeout(t.timer);t.reject(error);}
     this.pending.clear();
@@ -218,7 +232,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   for(let i=0;i<images.length;i++){
     guard();onProgress({message:'Analyzing image '+(i+1)+' / '+images.length});
     let imageOk=!!(settings.ocr||labels.length);
-    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();warn(e);imageOk=false;}}
+    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();if(/OCR operation timed out/i.test(String(e.message||e)))throw e;warn(e);imageOk=false;}}
     if(labels.length){
       try{
         const r=await models.vision(images[i],labels.map(x=>x.label));

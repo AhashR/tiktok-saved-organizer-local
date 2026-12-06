@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {writeIcons} from './icons.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const out=join(root,'dist','extension');
+const out=join(root,'dist',process.env.ORGANIZER_STAGE==='1'?'extension-staging':'extension');
 if(!out.startsWith(join(root,'dist')))throw Error('Unexpected build output');
 await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 await cp(join(root,'public'),out,{recursive:true});

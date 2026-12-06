@@ -25,7 +25,7 @@ Privacy policy: publish the reviewed PRIVACY.md at a public URL controlled by th
 | activeTab | User-initiated visible-frame capture of an exact TikTok post. |
 | alarms | Opt-in daily or weekly Favorites synchronization, only with the active own Favorites page available. |
 | www.tiktok.com host access | Read the user's own Favorites and collection inventory, and exact post evidence. |
-| Optional TikTok media hosts | Retrieve media needed for local OCR, vision, speech and preview after permission is granted. |
+| Optional TikTok media hosts | Retrieve media needed for local OCR, vision, speech and preview after permission is granted. Includes the two exact native playback hosts observed in authenticated post details, not a broad TikTok subdomain wildcard. |
 | Optional model repository/CDN hosts | Retrieve pinned public model weights for local inference. |
 
 Data disclosure: account identifier, favorite links, locally processed post content, local labels and activity journals are handled on-device. Review all current Web Store data categories against actual code; do not select a claim that no user data is handled merely because data remains local. Public model downloads and source reads make network requests, not external inference calls. Never upload real-account screenshots or exported personal data as listing assets.

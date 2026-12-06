@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TikTok Saved Organizer Local",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Organize your TikTok favorites with private, on-device analysis.",
   "minimum_chrome_version": "120",
   "icons": {"16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png","128":"icons/icon-128.png"},
@@ -26,7 +26,9 @@
     "https://*.tiktokv.com/*",
     "https://*.byteoversea.com/*",
     "https://*.ibytedtos.com/*",
-    "https://*.muscdn.com/*"
+    "https://*.muscdn.com/*",
+    "https://v16-webapp-prime.tiktok.com/*",
+    "https://v19-webapp-prime.tiktok.com/*"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none';"

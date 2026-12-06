@@ -104,7 +104,7 @@ export async function deleteAccountData(a){
 export async function importBackup(a,backup){
   const key=account(a);
   if(backup?.schema!==1||ownerKey(backup.account)!==key||!Array.isArray(backup.records)||backup.records.length>100000)throw Error('Invalid or different-account backup.');
-  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport']);
+  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport','membershipHistory']);
   const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
   // Backup import is deliberately review-only: do not trust authorization, confidence or native inventory from a file.
   for(const row of backup.records){

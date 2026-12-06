@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
-const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist','extension'),local=join(root,'.local');
+const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist',process.env.ORGANIZER_STAGE==='1'?'extension-staging':'extension'),local=join(root,'.local');
 await mkdir(local,{recursive:true});const profile=await mkdtemp(join(local,'scale-profile-'));
 const account='stress.user',N=2641,C=47;
 const ids=Array.from({length:N},(_,i)=>String(7700000000000000000n+BigInt(i))),old='7799999999999999999';

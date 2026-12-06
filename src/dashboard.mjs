@@ -6,6 +6,7 @@ import {prepareManual,reconcileManual} from './placement.mjs';
 import {createEvidenceArchive} from './archive.mjs';
 import {tr,initializeLanguage} from './i18n.mjs';
 import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark} from './benchmark.mjs';
+import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',device:'wasm',batchLimit:'10',intervalSeconds:1};
 const $=id=>document.getElementById(id);
@@ -106,15 +107,16 @@ async function waitForTabComplete(tabId,signal,timeout=45000){
   });
 }
 async function navigateTabAndWait(tabId,url,signal,timeout=45000){
-  const current=await chrome.tabs.get(tabId);if(current.url===url&&current.status==='complete')return;
+  const same=raw=>{if(raw===url)return true;const a=collectionLink(raw),b=collectionLink(url);return !!a&&!!b&&a.id===b.id&&a.owner===b.owner&&a.slug===b.slug;};
+  const current=await chrome.tabs.get(tabId);if(same(current.url)&&current.status==='complete')return;
   await new Promise((resolve,reject)=>{
     let done=false,timer;
     const finish=e=>{if(done)return;done=true;clearTimeout(timer);chrome.tabs.onUpdated.removeListener(listener);signal?.removeEventListener('abort',abort);e?reject(e):resolve();};
-    const listener=(id,change,tab)=>{if(id===tabId&&tab?.url===url&&change.status==='complete')finish();};
+    const listener=(id,change,tab)=>{if(id===tabId&&same(tab?.url)&&change.status==='complete')finish();};
     const abort=()=>finish(signal.reason||Error('Cancelled'));
     timer=setTimeout(()=>finish(Error('TikTok navigation timed out.')),timeout);
     chrome.tabs.onUpdated.addListener(listener);signal?.addEventListener('abort',abort,{once:true});
-    chrome.tabs.update(tabId,{url}).then(tab=>{if(tab.url===url&&tab.status==='complete')finish();},finish);
+    chrome.tabs.update(tabId,{url}).then(tab=>{if(same(tab.url)&&tab.status==='complete')finish();},finish);
     if(signal?.aborted)abort();
   });
 }
@@ -175,14 +177,14 @@ function render(){
   $('setup-state').textContent=tr(!state.account?'Connect account':!usableImport?'Verify Favorites':!inventoryOk?'Verify collections':!verifiedImport?'Ready to analyze observed Favorites':'Ready to analyze');
   $('inventory-status').textContent=tr(invMessage());$('collection-inventory').textContent=tr(invMessage());$('model-status').textContent=tr(modelMessage());
   const metrics=$('metrics');metrics.replaceChildren();
-  const memberships=new Set(state.memberships.filter(m=>m.snapshot?.complete===true).flatMap(m=>m.snapshot.ids||[]));
+  const memberships=new Set(state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))).flatMap(m=>m.snapshot.ids||[]));
   const active=state.videos.filter(v=>v.favorite&&!v.excluded);
   const stats=[['Imported posts',state.videos.length,''],['Active favorites',active.length,'favorite'],['Observed in collections',active.filter(v=>memberships.has(v.id)).length,'assigned'],['Not observed in collections',active.filter(v=>!memberships.has(v.id)).length,'unassigned'],['Excluded',state.videos.filter(v=>v.excluded).length,'excluded'],['Analyzed',state.videos.filter(v=>v.authentic&&v.prediction).length,'analyzed'],['Needs review',state.videos.filter(v=>v.status==='review').length,'review'],['Queued',state.videos.filter(v=>['queued','analyzing'].includes(v.status)).length,'queued']];
   for(const [name,value,filter] of stats){const d=el('button','','metric');d.type='button';d.setAttribute('aria-label',tr(name)+': '+value);d.append(el('span',tr(name)),el('strong',value));d.onclick=()=>{$('library-filter').value=filter;state.libraryPage=0;goto('library');};metrics.append(d);}
   $('migration-status').textContent=state.videos.length+' imported posts · '+state.scopeExclusions.length+' scope exclusions · '+state.photoDecisions.length+' historical photo decisions · '+state.legacyJournal.length+' historical placement operations.';
   $('queue-status').textContent=Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>tr(labels[k]||k)+': '+v).join(' · ')||tr('No imported posts yet.');
   const summary=state.membershipAudit?.summary;
-  $('membership-audit-status').textContent=summary?summary.collectionsAudited+' / '+summary.collectionsExpected+' collections checked · '+summary.totalMemberships+' memberships · '+summary.uniqueVideoIds+' unique posts · '+summary.duplicateMemberships+' duplicate memberships · '+(summary.complete?'Complete':'Incomplete')+' · '+(summary.checkedAt||''):'No full membership audit yet.';
+  $('membership-audit-status').textContent=summary?summary.collectionsAudited+' / '+summary.collectionsExpected+' collections checked · '+summary.totalMemberships+' memberships · '+summary.uniqueVideoIds+' unique posts · '+summary.duplicateMemberships+' duplicate memberships · '+(summary.complete?'Complete at audit time':'Incomplete')+' · '+(summary.checkedAt||'')+(summary.retryOnly?' · '+summary.collectionsRetained+' earlier count matches retained, not fresh verification':''):'No full membership audit yet.';
   const canResume=!!importRun&&!importRun.historicalOnly&&['paused','interrupted','running'].includes(importRun.status);
   $('start-favorites-import').textContent=tr(canResume?'Resume Favorites scan':importRun?'Sync Favorites again':'Scan all Favorites');
   const pass=importRun?.passSummary||(usableImport?favoritesPassSummary(importRun,importRun.previousPass):null);
@@ -198,6 +200,7 @@ function render(){
   for(const id of ['start','start-library'])$(id).disabled=state.busy||!state.account||!state.tabId||state.collections.length<2||!state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status));
   $('validate-model').disabled=state.busy||!state.account||state.collections.length<2||!state.videos.some(v=>v.confirmed&&v.authentic&&!v.excluded);
   $('audit-all-collections').disabled=state.busy||!state.tabId||!(state.inventory?.cards?.length||state.inventory?.api?.length);
+  $('audit-retry-collections').disabled=$('audit-all-collections').disabled;
   $('detect-account').disabled=state.busy||!state.tabId;
   $('open-favorites').disabled=state.busy||!state.tabId||!state.account;
   for(const id of ['quick-import','runner-import'])$(id).disabled=state.busy||!state.tabId||!state.account||!!runnerJob;
@@ -205,11 +208,12 @@ function render(){
   $('queue-active').disabled=state.busy||!state.videos.some(v=>!v.excluded&&!v.confirmed&&!v.authentic&&v.favoriteObservation!=='not-seen-in-count-matched-scan');
   $('recover-interrupted').disabled=state.busy||!state.videos.some(v=>v.status==='analyzing')&&!state.batchRuns.some(r=>r.status==='running');
   $('retry-errors').disabled=state.busy||!state.videos.some(v=>v.status==='error'&&!v.excluded);$('retry-missing').disabled=state.busy||!state.videos.some(v=>v.status==='needs_content'&&!v.excluded);
+  $('retry-incomplete').disabled=state.busy||!state.videos.some(incompleteAnalysis);
   const collectionSelect=$('library-collection'),selectedCollection=collectionSelect.value;collectionSelect.replaceChildren(el('option',tr('All collections')));collectionSelect.firstChild.value='';
   for(const c of state.collections){const option=el('option',c.name);option.value=c.id;collectionSelect.append(option);}collectionSelect.value=state.collections.some(c=>c.id===selectedCollection)?selectedCollection:'';
   $('selection-count').textContent=state.selectedIds.size+' selected';$('queue-selected').disabled=state.busy||!state.selectedIds.size;
   const recovery=recoverySummary(state.videos,state.favoritesImport,state.memberships);
-  $('recovery-status').textContent=recovery.everObserved+' ever directly observed · '+recovery.latestObserved+' seen in latest scan · '+(recovery.unknownCount??'unknown')+' latest-pass count gap · '+recovery.collectionNeverSeen+' collection IDs never directly observed as favorites · '+recovery.knownPreviouslySeen+' previously observed known candidates absent this pass · '+recovery.available+' accessible · '+recovery.unavailable+' inaccessible at exact checked URL · '+recovery.unverified+' unverified. These groups may overlap; collection membership does not prove favorite status.';
+  $('recovery-status').textContent=recovery.everObserved+' ever directly observed · '+recovery.latestObserved+' seen in latest scan · '+(recovery.unknownCount??'unknown')+' latest-pass count gap · '+recovery.nativeFavoriteOutsideDirect+' independently identified by exact post favorite flag outside direct scans · '+recovery.nativeNotFavorite+' exact post responses not favorited · '+recovery.collectionNeverSeen+' collection IDs never directly observed as favorites · '+recovery.knownPreviouslySeen+' previously observed known candidates absent this pass · '+recovery.available+' accessible · '+recovery.unavailable+' inaccessible at exact checked URL · '+recovery.unverified+' unverified. These groups may overlap; collection membership does not prove favorite status.';
   $('recover-all-sources').disabled=$('recover-collections').disabled=state.busy||!state.account||!state.tabId;
   $('runner-sync-all').disabled=state.busy||!state.account||!state.tabId||!!runnerJob;
   $('check-known-posts').disabled=state.busy||!state.account||!state.tabId||!usableFavoritesScan(state.favoritesImport)||!recoveryCandidates(state.videos,state.favoritesImport,state.memberships).length;
@@ -254,7 +258,7 @@ function renderBenchmark(){
 }
 function filterVideos(review){
   const search=$(review?'review-search':'library-search').value.toLowerCase().trim(),filter=$(review?'review-filter':'library-filter').value;
-  const memberMap=new Map();for(const m of state.memberships)if(m.snapshot?.complete===true)for(const id of m.snapshot.ids||[]){const c=memberMap.get(id)||[];c.push(m.id);memberMap.set(id,c);}
+  const memberMap=new Map();for(const m of state.memberships)if(membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id)))for(const id of m.snapshot.ids||[]){const c=memberMap.get(id)||[];c.push(m.id);memberMap.set(id,c);}
   const media=review?'':$('library-media').value,collection=review?'':$('library-collection').value,confidence=review?'':$('library-confidence').value;
   const sort=review?$('review-sort').value:$('library-sort').value;
   return state.videos.filter(v=>{
@@ -302,7 +306,7 @@ function videoRow(v,review){
   record.append(p);
   if(v.photoCoverage)record.append(el('small','Carousel evidence: '+v.photoCoverage.analyzed+' / '+v.photoCoverage.expected+' slides analyzed'+(completePhotoEvidence(v)?' · complete':' · review only')));
   if(v.analysisDepth==='text-triage')record.append(el('small','Text-first triage · full evidence required for automatic eligibility'));
-  const memberNames=state.memberships.filter(m=>m.snapshot?.complete===true&&m.snapshot.ids?.includes(v.id)).map(m=>state.collections.find(c=>c.id===m.id)?.name).filter(Boolean);
+  const memberNames=state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))&&m.snapshot.ids.includes(v.id)).map(m=>state.collections.find(c=>c.id===m.id)?.name).filter(Boolean);
   if(memberNames.length)record.append(el('small','Observed in: '+memberNames.join(', ')));
   if(v.favoriteObservation==='not-seen-in-count-matched-scan')record.append(el('p','Not seen in the last count-matched scan. Historical data is preserved.','warning'));
   if(v.collectionDiscoveryIds?.length&&!v.favorite)record.append(el('p','Collection-discovered candidate; favorite membership not verified.','warning'));
@@ -338,14 +342,17 @@ function videoRow(v,review){
     const select=el('select');select.setAttribute('aria-label','Collection for '+v.id);
     const placeholder=el('option','Choose existing collection');placeholder.value='';select.append(placeholder);
     for(const c of state.collections){const o=el('option',c.name);o.value=c.id;select.append(o);}
-    const observed=state.memberships.filter(m=>m.snapshot?.complete===true&&m.snapshot.ids?.includes(v.id));
+    const observed=state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))&&m.snapshot.ids.includes(v.id));
     select.value=v.label||v.prediction?.collectionId||v.observedLabel||(observed.length===1?observed[0].id:'');
+    const attestation=el('input');attestation.type='checkbox';attestation.setAttribute('aria-label','I reviewed the complete original TikTok post and chose this collection myself');attestation.disabled=!v.authentic||!v.sourceHash||!completePhotoEvidence(v);
+    const reviewLabel=el('label');reviewLabel.append(attestation,document.createTextNode(' I reviewed the complete original TikTok post and chose this collection myself.'));actions.append(reviewLabel);
     const confirm=button(v.confirmed?'Save correction':'Confirm collection',()=>withTask('Save review',async()=>{
       const id=select.value;
       if(!state.collections.some(x=>x.id===id))throw Error('Select an existing collection.');
       const current=await get(state.account,'video',v.id);
       if(!current)throw Error('Video no longer exists.');
-      const next={...current,label:id,confirmed:true,confirmedAt:new Date().toISOString(),reviewDeferredAt:null,status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
+      const sourceReview=attestation.checked&&current.authentic&&current.sourceHash===v.sourceHash&&completePhotoEvidence(current)?{sourceHash:current.sourceHash,collectionId:id,fullOriginalReviewed:true,reviewedAt:new Date().toISOString()}:null;
+      const next={...current,label:id,confirmed:true,sourceReview,confirmedAt:new Date().toISOString(),reviewDeferredAt:null,status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
       await put(state.account,'video',v.id,next);
       await invalidateModel('New user feedback');
       setNotice(current.authentic?'Confirmed locally. This example may train the next validated model.':'Label saved locally. No authentic evidence yet, so it will not train the model.');
@@ -376,7 +383,7 @@ function renderCollections(){
     const membership=state.memberships.find(x=>x.id===c.id)?.snapshot;
     left.append(el('h3',c.name),el('small',Number.isSafeInteger(c.count)?c.count+' observed items':'count unknown'));
     head.append(left,el('span',c.verified?'Native identity matched':'Needs verification','tag'));card.append(head);
-    if(membership)card.append(el('small','Last membership audit: '+membership.ids.length+' IDs · '+(membership.complete&&membership.ids.length===c.count?'count matched':'count mismatch or incomplete')+' · '+(membership.checkedAt||'time unknown')+(membership.error?' · '+membership.error:'')));
+    if(membership)card.append(el('small','Last membership audit: '+membership.ids.length+' IDs / '+(c.count??'unknown')+' profile count · detail '+(membership.detailCount??'unknown')+' · '+(membershipSnapshotMatches(membership,state.account,c)?'count matched':'count mismatch or incomplete')+' · '+(membership.checkedAt||'time unknown')+(membership.error?' · '+membership.error:'')));
     const assigned=state.videos.filter(v=>membership?.ids?.includes(v.id));card.append(el('small',assigned.filter(v=>v.authentic&&v.prediction).length+' analyzed · '+assigned.filter(v=>v.status==='review').length+' needs review'));
     const thumb=assigned.find(v=>typeof v.thumbnail==='string'&&v.thumbnail.length<90000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.thumbnail));if(thumb){const image=el('img');image.className='video-thumb';image.alt='Local collection preview';image.loading='lazy';image.src=thumb.thumbnail;head.prepend(image);}
     const desc=el('input');desc.placeholder='Describe the content that belongs here';desc.value=c.description||'';desc.maxLength=500;desc.setAttribute('aria-label','Description for '+c.name);desc.disabled=state.busy;
@@ -480,6 +487,7 @@ async function syncCollections(signal){
   progress({message:'Comparing '+loaded.cards+' visible cards with the native collection inventory',progress:70});
   const snap=await call('inventory');
   if(signal.aborted)throw signal.reason;
+  if(/CAPTCHA|HTTP (?:401|403|429)|Unexpected HTML response|own TikTok profile/i.test(snap.error||''))throw Error(snap.error);
   if(snap.account!==state.account)throw Error('Collection inventory account mismatch.');
   progress({message:'Saving '+snap.cards.length+' visible cards and '+snap.api.length+' native collection identities',progress:90});
   await put(state.account,'inventory','latest',{snapshot:snap});
@@ -496,7 +504,8 @@ async function syncCollections(signal){
     rows.push({...old,...c,description:old?.description||'',verified:false,active:true});seen.add(c.id);
   }
   for(const old of all)if(!seen.has(old.id))rows.push({...old,verified:false,active:snap.complete!==true&&old.active!==false});
-  await putMany(state.account,'collection',rows);await invalidateModel('Collection inventory refreshed');
+  const profileKey=rs=>JSON.stringify(rs.filter(c=>c.active!==false).map(c=>[c.id,c.name,c.description||'']).sort((a,b)=>a[0].localeCompare(b[0])));
+  await putMany(state.account,'collection',rows);if(profileKey(all)!==profileKey(rows))await invalidateModel('Collection profiles changed');
   setNotice('Collection sync complete: '+snap.cards.length+' visible cards, '+snap.api.length+' native identities. '+(snap.complete?'Inventory consistent.':'Placement blocked: '+(snap.error||'Incomplete inventory.')),!snap.complete);
 }
 async function collectFavorites(signal,{scheduled=false}={}){
@@ -573,21 +582,32 @@ async function showPreview(index,signal){
 async function openPreview(v){
   if(state.busy||!state.tabId)return setNotice('Select your authenticated TikTok tab first.',true);
   if(!await permissions({models:false,media:true}))return setNotice('Media access was not granted.',true);
-  await withTask('Load local preview',async signal=>{const source=await call('evidence',{id:v.id});if(source?.id!==v.id||!source.authentic)throw Error('Post identity was not verified.');closePreview();previewState={source,index:0};$('media-preview-title').textContent=clean(v.description,80)||'Local preview';$('preview-native-link').href=v.url;await showPreview(0,signal);$('media-preview').showModal();});
+  await withTask('Load local preview',async signal=>{const source=await call('evidence',{id:v.id,url:v.url});if(source?.id!==v.id||!source.authentic)throw Error('Post identity was not verified.');closePreview();previewState={source,index:0};$('media-preview-title').textContent=clean(v.description,80)||'Local preview';$('preview-native-link').href=v.url;await showPreview(0,signal);$('media-preview').showModal();});
 }
-async function auditAllCollections(signal){
+async function auditAllCollections(signal,{retryOnly=false}={}){
   const inv=inventoryStatus(state.inventory,state.account);
   if(state.inventory?.account!==state.account||state.inventory?.ownProfile!==true)throw Error('Sync your own collection inventory first.');
-  const current=new Set([...(state.inventory.cards||[]),...(state.inventory.api||[])].map(c=>c.id)),targets=state.collections.filter(c=>current.has(c.id)&&validId(c.id)&&Number.isSafeInteger(c.count)&&c.count>=0);
-  if(!targets.length||targets.length>100)throw Error('No supported collection inventory or more than 100 collections.');
+  const current=new Set([...(state.inventory.cards||[]),...(state.inventory.api||[])].map(c=>c.id)),allTargets=state.collections.filter(c=>current.has(c.id)&&validId(c.id)&&Number.isSafeInteger(c.count)&&c.count>=0);
+  if(!allTargets.length||allTargets.length>100)throw Error('No supported collection inventory or more than 100 collections.');
+  const targets=retryOnly?membershipRetryTargets(allTargets,state.memberships,state.account):allTargets;
+  if(!targets.length){setNotice('No identified collections require a retry. The previous observations are retained, not a new verification of current membership.');return;}
   const first=targets.find(c=>collectionLink(c.url)?.owner===state.account&&collectionLink(c.url)?.id===c.id);
   if(!first)throw Error('No exact collection page URL available. Sync collections again.');
   if(!state.tabId)throw Error('Select your authenticated TikTok tab first.');
   const tabId=state.tabId,original=await chrome.tabs.get(tabId);
   if(!original.url?.startsWith('https://www.tiktok.com/'))throw Error('Selected tab is no longer on TikTok.');
-  await put(state.account,'membershipAudit','latest',{summary:{collectionsAudited:0,collectionsExpected:state.collections.length,totalMemberships:0,uniqueVideoIds:null,duplicateMemberships:null,complete:false,startedAt:new Date().toISOString()}});
-  let navigated=false;
+  const runStartedAt=new Date().toISOString(),attempted=new Set(),fresh=new Set(),failures=[];let navigated=false,blocked=false;
+  const systemic=e=>/CAPTCHA|own TikTok profile|account|HTTP (?:401|403|429)|Unexpected HTML response/i.test(errorText(e));
+  const archivePrevious=async(c,previous)=>{if(previous?.snapshot)await put(state.account,'membershipHistory',crypto.randomUUID(),{collectionId:c.id,snapshot:previous.snapshot,archivedAt:new Date().toISOString(),historicalOnly:true});};
+  const persistSummary=async()=>{
+    const memberships=await list(state.account,'membership'),byId=new Map(memberships.map(m=>[m.id,m.snapshot])),observedIds=new Set(),verifiedIds=new Set();let total=0,complete=0;
+    for(const c of allTargets){const s=byId.get(c.id);if(s?.account!==state.account||s.collectionId!==c.id||s.historicalOnly||!Array.isArray(s.ids)||!s.ids.every(validId)||new Set(s.ids).size!==s.ids.length)continue;if(s.complete===true||s.identityVerified===true){total+=s.ids.length;s.ids.forEach(id=>observedIds.add(id));}if(membershipSnapshotMatches(s,state.account,c)){complete++;s.ids.forEach(id=>verifiedIds.add(id));}}
+    const favoriteIds=new Set((await list(state.account,'video')).filter(v=>v.favorite&&!v.excluded).map(v=>v.id)),expected=state.inventory.reported??state.inventory.apiTotal??allTargets.length,full=!retryOnly&&inv.ok&&complete===allTargets.length&&fresh.size===allTargets.length&&!failures.length&&allTargets.length===expected&&!signal.aborted&&!blocked;
+    const summary={collectionsAudited:complete,collectionsExpected:expected,collectionsIdentified:allTargets.length,collectionsAttempted:attempted.size,collectionsFresh:fresh.size,collectionsRetained:complete-fresh.size,totalMemberships:total,uniqueVideoIds:observedIds.size,duplicateMemberships:total-observedIds.size,importedFavorites:favoriteIds.size,unassignedImportedFavorites:full?[...favoriteIds].filter(id=>!verifiedIds.has(id)).length:null,membershipsNotInFavoriteExport:[...observedIds].filter(id=>!favoriteIds.has(id)).length,startedAt:runStartedAt,checkedAt:new Date().toISOString(),complete:full,retryOnly,failures:[...failures],authorizesWrites:false};
+    await put(state.account,'membershipAudit','latest',{summary});return summary;
+  };
   try{
+    const initial=await call('account',{},tabId);if(initial.owner!==state.account)throw Error('Selected TikTok tab did not authenticate as the chosen own account.');
     if(!collectionLink(original.url)||collectionLink(original.url).owner!==state.account){
       progress({message:'Opening one existing collection in the selected TikTok tab'});
       await navigateTabAndWait(tabId,first.url,signal);navigated=true;
@@ -599,24 +619,22 @@ async function auditAllCollections(signal){
       if(!owner)await new Promise(r=>setTimeout(r,500));
     }
     if(owner!==state.account){const info=await chrome.tabs.get(tabId);throw Error('Selected TikTok tab did not authenticate as the chosen own account. '+JSON.stringify({owner,lastAccountInfo,url:info.url,status:info.status}));}
-    let total=0,complete=0;const failures=[],observedIds=new Set();
     for(let i=0;i<targets.length;i++){
       if(signal.aborted)throw signal.reason;
       const c=targets[i];
+      attempted.add(c.id);
       progress({message:'Auditing '+(i+1)+' / '+targets.length+' · '+c.name,progress:100*i/targets.length});
-      try{const snapshot=await call('auditMembers',{collectionId:c.id,name:c.name,count:c.count},tabId);
+      try{if(retryOnly){if(collectionLink(c.url)?.id!==c.id||collectionLink(c.url)?.owner!==state.account)throw Error('Exact collection URL missing');await navigateTabAndWait(tabId,c.url,signal);navigated=true;}
+        const snapshot=await call('auditMembers',{collectionId:c.id,name:c.name,count:c.count,exactRoute:retryOnly},tabId);
         if(snapshot.account!==state.account||snapshot.collectionId!==c.id||snapshot.identityVerified!==true||!Array.isArray(snapshot.ids))throw Error('Independent membership identity verification failed for '+c.name);
-        await mergeVideos(state.account,discoveryRows(snapshot));await put(state.account,'membership',c.id,{snapshot});total+=snapshot.ids.length;snapshot.ids.forEach(id=>observedIds.add(id));if(snapshot.complete===true&&snapshot.ids.length===c.count)complete++;else failures.push({id:c.id,name:c.name,error:snapshot.error||'Incomplete member count'});
-      }catch(e){if(signal.aborted)throw signal.reason;const error=errorText(e);failures.push({id:c.id,name:c.name,error});const previous=await get(state.account,'membership',c.id);await put(state.account,'membership',c.id,{snapshot:{account:state.account,collectionId:c.id,ids:[],complete:false,checkedAt:new Date().toISOString(),error},historicalSnapshot:previous?.snapshot?.identityVerified||previous?.snapshot?.complete?previous.snapshot:previous?.historicalSnapshot});if(/own TikTok profile|account|HTTP (?:401|403|429)/i.test(error))break;}
+        const previous=await get(state.account,'membership',c.id);await mergeVideos(state.account,discoveryRows(snapshot));await archivePrevious(c,previous);await put(state.account,'membership',c.id,{snapshot,historicalSnapshot:previous?.snapshot?.identityVerified||previous?.snapshot?.complete?previous.snapshot:previous?.historicalSnapshot});if(membershipSnapshotMatches(snapshot,state.account,c))fresh.add(c.id);else failures.push({id:c.id,name:c.name,error:snapshot.error||'Incomplete member count'});
+      }catch(e){if(signal.aborted)throw signal.reason;const error=errorText(e);failures.push({id:c.id,name:c.name,error});const previous=await get(state.account,'membership',c.id);await archivePrevious(c,previous);await put(state.account,'membership',c.id,{snapshot:{account:state.account,collectionId:c.id,ids:[],complete:false,checkedAt:new Date().toISOString(),error},historicalSnapshot:previous?.snapshot?.identityVerified||previous?.snapshot?.complete?previous.snapshot:previous?.historicalSnapshot});if(systemic(e)){blocked=true;break;}}
+      await persistSummary();
     }
-    const memberships=await list(state.account,'membership'),ids=new Set(),all=[];
-    for(const row of memberships){if(!state.collections.some(c=>c.id===row.id)||row.snapshot?.complete!==true)continue;for(const id of row.snapshot.ids){ids.add(id);all.push(id);}}
-    const favoriteIds=new Set(state.videos.filter(v=>v.favorite&&!v.excluded).map(v=>v.id));
-    const expected=state.inventory.reported??state.inventory.apiTotal??targets.length,full=inv.ok&&complete===targets.length&&targets.length===expected;const summary={collectionsAudited:complete,collectionsExpected:expected,collectionsAttempted:targets.length,totalMemberships:total,uniqueVideoIds:observedIds.size,duplicateMemberships:total-observedIds.size,importedFavorites:favoriteIds.size,unassignedImportedFavorites:full&&favoriteIds.size?[...favoriteIds].filter(id=>!ids.has(id)).length:null,membershipsNotInFavoriteExport:[...observedIds].filter(id=>!favoriteIds.has(id)).length,checkedAt:new Date().toISOString(),complete:full,failures};
-    await put(state.account,'membershipAudit','latest',{summary});
+    const summary=await persistSummary();
     await reload();
-    setNotice('Read-only audit '+(full?'complete':'incomplete')+': '+complete+' / '+expected+' collections, '+total+' memberships, '+summary.membershipsNotInFavoriteExport+' IDs outside known favorites. '+(failures.length?failures.map(x=>x.name+': '+x.error).slice(0,5).join('; ')+'. ':'')+'No TikTok changes were made.',!full);
-  }finally{if(navigated&&original.url)await navigateTabAndWait(tabId,original.url,null).catch(()=>{});}
+    setNotice('Read-only audit '+(summary.complete?'complete':'incomplete')+': '+summary.collectionsAudited+' / '+summary.collectionsExpected+' collections, '+summary.totalMemberships+' memberships, '+summary.membershipsNotInFavoriteExport+' IDs outside known favorites. '+(retryOnly?summary.collectionsRetained+' earlier count-matched audits retained; not fresh readbacks. ':'')+(failures.length?failures.map(x=>x.name+': '+x.error).slice(0,5).join('; ')+'. ':'')+'No TikTok changes were made.',!summary.complete);
+  }catch(e){if(systemic(e))blocked=true;await persistSummary();throw e;}finally{if(navigated&&original.url&&!blocked)await navigateTabAndWait(tabId,original.url,null).catch(()=>{});}
 }
 async function checkMissingKnownPosts(signal,{newOnly=false}={}){
   if(!usableFavoritesScan(state.favoritesImport))throw Error('Finish a Favorites scan first.');
@@ -624,13 +642,13 @@ async function checkMissingKnownPosts(signal,{newOnly=false}={}){
   const allCandidates=recoveryCandidates(state.videos,state.favoritesImport,state.memberships),direct=directlyObservedIds(state.videos,state.favoritesImport),candidates=newOnly?allCandidates.filter(v=>!direct.has(v.id)):allCandidates,queue=candidates.slice(0,100);let checked=0,available=0,unavailable=0,unverified=0;
   for(const v of queue){if(signal.aborted)throw signal.reason;progress({message:'Checking known post '+(checked+1)+' / '+queue.length,progress:100*checked/queue.length});
     const result=await call('checkKnownPost',{id:v.id,url:v.url});if(result.id!==v.id||!['available','unavailable','unverified'].includes(result.availability))throw Error('Invalid exact post access result.');
-    const current=await get(state.account,'video',v.id),next={...current,availability:result.availability,availabilityCheckedAt:result.checkedAt,availabilityError:result.error||''};
+    const current=await get(state.account,'video',v.id),next=applyNativeFavoriteCheck({...current,availability:result.availability,availabilityCheckedAt:result.checkedAt,availabilityError:result.error||''},result);
     if(result.availability==='available'){available++;next.url=videoLink(result.resolvedUrl)?.id===v.id?videoLink(result.resolvedUrl).url:current.url;next.creator=result.creator||current.creator;next.mediaType=result.mediaType||current.mediaType;if(!current.authentic&&!current.confirmed&&current.favorite===true)next.status='queued';}else if(result.availability==='unavailable')unavailable++;else unverified++;
     await put(state.account,'video',v.id,next);checked++;if(checked<queue.length)await new Promise(r=>setTimeout(r,1000));
   }
-  setNotice('Checked '+checked+' known posts: '+available+' accessible, '+unavailable+' inaccessible at checked URL, '+unverified+' unverified. '+Math.max(0,candidates.length-checked)+' remain due'+(newOnly?'; '+(allCandidates.length-candidates.length)+' previously observed posts deferred to manual missing-post checks':'')+'. Favorite status was not changed.');
+  setNotice('Checked '+checked+' known posts: '+available+' accessible, '+unavailable+' inaccessible at checked URL, '+unverified+' unverified. '+Math.max(0,candidates.length-checked)+' remain due'+(newOnly?'; '+(allCandidates.length-candidates.length)+' previously observed posts deferred to manual missing-post checks':'')+'. Exact native favorite flags are recorded separately. No TikTok favorite status was changed.');
 }
-async function discoverCollections(signal){await syncCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);await auditAllCollections(signal);}
+async function discoverCollections(signal){await syncCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);await auditAllCollections(signal,{retryOnly:state.memberships.length>0});}
 async function syncAllSources(signal){await collectFavorites(signal);if(signal.aborted)throw signal.reason;await reload(false);await discoverCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);if(usableFavoritesScan(state.favoritesImport))await checkMissingKnownPosts(signal,{newOnly:true});}
 async function prepareProfiles(models,signal){
   if(state.collections.length<2)throw Error('Sync at least two existing collections first.');
@@ -670,20 +688,20 @@ async function runAnalysis(signal){
     await put(state.account,'video',v.id,{...original,status:'analyzing',error:''});
     progress({message:'Capturing exact source '+(processed+1)+' / '+queue.length+' · '+v.id,progress:100*processed/queue.length});
     let source;
-    try{source=await call('evidence',{id:v.id});if(source?.id!==v.id||!source.authentic)throw Error('Exact source identity did not match.');}
+    try{source=await call('evidence',{id:v.id,url:original.url});if(source?.id!==v.id||!source.authentic)throw Error('Exact source identity did not match.');}
     catch(e){
       if(signal.aborted){await put(state.account,'video',v.id,{...original,status:'queued'});break;}
       const message=errorText(e),temporary=/timeout|network|failed to fetch|HTTP (?:5\d\d|429)/i.test(message);
+      if(/CAPTCHA|own TikTok profile|account|HTTP (?:401|403|429)|no longer on TikTok/i.test(message)){await put(state.account,'video',v.id,{...original,status:'queued',error:message});setNotice('Analysis stopped: '+message,true);break;}
       await put(state.account,'video',v.id,{...original,status:temporary?'error':'needs_content',error:message,errorKind:temporary?'temporary-source-error':'source-unavailable-or-unverified'});
       unavailable++;processed++;
       await put(state.account,'batchRun',runId,{...run,status:'running',processed,analyzed,unavailable,failed,updatedAt:new Date().toISOString()});
-      if(/own TikTok profile|account|HTTP (?:401|403|429)|no longer on TikTok/i.test(errorText(e))){setNotice('Analysis stopped: '+errorText(e),true);break;}
       await new Promise(r=>setTimeout(r,Number(state.settings.intervalSeconds||1)*1000));continue;
     }
     try{
       const data=await analyzeEvidence({...source,manualFrame:original.manualFrame},profiles,state.settings,models,signal,progress);
       if(signal.aborted)throw signal.reason;
-      const next={...original,...data,url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''};
+      const next=applyNativeFavoriteCheck({...original,...data,url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''},{...source,availability:'available'});
       const prediction=predict(next,profiles,state.videos,state.model,signature);
       const status=next.confirmed?'confirmed':!evidenceText(next)&&!Object.keys(next.visual||{}).length?'needs_content':prediction.automaticEligible?'suggested':'review';
       await put(state.account,'video',v.id,{...next,prediction,status});
@@ -801,15 +819,16 @@ bind('detect-account',()=>withTask('Detect TikTok account',async()=>{const r=awa
 bind('save-account',()=>{if(!state.busy)setAccount($('account-input').value).then(()=>setNotice('Account selected.')).catch(e=>setNotice(errorText(e),true));});
 for(const id of ['sync-collections','sync-collections-alt'])bind(id,()=>withTask('Sync existing collections',syncCollections));
 bind('audit-all-collections',()=>withTask('Audit all collection memberships',auditAllCollections));
+bind('audit-retry-collections',()=>withTask('Recheck unresolved collection memberships',signal=>auditAllCollections(signal,{retryOnly:true})));
 bind('recover-collections',()=>withTask('Discover from existing collections',discoverCollections));
 bind('check-known-posts',()=>withTask('Check known missing posts',checkMissingKnownPosts));
 bind('recover-all-sources',()=>withTask('Recover from all sources',syncAllSources));
-bind('export-recovery',()=>withTask('Export recovery report',async()=>{const run=state.favoritesImport;download('organizer-recovery-'+state.account+'.json',JSON.stringify({summary:recoverySummary(state.videos,run,state.memberships),latestScan:run?.passSummary||null,knownPosts:state.videos.filter(v=>!v.excluded&&(!run?.observedIds?.includes(v.id))&&(v.favorite||v.lastFavoriteSeenAt||v.collectionDiscoveryIds?.length||v.source==='legacy-import')).map(v=>({id:v.id,favorite:v.favorite===true,favoriteObservation:v.favoriteObservation||null,collectionIds:v.collectionDiscoveryIds||[],availability:v.availability||'unverified',checkedAt:v.availabilityCheckedAt||null})),authorizesWrites:false},null,2));setNotice('Private recovery report exported.');}));
+bind('export-recovery',()=>withTask('Export recovery report',async()=>{const run=state.favoritesImport;download('organizer-recovery-'+state.account+'.json',JSON.stringify({summary:recoverySummary(state.videos,run,state.memberships),latestScan:run?.passSummary||null,knownPosts:state.videos.filter(v=>!v.excluded&&(!run?.observedIds?.includes(v.id))&&(v.favorite||v.lastFavoriteSeenAt||v.collectionDiscoveryIds?.length||v.source==='legacy-import')).map(v=>({id:v.id,favorite:v.favorite===true,favoriteObservation:v.favoriteObservation||null,nativeFavorite:v.nativeFavorite??null,nativeFavoriteCheckedAt:v.nativeFavoriteCheckedAt||null,nativeFavoriteEvidence:v.nativeFavoriteEvidence||null,favoriteConflict:v.favoriteConflict===true,collectionIds:v.collectionDiscoveryIds||[],availability:v.availability||'unverified',checkedAt:v.availabilityCheckedAt||null,error:v.availabilityError||null})),authorizesWrites:false},null,2));setNotice('Private recovery report exported.');}));
 bind('save-sync-schedule',async()=>{if(state.busy||!state.account)return;const hours=Number($('sync-schedule').value);if(![0,24,168].includes(hours))return;syncSchedule={account:state.account,hours,nextDue:hours?Date.now()+hours*3600000:null,lastResult:'Not run yet'};await chrome.storage.local.set({favoritesSyncSchedule:syncSchedule});render();setNotice(hours?'Periodic Favorites scan enabled for this account; Chrome and your own active Favorites tab are required.':'Periodic Favorites scan disabled.');});
 bind('export-membership-audit',()=>withTask('Export collection membership audit',async()=>{
   if(!state.membershipAudit?.summary)throw Error('Run the full read-only membership audit first.');
-  const collections=state.memberships.map(x=>({collectionId:x.id,name:state.collections.find(c=>c.id===x.id)?.name||'',count:x.snapshot?.ids?.length??null,complete:x.snapshot?.complete===true,checkedAt:x.snapshot?.checkedAt,videoIds:x.snapshot?.ids||[]}));
-  download('tiktok-membership-audit-'+state.account+'.json',JSON.stringify({account:state.account,summary:state.membershipAudit.summary,collections},null,2));
+  const collections=state.memberships.map(x=>{const c=state.collections.find(c=>c.id===x.id);return {collectionId:x.id,name:c?.name||'',count:x.snapshot?.ids?.length??null,complete:x.snapshot?.complete===true,countMatched:membershipSnapshotMatches(x.snapshot,state.account,c),identityVerified:x.snapshot?.identityVerified===true,expectedCount:x.snapshot?.expectedCount??null,detailCount:x.snapshot?.detailCount??null,checkedAt:x.snapshot?.checkedAt,error:x.snapshot?.error||null,videoIds:x.snapshot?.ids||[],historicalSnapshot:x.historicalSnapshot||null};});
+  download('tiktok-membership-audit-'+state.account+'.json',JSON.stringify({account:state.account,summary:state.membershipAudit.summary,collections,history:await list(state.account,'membershipHistory'),authorizesWrites:false},null,2));
   setNotice('Membership audit exported locally. Keep the file private.');
 }));
 bind('probe-tiktok-page',()=>withTask('Inspect selected TikTok page',async()=>{
@@ -868,6 +887,10 @@ bind('retry-errors',()=>withTask('Queue failed analyses',async()=>{
 bind('retry-missing',()=>withTask('Queue missing content',async()=>{
   const rows=state.videos.filter(v=>!v.excluded&&v.status==='needs_content').map(v=>({...v,status:'queued',error:''}));
   await putMany(state.account,'video',rows);setNotice(rows.length+' posts with missing content queued for a fresh read-only check.');
+}));
+bind('retry-incomplete',()=>withTask('Queue incomplete source analyses',async()=>{
+  const rows=state.videos.filter(incompleteAnalysis).map(v=>({...v,status:'queued',error:''}));
+  await putMany(state.account,'video',rows);setNotice(rows.length+' incomplete analyses queued for fresh full evidence. Existing source records and confirmed labels retained; complete analyses untouched.');
 }));
 bind('export-native-evidence',async()=>{
   if(state.busy)return;
