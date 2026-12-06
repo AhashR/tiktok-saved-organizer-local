@@ -136,7 +136,7 @@ export function parseLegacyJournal(data){
   const operations=[];
   for(const [key,row] of Object.entries(data.operations)){
     if(!row||typeof row!=='object')continue;
-    const ids=[...new Set((Array.isArray(row.ids)?row.ids:row.videoId?[row.videoId]:[]).map(String).filter(validId))];
+    const ids=[...new Set((Array.isArray(row.ids)?row.ids:row.videoId?[row.videoId]:[]).filter(validId))];
     if(!ids.length)continue;
     operations.push({id:clean(row.id||key,100),videoIds:ids,collection:clean(row.collection,200),status:clean(row.status,80)||'unknown',reservedAt:clean(row.reservedAt,100),verifiedAt:clean(row.verifiedAt,100),beforeCount:Number.isSafeInteger(row.beforeCount)?row.beforeCount:null,afterCount:Number.isSafeInteger(row.afterCount)?row.afterCount:null,record:historicalClone(row,100000),historicalOnly:true,authorization:false,nativeWritePerformed:false});
   }
@@ -172,7 +172,13 @@ export function exactAddition(before,after,id){
   const a=new Set(before.ids), b=new Set(after.ids);
   return a.size===before.ids.length&&b.size===after.ids.length&&!a.has(id)&&b.size===a.size+1&&b.has(id)&&[...a].every(x=>b.has(x));
 }
-export function placementGate({snapshot,account,video,collection,prediction,model,journal=[],authorization,now=Date.now()}){
+// Prior operations are evidence, not permission. Unknown or unresolved historical
+// outcomes quarantine the same video even when a different target is proposed.
+export function historicalOperationBlock(legacyJournal,videoId,collection){
+  if(!Array.isArray(legacyJournal))return true;
+  return legacyJournal.some(j=>j.videoIds?.includes(videoId)&&(j.collection===collection?.name||j.collectionId===collection?.id||j.readback?.collectionId===collection?.id||!['verified','reconciled_present'].includes(j.status)));
+}
+export function placementGate({snapshot,account,video,collection,prediction,model,journal=[],legacyJournal=[],authorization,now=Date.now()}){
   const inv=inventoryStatus(snapshot,account,now); if(!inv.ok)return inv;
   if(authorization!==true)return {ok:false,reason:'No explicit authorization'};
   if(!video||video.favorite!==true||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||!validId(video.id)||!video.sourceHash)return {ok:false,reason:'Favorite identity or evidence missing'};
@@ -180,6 +186,7 @@ export function placementGate({snapshot,account,video,collection,prediction,mode
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Unresolved operation'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','uncertain','reserved','already_present'].includes(j.status)))return {ok:false,reason:'Operation already exists'};
+  if(historicalOperationBlock(legacyJournal,video.id,collection))return {ok:false,reason:'Historical operation requires reconciliation; do not repeat or move an uncertain video'};
   if(prediction?.automaticEligible!==true||prediction.collectionId!==collection.id||prediction.modelSignature!==model?.signature||!Number.isFinite(prediction.confidence)||prediction.confidence<MIN_CONFIDENCE||model?.passed!==true||!model.classes?.includes(collection.id))
     return {ok:false,reason:'Model not independently validated for this prediction'};
   return {ok:true,reason:'All classification gates passed'};
