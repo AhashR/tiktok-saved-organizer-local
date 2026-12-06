@@ -1,6 +1,6 @@
 # TikTok Saved Organizer Local
 
-**Development preview 0.2.12.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
+**Development preview 0.2.13.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
 
 ## Install
 

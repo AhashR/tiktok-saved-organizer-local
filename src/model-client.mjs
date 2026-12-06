@@ -1,5 +1,5 @@
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
-import {sha256,clean,evidenceText,hasAudibleSignal,rank,mediaUrlAllowed,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
+import {sha256,clean,evidenceText,fullEvidenceText,boundedOcrEvidence,modelTextInput,EVIDENCE_TEXT_LIMIT,hasAudibleSignal,rank,mediaUrlAllowed,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
@@ -31,7 +31,7 @@ export class LocalModels{
     });
   }
   async text(text,prefix='query'){
-    const [embedding]=await this.run('text',{texts:[prefix+': '+clean(text,24000)]});
+    const [embedding]=await this.run('text',{texts:[modelTextInput(text,prefix)]});
     if(!Array.isArray(embedding)||!embedding.length||embedding.some(x=>!Number.isFinite(x)))throw Error('Invalid local embedding');
     return embedding;
   }
@@ -178,6 +178,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     output.analysisIssues.push(String(e.message||e).slice(0,250));
   };
   const guard=()=>{if(signal?.aborted)throw signal.reason;};
+  if(source.descriptionTruncated===true||(typeof source.description==='string'&&source.description.trim().length>12000))warn('Native description exceeds stored text limit; full-source review is required.');
   const track=source.captionTracks?.find(t=>/^(en|nl)(?:[-_]|$)/i.test(t.language))||source.captionTracks?.[0];
   if(track){
     try{
@@ -250,9 +251,13 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     if(output.photoCoverage&&i<nativeImageCount&&imageOk)output.photoCoverage.analyzed++;
     if(output.videoCoverage&&i<capturedFrames&&imageOk)output.videoCoverage.analyzedFrames++;
   }
+  const ocr=boundedOcrEvidence(ocrTexts);output.ocr=ocr.text;
+  if(!ocr.complete)warn('OCR exceeds stored text limit; full-source review is required.');
+  const combinedChars=fullEvidenceText(output).length;
+  if(combinedChars>EVIDENCE_TEXT_LIMIT)warn('Combined evidence exceeds local text limit; full-source review is required.');
+  output.textCoverage={ocrSourceChars:ocr.sourceChars,combinedChars,complete:ocr.complete&&combinedChars<=EVIDENCE_TEXT_LIMIT&&!output.analysisIssues.some(x=>/stored text limit|local text limit/.test(x))};
   if(output.photoCoverage){const c=output.photoCoverage;c.complete=c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected;if(!c.complete)warn('Carousel coverage is incomplete; classification remains review-only.');}
   if(output.videoCoverage){const c=output.videoCoverage;c.audioEvidence=output.transcriptSource==='TikTok captions'?'native-captions':output.transcriptSource==='Local Whisper'?'local-speech':null;c.complete=c.mediaDownloaded&&c.capturedFrames===c.expectedFrames&&c.analyzedFrames===c.expectedFrames&&!!c.audioEvidence&&settings.ocr&&settings.vision&&settings.speech&&output.analysisIssues.length===0;if(!c.complete)warn('Video frame/audio coverage is incomplete; classification remains review-only.');}
-  output.ocr=clean([...new Set(ocrTexts)].join('\n'),12000);
   if(visualCount)output.visual=Object.fromEntries(Object.entries(visualScores).map(([id,total])=>[id,total/visualCount]));
   output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.ocr,output.mediaHashes]));
   output.analysisKey=await analysisKeyFor(profiles,settings);

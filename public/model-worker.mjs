@@ -1,6 +1,6 @@
 import {pipeline,env,RawImage} from './vendor/transformers.min.js';
 import {MODELS} from './models.mjs';
-import {hasAudibleSignal} from './core.mjs';
+import {hasAudibleSignal,MODEL_TEXT_LIMIT} from './core.mjs';
 import {embedWholeText} from './text-embedding.mjs';
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
@@ -49,7 +49,7 @@ self.onmessage=async({data:m})=>{
   busy=true;
   try{
     if(m.action==='text'){
-      if(!Array.isArray(m.texts)||!m.texts.length||m.texts.length>16||m.texts.some(x=>typeof x!=='string'||x.length>24000))throw Error('Invalid text batch');
+      if(!Array.isArray(m.texts)||!m.texts.length||m.texts.length>16||m.texts.some(x=>typeof x!=='string'||x.length>MODEL_TEXT_LIMIT))throw Error('Invalid text batch');
       const p=await load('text',m.device,id);
       const all=[];
       for(const text of m.texts){

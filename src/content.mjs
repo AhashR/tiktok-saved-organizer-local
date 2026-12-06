@@ -352,7 +352,7 @@ async function evidence(account,id,knownUrl=null){
   const videoUrl=firstMedia(item.video?.playAddr)||firstMedia(item.video?.downloadAddr)||firstMedia(item.video?.PlayAddrStruct);
   const cover=firstMedia(item.video?.cover);
   requireAccount(account);
-  return {id,creator,description:String(item.desc||'').slice(0,12000),mediaType:photos.length?'photo':item.video?'video':'unknown',photoCount:photos.length,imageUrls,videoUrl,cover,captionTracks:captions(item),checkedAt:new Date().toISOString(),resolvedUrl:link.url,authentic:true,collected:typeof item.collected==='boolean'?item.collected:null};
+  return {id,creator,description:String(item.desc||'').slice(0,12000),descriptionTruncated:String(item.desc||'').length>12000,mediaType:photos.length?'photo':item.video?'video':'unknown',photoCount:photos.length,imageUrls,videoUrl,cover,captionTracks:captions(item),checkedAt:new Date().toISOString(),resolvedUrl:link.url,authentic:true,collected:typeof item.collected==='boolean'?item.collected:null};
 }
 async function checkKnownPost(account,id,url){
   requireAccount(account);if(!validId(id))throw Error('Invalid video ID');

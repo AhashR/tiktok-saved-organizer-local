@@ -5,6 +5,7 @@ import {manualPlacementGate,executeSingleAddition,NATIVE_WRITE_RELEASED,exactBef
 import {collectionIdentityStatus,membershipSnapshotMatches,membershipRetryTargets,mediaUrlAllowed,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from '../src/core.mjs';
 import {createEvidenceArchive} from '../src/archive.mjs';
 import {unzipSync,strFromU8} from 'fflate';
+import {boundedOcrEvidence,evidenceText,modelTextInput,OCR_TEXT_LIMIT,EVIDENCE_TEXT_LIMIT,MODEL_TEXT_LIMIT} from '../src/core.mjs';
 const a='demo.user',id='1234567890123456789',id2='2234567890123456789',col='3334567890123456789',col2='4444567890123456789';
 const now=new Date().toISOString();
 const cards=[{id:col,name:'Programming',count:1},{id:col2,name:'Cooking',count:2}];
@@ -16,6 +17,18 @@ const target={id:col,name:'Programming'};
 const prediction={collectionId:col,sourceHash:'abc',confidence:.95,modelSignature:'s',automaticEligible:true};
 const model={validationVersion:3,analysisKey:'key',passed:true,signature:'s',classes:[col]};
 const gate={snapshot:inventory,account:a,video,collection:target,prediction,model,journal:[],authorization:true};
+test('long OCR is preserved within explicit limits and old silently capped results cannot authorize full evidence',()=>{
+  const raw='a'.repeat(20427),ocr=boundedOcrEvidence([raw]);assert.equal(ocr.text,raw);assert.equal(ocr.complete,true);
+  const full={...video,mediaType:'photo',photoCoverage:{expected:1,fetched:1,analyzed:1,complete:true},description:'d'.repeat(12000),transcript:'t'.repeat(12000),ocr:'o'.repeat(OCR_TEXT_LIMIT)};
+  full.textCoverage={ocrSourceChars:OCR_TEXT_LIMIT,combinedChars:EVIDENCE_TEXT_LIMIT,complete:true};
+  assert.equal(evidenceText(full).length,EVIDENCE_TEXT_LIMIT);assert.equal(modelTextInput(evidenceText(full),'passage').length,MODEL_TEXT_LIMIT);assert.equal(completeSourceAnalysis(full),true);
+  assert.throws(()=>modelTextInput('x'.repeat(EVIDENCE_TEXT_LIMIT+1)),/exceeds evidence limit/);
+  const overflow=boundedOcrEvidence(['x'.repeat(OCR_TEXT_LIMIT+1)]);assert.equal(overflow.text.length,OCR_TEXT_LIMIT);assert.equal(overflow.complete,false);assert.equal(overflow.sourceChars,OCR_TEXT_LIMIT+1);
+  assert.equal(completeSourceAnalysis({...full,textCoverage:{...full.textCoverage,complete:false}}),false);
+  assert.equal(completeSourceAnalysis({...full,textCoverage:{...full.textCoverage,ocrSourceChars:OCR_TEXT_LIMIT+1}}),false);
+  assert.equal(completeSourceAnalysis({...full,description:'',transcript:'',ocr:'x'.repeat(12000),textCoverage:undefined}),false);
+  assert.equal(completeSourceAnalysis({...full,description:'',transcript:'',ocr:'x'.repeat(11999),textCoverage:undefined}),true);
+});
 test('numeric TikTok IDs are never converted to unsafe numbers',()=>{assert.equal(videoLink('https://www.tiktok.com/@creator/video/'+id+'?token=redacted').id,id);assert.equal(videoLink('https://www.tiktok.com/@creator/photo/'+id).mediaType,'photo');assert.equal(videoLink('https://www.tiktokv.com/share/video/'+id+'/').id,id);});
 test('exact observed official playback hosts are allowed without broadening to arbitrary TikTok hosts',()=>{for(const u of ['https://v16-webapp-prime.tiktok.com/video','https://v19-webapp-prime.tiktok.com/video','https://p16.tiktokcdn-eu.com/image'])assert.equal(mediaUrlAllowed(u),true);for(const u of [null,'http://v16-webapp-prime.tiktok.com/video','https://v16-webapp-prime.tiktok.com.evil.example/video','https://evil.tiktok.com/video','https://u:p@v16-webapp-prime.tiktok.com/video','https://v19-webapp-prime.tiktok.com:444/video'])assert.equal(mediaUrlAllowed(u),false);});
 test('exact native favorite evidence recovers legacy candidates without manufacturing DOM sightings or authorization',()=>{const candidate={id,favorite:false,authentic:false,confirmed:false,status:'review',source:'legacy-import'},result={id,availability:'available',checkedAt:now,collected:true};const r=applyNativeFavoriteCheck(candidate,result);assert.equal(r.favorite,true);assert.equal(r.nativeFavorite,true);assert.equal(r.status,'queued');assert.equal(r.authentic,false);assert.equal(r.lastFavoriteSeenAt,undefined);assert.equal(placementGate({...gate,video:r}).ok,false);assert.equal(applyNativeFavoriteCheck(candidate,{...result,collected:null}),candidate);assert.equal(applyNativeFavoriteCheck(candidate,{...result,id:id2}),candidate);const conflict=applyNativeFavoriteCheck(video,{...result,collected:false});assert.equal(conflict.favorite,true);assert.equal(conflict.favoriteConflict,true);assert.equal(placementGate({...gate,video:conflict}).ok,false);assert.equal(manualPlacementGate({...gate,video:conflict}).ok,false);assert.equal(incompleteAnalysis({...video,prediction,status:'review',analysisIssues:['cover only']}),true);assert.equal(incompleteAnalysis({...video,prediction,status:'review'}),false);});

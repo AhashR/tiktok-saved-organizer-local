@@ -208,13 +208,28 @@ export function cosine(a,b){
 const tokenSet=x=>new Set(norm(x).split(' ').filter(x=>x.length>2));
 function overlap(a,b){const x=tokenSet(a),y=tokenSet(b);if(!x.size||!y.size)return 0;return [...x].filter(k=>y.has(k)).length/Math.sqrt(x.size*y.size);}
 const unit=x=>Math.max(0,Math.min(1,x));
-export function evidenceText(v){return [v.description,v.transcript,v.ocr].filter(x=>typeof x==='string'&&x.trim()).join('\n').slice(0,24000);}
+// Store a bounded but substantially larger OCR result. The combined budget
+// includes two separators plus the description and transcript limits.
+export const OCR_TEXT_LIMIT=48000;
+export const EVIDENCE_TEXT_LIMIT=72002;
+export const MODEL_TEXT_LIMIT=EVIDENCE_TEXT_LIMIT+9;
+export function fullEvidenceText(v){return [v.description,v.transcript,v.ocr].filter(x=>typeof x==='string'&&x.trim()).join('\n');}
+export function evidenceText(v){return fullEvidenceText(v).slice(0,EVIDENCE_TEXT_LIMIT);}
+export function boundedOcrEvidence(texts){const full=[...new Set(texts)].join('\n').trim();return {text:full.slice(0,OCR_TEXT_LIMIT),sourceChars:full.length,complete:full.length<=OCR_TEXT_LIMIT};}
+export function modelTextInput(text,prefix='query'){
+  if(typeof text!=='string'||!['query','passage'].includes(prefix)||text.trim().length>EVIDENCE_TEXT_LIMIT)throw Error('Local model text exceeds evidence limit');
+  return prefix+': '+text.trim();
+}
 export function completePhotoEvidence(v){const c=v?.photoCoverage;return v?.mediaType!=='photo'||(Number.isSafeInteger(c?.expected)&&c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected&&c.complete===true);}
 // Full means all required modalities were actually acquired and analyzed.
 // Old photo analyses have exact slide coverage; old videos without explicit
 // frame/audio coverage remain available as evidence but cannot unlock writes.
 export function completeSourceAnalysis(v){
   if(v?.authentic!==true||v.historicalOnly||v.analysisDepth!=='full'||!v.sourceHash||(v.analysisIssues||[]).length)return false;
+  // An old OCR result exactly at the former silent cap is ambiguous, not
+  // proven truncated. Keep the record but require renewed source analysis.
+  if(v.textCoverage){const t=v.textCoverage;if(t.complete!==true||t.ocrSourceChars!==(v.ocr||'').length||t.combinedChars!==fullEvidenceText(v).length||t.combinedChars>EVIDENCE_TEXT_LIMIT)return false;}
+  else if((v.ocr||'').length>=12000||fullEvidenceText(v).length>=24000)return false;
   if(v.mediaType==='photo')return completePhotoEvidence(v);
   const c=v.videoCoverage;
   return v.mediaType==='video'&&c?.complete===true&&c.mediaDownloaded===true&&[4,10].includes(c.expectedFrames)&&c.capturedFrames===c.expectedFrames&&c.analyzedFrames===c.expectedFrames&&['native-captions','local-speech'].includes(c.audioEvidence);
@@ -222,7 +237,7 @@ export function completeSourceAnalysis(v){
 export function reviewedTrainingExample(v){const r=v?.sourceReview;return !!(v?.confirmed===true&&v.favorite===true&&!v.excluded&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v)&&validId(v.label)&&r?.sourceHash===v.sourceHash&&r.collectionId===v.label&&r.fullOriginalReviewed===true&&Number.isFinite(Date.parse(r.reviewedAt)));}
 export function mergeAnalyzedSource(original,data){
   const next={...original,...data};
-  for(const key of ['transcriptSource','photoCoverage','videoCoverage','thumbnail','embedding','embeddingKey','manualFrameUsed'])if(!Object.hasOwn(data,key))delete next[key];
+  for(const key of ['transcriptSource','photoCoverage','videoCoverage','textCoverage','thumbnail','embedding','embeddingKey','manualFrameUsed'])if(!Object.hasOwn(data,key))delete next[key];
   if(original.sourceHash!==data.sourceHash&&(original.confirmed||original.sourceReview)){
     next.confirmed=false;next.sourceReview=null;next.confirmedAt=null;
     next.reviewInvalidatedReason='Original source hash changed; prior decision retained in analysis history.';
