@@ -13,14 +13,27 @@ export function favoritesPassSummary(current,previous=null){
   return {observed:ids.size,reported:expected,notAccountedFor:expected===null?null:Math.max(0,expected-ids.size),previousObserved:prior?.size??null,newSincePrevious:prior?[...ids].filter(id=>!prior.has(id)).length:null,previousNotSeen:prior?[...prior].filter(id=>!ids.has(id)).length:null,unionAcrossTwoPasses:prior?new Set([...prior,...ids]).size:null,sameVisibleIds:prior?ids.size===prior.size&&[...ids].every(id=>prior.has(id)):null};
 }
 export function usableFavoritesScan(run){return !!(run&&!run.historicalOnly&&['completed','partial','unverified'].includes(run.status)&&['stable-visible-end-and-matching-favorites-count','stable-visible-end-without-matching-count'].includes(run.completionBasis)&&run.count>0);}
+// Historic direct observations are not proof that an item is still a favorite.
+export function directlyObservedIds(rows,run=null){
+  const ids=new Set(rows.filter(v=>!v.historicalOnly&&validId(v.id)&&typeof v.lastFavoriteSeenAt==='string'&&Number.isFinite(Date.parse(v.lastFavoriteSeenAt))).map(v=>v.id));
+  if(run&&!run.historicalOnly){for(const id of [...(run.observedIds||[]),...(run.previousPass?.observedIds||[])])if(validId(id))ids.add(id);}
+  return ids;
+}
+export function cumulativeFavorites(rows,run=null){
+  const direct=directlyObservedIds(rows,run),latest=new Set(run&&!run.historicalOnly?(run.observedIds||[]).filter(validId):[]),reported=run&&!run.historicalOnly&&Number.isSafeInteger(run.expectedCount)&&run.expectedCount>=0?run.expectedCount:null;
+  const bestPass=run&&!run.historicalOnly?Math.max(Number.isSafeInteger(run.bestPass)?run.bestPass:0,run.previousPass?.observedIds?.filter(validId).length||0,usableFavoritesScan(run)?latest.size:0):0;
+  const baseline=run&&!run.historicalOnly&&Number.isSafeInteger(run.cumulativeAtStart)?run.cumulativeAtStart:null,atEnd=usableFavoritesScan(run)&&Number.isSafeInteger(run.cumulativeAtEnd)?run.cumulativeAtEnd:direct.size;
+  return {latestObserved:latest.size,everObserved:direct.size,bestPass,reported,notSeenThisPass:[...direct].filter(id=>!latest.has(id)).length,newAcrossAllPasses:baseline!==null&&atEnd>=baseline?atEnd-baseline:null,arithmeticDifference:reported===null?null:reported-direct.size,latestCountMatched:usableFavoritesScan(run)&&favoritesCompletion(run)==='completed'};
+}
 export function recoverySummary(rows,run,memberships=[]){
   const observed=new Set(usableFavoritesScan(run)?(run.observedIds||[]).filter(validId):[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]).filter(validId));
   const known=rows.filter(v=>!v.excluded&&validId(v.id)&&!observed.has(v.id)&&(v.favorite===true||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import'));
-  return {latestObserved:observed.size,reported:usableFavoritesScan(run)?run.expectedCount??null:null,unknownCount:usableFavoritesScan(run)&&Number.isSafeInteger(run.expectedCount)?Math.max(0,run.expectedCount-observed.size):null,collectionIds:members.size,collectionOnly:[...members].filter(id=>!observed.has(id)).length,knownMissing:known.length,available:known.filter(v=>v.availability==='available').length,unavailable:known.filter(v=>v.availability==='unavailable').length,unverified:known.filter(v=>!['available','unavailable'].includes(v.availability)).length};
+  const direct=directlyObservedIds(rows,run);return {...cumulativeFavorites(rows,run),latestObserved:observed.size,reported:usableFavoritesScan(run)?run.expectedCount??null:null,unknownCount:usableFavoritesScan(run)&&Number.isSafeInteger(run.expectedCount)?Math.max(0,run.expectedCount-observed.size):null,collectionIds:members.size,collectionOnly:[...members].filter(id=>!observed.has(id)).length,collectionNeverSeen:[...members].filter(id=>!direct.has(id)).length,knownMissing:known.length,knownPreviouslySeen:known.filter(v=>direct.has(v.id)).length,available:known.filter(v=>v.availability==='available').length,unavailable:known.filter(v=>v.availability==='unavailable').length,unverified:known.filter(v=>!['available','unavailable'].includes(v.availability)).length};
 }
 export function recoveryCandidates(rows,run,memberships=[],now=Date.now()){
   const seen=new Set(usableFavoritesScan(run)?run.observedIds||[]:[]),members=new Set(memberships.filter(m=>m.snapshot?.complete===true||m.snapshot?.identityVerified===true).flatMap(m=>m.snapshot.ids||[]));
-  return rows.filter(v=>validId(v.id)&&!v.excluded&&!seen.has(v.id)&&(v.favorite||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import')&&(!v.availabilityCheckedAt||now-Date.parse(v.availabilityCheckedAt)>=86400000)).sort((a,b)=>String(a.availabilityCheckedAt||'').localeCompare(String(b.availabilityCheckedAt||''))||a.id.localeCompare(b.id));
+  const direct=directlyObservedIds(rows,run),priority=v=>!direct.has(v.id)&&(members.has(v.id)||v.collectionDiscoveryIds?.length)?0:!direct.has(v.id)?1:2;
+  return rows.filter(v=>validId(v.id)&&!v.excluded&&!seen.has(v.id)&&(v.favorite||v.lastFavoriteSeenAt||v.favoriteObservation==='not-seen-in-count-matched-scan'||members.has(v.id)||v.source==='collection-discovery'||v.source==='legacy-import')&&(!v.availabilityCheckedAt||!Number.isFinite(Date.parse(v.availabilityCheckedAt))||now-Date.parse(v.availabilityCheckedAt)>=86400000)).sort((a,b)=>priority(a)-priority(b)||String(a.availabilityCheckedAt||'').localeCompare(String(b.availabilityCheckedAt||''))||a.id.localeCompare(b.id));
 }
 export function discoveryRows(snapshot){
   if(!(snapshot?.complete===true||snapshot?.identityVerified===true)||!validId(snapshot.collectionId))return [];

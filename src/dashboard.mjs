@@ -1,4 +1,4 @@
-import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,favoritesPassSummary,usableFavoritesScan,recoverySummary,recoveryCandidates,discoveryRows,completePhotoEvidence,cosine} from './core.mjs';
+import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,favoritesPassSummary,usableFavoritesScan,directlyObservedIds,cumulativeFavorites,recoverySummary,recoveryCandidates,discoveryRows,completePhotoEvidence,cosine} from './core.mjs';
 import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical} from './db.mjs';
 import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor,previewMedia} from './model-client.mjs';
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
@@ -186,6 +186,9 @@ function render(){
   const canResume=!!importRun&&!importRun.historicalOnly&&['paused','interrupted','running'].includes(importRun.status);
   $('start-favorites-import').textContent=tr(canResume?'Resume Favorites scan':importRun?'Sync Favorites again':'Scan all Favorites');
   const pass=importRun?.passSummary||(usableImport?favoritesPassSummary(importRun,importRun.previousPass):null);
+  const cumulative=cumulativeFavorites(state.videos,importRun);
+  $('favorites-cumulative-status').textContent=cumulative.everObserved+' unique IDs ever directly observed in Favorites · '+cumulative.bestPass+' best completed pass · '+cumulative.latestObserved+' latest pass'+(cumulative.newAcrossAllPasses!==null?' · '+cumulative.newAcrossAllPasses+' new across all scans in latest pass':'')+(cumulative.arithmeticDifference!==null?' · reported count minus historical union: '+cumulative.arithmeticDifference:'')+'. The historical union does not verify current membership or completeness.';
+  $('fresh-favorites-retry').disabled=state.busy||!state.account||!state.tabId||!usableImport;
   $('favorites-import-status').textContent=importRun?((importRun.count||0)+(Number.isSafeInteger(importRun.expectedCount)?' / '+importRun.expectedCount:' / unknown')+' unique Favorites · '+(verifiedImport?'Count matched':usableImport?'Visible list exhausted; total not verified':importRun.status==='completed'?'Legacy scan; completeness unverified':importRun.status||'unknown')+(pass?.notAccountedFor>0?' · '+pass.notAccountedFor+' not accounted for by this scan':'')+(pass?.previousObserved!=null?' · '+pass.newSincePrevious+' newly seen vs previous pass; '+pass.previousNotSeen+' previously seen but not seen this pass':'')+' · '+(importRun.lastStepAt||importRun.startedAt||'')+(importRun.error?' · '+importRun.error:'')):'No Favorites scan has been run yet.';
   $('connection-status').textContent=state.tabId?(state.account?tr('Selected TikTok tab')+' · @'+state.account+' ('+tr('verified on read')+')':tr('TikTok tab selected · confirm account')):tr('No TikTok tab selected');
   $('next-step').textContent=tr(!state.account?'Connect your TikTok account':!usableImport?'Scan and verify Favorites':!inventoryOk?'Sync and verify collections':state.videos.some(v=>!v.excluded&&['queued','analyzing'].includes(v.status))?'Analyze queued items':'Review suggestions');
@@ -206,7 +209,7 @@ function render(){
   for(const c of state.collections){const option=el('option',c.name);option.value=c.id;collectionSelect.append(option);}collectionSelect.value=state.collections.some(c=>c.id===selectedCollection)?selectedCollection:'';
   $('selection-count').textContent=state.selectedIds.size+' selected';$('queue-selected').disabled=state.busy||!state.selectedIds.size;
   const recovery=recoverySummary(state.videos,state.favoritesImport,state.memberships);
-  $('recovery-status').textContent=recovery.latestObserved+' seen in latest scan · '+(recovery.unknownCount??'unknown')+' count gap · '+recovery.collectionOnly+' collection IDs not seen in scan · '+recovery.knownMissing+' known candidates outside scan · '+recovery.available+' accessible · '+recovery.unavailable+' inaccessible at exact checked URL · '+recovery.unverified+' unverified. These groups may overlap; collection membership does not prove favorite status.';
+  $('recovery-status').textContent=recovery.everObserved+' ever directly observed · '+recovery.latestObserved+' seen in latest scan · '+(recovery.unknownCount??'unknown')+' latest-pass count gap · '+recovery.collectionNeverSeen+' collection IDs never directly observed as favorites · '+recovery.knownPreviouslySeen+' previously observed known candidates absent this pass · '+recovery.available+' accessible · '+recovery.unavailable+' inaccessible at exact checked URL · '+recovery.unverified+' unverified. These groups may overlap; collection membership does not prove favorite status.';
   $('recover-all-sources').disabled=$('recover-collections').disabled=state.busy||!state.account||!state.tabId;
   $('check-known-posts').disabled=state.busy||!state.account||!state.tabId||!usableFavoritesScan(state.favoritesImport)||!recoveryCandidates(state.videos,state.favoritesImport,state.memberships).length;
   $('export-recovery').disabled=state.busy||!state.account;
@@ -496,29 +499,34 @@ async function collectFavorites(signal,{scheduled=false}={}){
   if(started.account!==state.account)throw Error('Favorites session account does not match the selected Organizer account.');
   // A fresh document is independently recounted. A live paused pass retains its exact IDs.
   const previousPass=usableFavoritesScan(previous)?{observedIds:previous.observedIds,expectedCount:previous.expectedCount,completedAt:previous.completedAt}:!previous?.historicalOnly?previous?.previousPass??null:null;
-  let checkpoint=started.resumed&&resumable?{...previous,...started,status:'running',idleRounds:0,resumedAt:new Date().toISOString()}:{id:'current',account:state.account,status:'running',startedAt:new Date().toISOString(),observedIds:[],count:0,steps:0,idleRounds:0,...started,initialExpectedCount:started.expectedCount??null,countChanged:false,previousCount:previous?.count??null,previousPass};
+  const priorRows=await list(state.account,'video'),priorStats=cumulativeFavorites(priorRows,previous),ever=directlyObservedIds(priorRows,previous);
+  let checkpoint=started.resumed&&resumable?{...previous,...started,status:'running',idleRounds:0,resumedAt:new Date().toISOString(),cumulativeAtStart:previous.cumulativeAtStart??null,bestPass:priorStats.bestPass}:{id:'current',account:state.account,status:'running',startedAt:new Date().toISOString(),observedIds:[],count:0,steps:0,idleRounds:0,...started,initialExpectedCount:started.expectedCount??null,countChanged:false,previousCount:previous?.count??null,previousPass,cumulativeAtStart:ever.size,bestPass:priorStats.bestPass};
   await put(state.account,'favoritesImport','current',checkpoint);
   try{
     for(let i=0;i<10000;i++){
       if(signal.aborted)throw signal.reason||Error('Paused by user.');
       if(scheduled){const current=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule;if(current?.account!==state.account||!current.hours)throw Error('Scheduled scan paused: periodic sync disabled.');if(!(await chrome.tabs.get(state.tabId)).active)throw Error('Scheduled scan interrupted: TikTok tab no longer active.');}
       const step=await call('favoritesStep',{checkpoint:{...checkpoint,scheduled}});
-      if(step.account!==state.account||step.pageKey!==checkpoint.pageKey)throw Error('Favorites page or account changed during collection.');
+      if(step.account!==state.account||step.pageKey!==checkpoint.pageKey||step.documentId!==checkpoint.documentId)throw Error('Favorites page, document or account changed during collection.');
       const observedIds=[...checkpoint.observedIds],known=new Set(observedIds);
       for(const video of step.videos||[])if(validId(video.id)&&videoLink(video.url)?.id===video.id&&!known.has(video.id)){known.add(video.id);observedIds.push(video.id);}
       const expected=Number.isSafeInteger(step.expectedCount)?step.expectedCount:null;
       const countChanged=checkpoint.countChanged||expected!==checkpoint.initialExpectedCount;
       const nextCheckpoint={...checkpoint,status:'running',observedIds,count:observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,recoveryRounds:step.recoveryRounds,visibility:step.visibility,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:'',expectedCount:expected,countChanged};
-      await mergeVideos(state.account,step.videos||[],{checkpoint:nextCheckpoint});checkpoint=nextCheckpoint;
-      progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites · '+checkpoint.steps+' scroll steps'+(step.rearmed?' · retriggering TikTok lazy loading':step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
+      await mergeVideos(state.account,step.videos||[],{checkpoint:nextCheckpoint});checkpoint=nextCheckpoint;for(const id of observedIds)ever.add(id);
+      progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites this pass · '+ever.size+' ever observed · '+checkpoint.steps+' scroll steps'+(step.rearmed?' · retriggering TikTok lazy loading':step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
       if(step.done){
         const status=favoritesCompletion(checkpoint);
+        // A hidden/inactive source may have throttled lazy loading. Never report
+        // an exhausted list on that basis; leave the saved checkpoint resumable.
+        if(status!=='completed'&&(step.visibility!=='visible'||!(await chrome.tabs.get(state.tabId)).active))throw Error('Favorites scan interrupted: the TikTok tab was not active and visible at the apparent end. Resume with that tab visible; all previously observed IDs are retained.');
         const passSummary=favoritesPassSummary(checkpoint,checkpoint.previousPass);
-        const terminal={...checkpoint,status,passSummary,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
+        const terminal={...checkpoint,status,passSummary,bestPass:Math.max(checkpoint.bestPass||0,checkpoint.count),cumulativeAtEnd:ever.size,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
         const notObserved=status==='completed'?await reconcileFavorites(state.account,checkpoint.observedIds,terminal):null;
         if(status!=='completed')await put(state.account,'favoritesImport','current',terminal);
         checkpoint={...terminal,notObserved};
-        setNotice('Collected '+checkpoint.count+' unique Favorites. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Visible list exhausted after '+(checkpoint.recoveryRounds||0)+' loading recovery attempts. TikTok reports '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. '+passSummary.notAccountedFor+' not accounted for by this scan; their availability is unknown. '+(passSummary.previousObserved!==null?'Compared with previous pass: '+passSummary.newSincePrevious+' newly observed, '+passSummary.previousNotSeen+' not seen again. ':'')+'You can sync collections and analyze observed posts, or retry later. All previous data is retained.':'Completeness unverified: the Favorites count is unavailable. You can analyze observed items or retry later.'),status!=='completed');
+        const totals=cumulativeFavorites(await list(state.account,'video'),checkpoint);
+        setNotice('Collected '+checkpoint.count+' unique Favorites this pass. '+totals.everObserved+' ever directly observed; best completed pass '+totals.bestPass+(totals.newAcrossAllPasses!==null?'; '+totals.newAcrossAllPasses+' new across all scans':'')+'. '+(status==='completed'?'Matches TikTok\'s visible Favorites count ('+expected+'). '+notObserved+' previously observed posts were not seen; their history is retained.':status==='partial'?'Visible list exhausted after '+(checkpoint.recoveryRounds||0)+' loading recovery attempts. TikTok reports '+expected+' items'+(countChanged?' and the count changed during the scan':'')+'. '+passSummary.notAccountedFor+' not seen in this pass; this is not the cumulative gap. Historical union is not a verified current inventory. Previous data retained.':'Completeness unverified: the Favorites count is unavailable. You can analyze observed items or retry later.'),status!=='completed');
         return;
       }
     }
@@ -795,7 +803,17 @@ bind('probe-tiktok-page',()=>withTask('Inspect selected TikTok page',async()=>{
   setNotice('Selected TikTok tab verified for @'+r.owner+' · '+r.page+'. Read-only inspection only.');
 }));
 bind('start-favorites-import',()=>withTask('Collect TikTok Favorites',collectFavorites));
-bind('quick-import',()=>withTask('Collect visible new items',async signal=>{await ensureOwnFavorites(signal);const r=await call('favorites');const existing=new Map(state.videos.map(v=>[v.id,v]));const rows=r.videos.filter(v=>!existing.has(v.id)||existing.get(v.id).favorite!==true);await mergeVideos(state.account,rows);setNotice(rows.length+' new or newly observed posts collected from the visible list. This partial update does not establish completeness or mark missing posts.');}));
+bind('fresh-favorites-retry',()=>withTask('Recover additional Favorites',async signal=>{
+  const initial=cumulativeFavorites(state.videos,state.favoritesImport).everObserved;let last=initial,passes=0;
+  for(let i=0;i<2;i++){
+    if(signal.aborted)break;await ensureOwnFavorites(signal);await chrome.tabs.reload(state.tabId);await waitForTabComplete(state.tabId,signal);
+    let recognized=false;for(let j=0;j<20&&!recognized;j++){if(signal.aborted)throw signal.reason;const info=await call('account').catch(()=>null);if(info?.owner===state.account&&info.profile===state.account)recognized=true;else await new Promise(r=>setTimeout(r,500));}
+    if(!recognized)throw Error('Own profile not recognized after reload; stopped safely.');
+    await collectFavorites(signal);if(signal.aborted)break;await reload(false);const current=cumulativeFavorites(state.videos,state.favoritesImport);passes++;if(current.latestCountMatched||current.everObserved<=last){last=current.everObserved;break;}last=current.everObserved;
+  }
+  if(!signal.aborted)setNotice('Finished '+passes+' fresh scan(s): '+(last-initial)+' additional directly observed IDs; '+last+' historical unique IDs. Current membership is not verified by the historical union.');
+}));
+bind('quick-import',()=>withTask('Collect visible new items',async signal=>{await ensureOwnFavorites(signal);const r=await call('favorites');const before=directlyObservedIds(state.videos,state.favoritesImport);const rows=r.videos;await mergeVideos(state.account,rows);const newCount=new Set(rows.filter(v=>!before.has(v.id)).map(v=>v.id)).size;setNotice(newCount+' new directly observed IDs from the visible list. This partial update does not establish completeness or mark missing posts.');}));
 async function openRunner(kind){
   if(state.busy||runnerJob||!state.account||!state.tabId)return;
   if(kind==='analysis'&&!await permissions()){setNotice('Required local model/media permissions were not granted.',true);return;}

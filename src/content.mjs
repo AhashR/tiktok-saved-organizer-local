@@ -109,6 +109,7 @@ async function favoritesStep(account,checkpoint={}){
   if(checkpoint.scheduled&&document.visibilityState!=='visible')throw Error('Scheduled scan paused: TikTok page is no longer visible.');
   const pageKey=location.pathname+location.search;
   if(checkpoint.pageKey&&checkpoint.pageKey!==pageKey)throw Error('TikTok Favorites page changed. Reopen your own Favorites page before resuming.');
+  if(checkpoint.documentId&&checkpoint.documentId!==favoriteDocumentId)throw Error('TikTok document changed. Resume to recount from the top without losing saved items.');
   const grid=scopedCards(),root=favoriteScrollRoot(grid),beforeHeight=root.scrollHeight,viewport=Math.max(1,root.clientHeight||innerHeight),beforeTop=root.scrollTop;
   const before=favoriteCards(grid),target=Math.min(Math.max(0,beforeHeight-viewport),beforeTop+Math.max(240,Math.round(viewport*.75)));
   if(target>beforeTop+2)root.scrollTo({top:target,behavior:'instant'});
@@ -122,7 +123,7 @@ async function favoritesStep(account,checkpoint={}){
     // TikTok can append another page several seconds after the first bottom signal.
     // Require a longer quiet window before counting an empty end-of-list round.
     await waitForFavoriteGrid(afterGrid,4000,12000);
-    requireAccount(account);
+    requireAccount(account,true);
     afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);batch=collectBatch();
     height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;
   }
@@ -148,7 +149,8 @@ async function favoritesStep(account,checkpoint={}){
   const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
   const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
   const recoveryRounds=(Number(checkpoint.recoveryRounds)||0)+Number(rearmed);
-  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,rearmed,recoveryRounds,visibility:document.visibilityState,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
+  if(location.pathname+location.search!==pageKey)throw Error('TikTok Favorites page changed during the scan.');
+  return {account:ownerKey(account),pageKey,documentId:favoriteDocumentId,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,rearmed,recoveryRounds,visibility:document.visibilityState,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
 }
 function collectionCards(account){
   requireAccount(account,true);
