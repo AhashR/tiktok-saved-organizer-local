@@ -1,13 +1,13 @@
 # TikTok Saved Organizer Local
 
-**Development preview 0.2.0.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
+**Development preview 0.2.1.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
 
 ## Install
 
 - Windows: download the Windows setup executable and checksum from a verified build artifact/release. Run it, select Chrome, Brave or Edge, and follow the instructions in the extension manager. The unsigned installer prepares a stable per-user extension directory; it cannot silently install a non-store Chrome extension.
 - macOS/Linux: extract the extension ZIP into a permanent folder. Open the browser's extensions page, enable Developer mode and choose **Load unpacked**. Do not remove or move the extension directory during updates. Reload the extension after replacing its files.
 - Click the pinned extension icon to open its small menu. Choose **Open dashboard** for the full app. While an individual TikTok post is the active tab, choose **Capture visible frame** to save a local screenshot as additional image evidence.
-- Chrome Web Store distribution is not yet available. Store approval, applicable TikTok terms and real-account interoperability must be verified before an end-user production release.
+- Chrome Web Store distribution is not yet available. The build includes store/toolbar icons; see [store submission preparation](docs/STORE-PUBLICATION.md). Store approval, applicable TikTok terms and real-account interoperability must be verified before an end-user production release.
 
 ## Use
 
@@ -16,7 +16,7 @@
 3. Sync collection inventory. The app compares native collection identities and counts against visible cards and reports mismatches. Use the independent membership audit to check existing placements. A partial audit does not prove that a post is unassigned.
 4. Start analysis. The default is ten items per batch, with adaptive text-first analysis. Strong text-only triage stays review-only; full analysis applies enabled media stages and must cover every original photo slide before photo placement. Choose full analysis when you need complete evidence. Model weights download from pinned Hugging Face model revisions, but inference runs in the browser. Use Settings for device recommendations and diagnostics. Separate processing windows allow the main dashboard to be closed during a job; keep the processing window and TikTok tab open.
 5. Use the library grid/list, media, collection, status and confidence filters, selection and local preview. Review the proposed collection, alternatives, ranking signals, and exact evidence; confirm, correct or defer it. Collection descriptions can be drafted from authentic observed member content, but only saved with confirmation. The personal classifier learns only from explicitly confirmed authentic examples with complete evidence.
-6. Train & validate. Ranking scores are not probabilities. Only independently validated, calibrated predictions can be marked eligible. No automatic TikTok mutation is enabled in the preview.
+6. Train & validate. Ranking scores are not probabilities. Only independently validated, calibrated predictions can be marked eligible. Use the blind classification benchmark in Review to freeze a reproducible sample of fully analyzed, unconfirmed posts from groups not represented in confirmed examples. Review complete original content without consulting suggestions, record a label or an ambiguous/unavailable decision, and export the completed private report. This measures a selected analyzed cohort, not the entire library. Benchmark decisions do not train the model, and the report cannot enable native writes. No automatic TikTok mutation is enabled in the preview.
 7. Use **Audit all memberships** to read every existing collection sequentially. The selected TikTok tab is temporarily opened to one collection and restored after the read-only audit. Export the membership report if needed.
 8. For manual placement, open the exact existing collection, refresh the inventory and prepare one confirmed authentic favorite. Add it using TikTok's own UI. Verify the journal entry against a fresh exact membership read. Uncertain results are not retried.
 9. On an individual TikTok post, click the extension icon and capture a visible frame. The screenshot is stored in local IndexedDB and can be included in a native evidence ZIP.
