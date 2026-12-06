@@ -1,5 +1,5 @@
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
-import {sha256,clean,evidenceText,hasAudibleSignal} from './core.mjs';
+import {sha256,clean,evidenceText,hasAudibleSignal,rank} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
@@ -7,7 +7,7 @@ export function allowedMedia(raw){
   try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h));}catch{return false;}
 }
 export async function analysisKeyFor(profiles,settings){
-  return sha256(JSON.stringify([VERSION,settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
+  return sha256(JSON.stringify([VERSION,settings.strategy||'adaptive',settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
 }
 export class LocalModels{
   constructor(onProgress=()=>{},device='wasm'){this.onProgress=onProgress;this.device=device;this.pending=new Map();this.worker=null;this.ocrWorker=null;}
@@ -91,6 +91,18 @@ async function boundedBlob(raw,max,types,signal){
     return new Blob(chunks,{type:mime});
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',onAbort);}
 }
+export async function previewMedia(source,index,signal){
+  if(!source?.authentic)throw Error('Verified source is required for preview');
+  if(source.mediaType==='photo'){
+    if(!Number.isSafeInteger(index)||index<0||index>=source.photoCount)throw Error('Photo index out of range');
+    return boundedBlob(source.imageUrls[index],8*1024*1024,['image/jpeg','image/png','image/webp'],signal);
+  }
+  if(source.mediaType==='video')return boundedBlob(source.videoUrl,100*1024*1024,['video/','application/octet-stream'],signal);
+  throw Error('This post does not have a supported preview');
+}
+async function thumbnail(blob){
+  try{const img=await createImageBitmap(blob);try{const scale=Math.min(1,240/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/jpeg',.65);return /^data:image\/jpeg;base64,/.test(data)&&data.length<90000?data:null;}finally{img.close();}}catch{return null;}
+}
 function parseCaptions(raw){
   if(/^\s*\{/.test(raw)){
     const j=JSON.parse(raw);
@@ -158,6 +170,16 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
       output.mediaHashes.push(await sha256(await blob.arrayBuffer()));
     }catch(e){guard();warn(e);}
   }
+  const strategy=settings.strategy||'adaptive',earlyText=evidenceText(output);
+  output.analysisDepth='full';
+  if(strategy==='text'||(strategy==='adaptive'&&source.mediaType==='video'&&earlyText.length>=60)){
+    guard();if(earlyText){onProgress({message:'Text-first local analysis'});output.embedding=await models.text(earlyText);output.embeddingKey=TEXT_KEY;}
+    const ranking=rank(output,profiles),strong=ranking.length>=2&&ranking[0].score>=.72&&ranking[0].score-ranking[1].score>=.15;
+    if(strategy==='text'||strong){
+      output.analysisDepth='text-triage';if(source.mediaType==='photo')output.photoCoverage={expected:source.photoCount||0,fetched:0,analyzed:0,complete:false};
+      output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.mediaHashes]));output.analysisKey=await analysisKeyFor(profiles,settings);return output;
+    }
+  }
   const needImages=settings.ocr||settings.vision,needAudio=settings.speech&&source.mediaType==='video'&&!output.transcript;
   let media=null,images=[];
   if(source.mediaType==='photo'&&needImages){
@@ -178,6 +200,9 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
       try{images=[await boundedBlob(source.cover,8*1024*1024,['image/jpeg','image/png','image/webp'],signal)];output.mediaHashes.push(await sha256(await images[0].arrayBuffer()));warn('Only the video cover was available, not frames.');}catch(e){guard();warn(e);}
     }
   }
+  const nativeImageCount=images.length;
+  if(source.mediaType==='photo')output.photoCoverage={expected:source.photoCount||0,fetched:nativeImageCount,analyzed:0,complete:false};
+  if(images.length)output.thumbnail=await thumbnail(images[0]);
   if(needImages&&source.manualFrame?.blob instanceof Blob){
     images.push(source.manualFrame.blob);
     if(source.manualFrame.sha256)output.mediaHashes.push(source.manualFrame.sha256);
@@ -192,21 +217,25 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   if(needImages&&!images.length)warn('No local image evidence could be processed.');
   for(let i=0;i<images.length;i++){
     guard();onProgress({message:'Analyzing image '+(i+1)+' / '+images.length});
-    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();warn(e);}}
+    let imageOk=!!(settings.ocr||labels.length);
+    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();warn(e);imageOk=false;}}
     if(labels.length){
       try{
         const r=await models.vision(images[i],labels.map(x=>x.label));
         for(const x of labels){const score=r.find(y=>y.label===x.label)?.score;if(Number.isFinite(score))visualScores[x.id]=(visualScores[x.id]||0)+score;}
         visualCount++;
-      }catch(e){guard();warn(e);}
+      }catch(e){guard();warn(e);imageOk=false;}
     }
+    if(settings.vision&&!labels.length)imageOk=false;
+    if(output.photoCoverage&&i<nativeImageCount&&imageOk)output.photoCoverage.analyzed++;
   }
+  if(output.photoCoverage){const c=output.photoCoverage;c.complete=c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected;if(!c.complete)warn('Carousel coverage is incomplete; classification remains review-only.');}
   output.ocr=clean([...new Set(ocrTexts)].join('\n'),12000);
   if(visualCount)output.visual=Object.fromEntries(Object.entries(visualScores).map(([id,total])=>[id,total/visualCount]));
   output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.ocr,output.mediaHashes]));
   output.analysisKey=await analysisKeyFor(profiles,settings);
   const text=evidenceText(output);
-  if(text){
+  if(text&&!(text===earlyText&&output.embedding?.length)){
     guard();output.embedding=await models.text(text);output.embeddingKey=TEXT_KEY;
   }
   return output;

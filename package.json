@@ -1,11 +1,12 @@
 {
   "name": "tiktok-saved-organizer-local",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Privacy-first TikTok favorites organizer with on-device multimodal AI",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build": "node scripts/build.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
+    "test:scale": "node tests/import-scale.mjs",
     "test:browser:proof": "node tests/browser-smoke.mjs --screenshots",
     "test:models": "node tests/browser-smoke.mjs --models",
     "installer": "powershell -NoProfile -File scripts/build-installer.ps1"

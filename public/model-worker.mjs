@@ -32,7 +32,7 @@ async function load(kind,preferred,id){
     try{
       report(id,{message:'Loading '+model.label+' ('+device+')'});
       const p=await pipeline(model.task,model.id,{revision:model.revision,device,dtype:model.dtype,progress_callback:x=>{
-        if(x?.status==='progress')report(id,{message:model.label+' · '+String(x.file||'').split('/').pop(),progress:Math.round(Number(x.progress)||0)});
+        if(x?.status==='progress'){const size=Number.isFinite(x.loaded)&&Number.isFinite(x.total)&&x.total>0?' · '+Math.round(x.loaded/1048576)+' / '+Math.round(x.total/1048576)+' MB':'';report(id,{message:model.label+' · '+String(x.file||'').split('/').pop()+size,progress:Math.round(Number(x.progress)||0)});}
       }});
       pipelines.set(key,p);
       report(id,{message:model.label+' ready ('+device+')'});

@@ -79,7 +79,7 @@ try{
     if(p==='/api/collection/item_list/'){const id=u.searchParams.get('collectionId');return reply({status_code:0,itemList:[{id:id===c1?v1:v3}],hasMore:false});}
     if(p==='/api/collection/detail/'){const id=u.searchParams.get('collectionId');return reply({status_code:0,collectionInfo:{collectionId:id,name:id===c1?'Programming':'Cooking',total:1}});}
     let body=p==='/login'?'':nav;
-    if(p==='/@demo.user')body+='<button>Collections 2</button><main><a href="/@demo.user/collection/Programming-'+c1+'">Programming 1 videos</a><a href="/@demo.user/collection/Cooking-'+c2+'">Cooking 1 videos</a>'+favoritesGrid+favoritesScript+'</main><script>fetch('+JSON.stringify(listApi)+')</script>';
+    if(p==='/@demo.user')body+='<div><button data-e2e="sub-tab-posts">Posts 6</button><button data-e2e="sub-tab-collections">Collections 2</button></div><main><a href="/@demo.user/collection/Programming-'+c1+'">Programming 1 videos</a><a href="/@demo.user/collection/Cooking-'+c2+'">Cooking 1 videos</a>'+favoritesGrid+favoritesScript+'</main><script>fetch('+JSON.stringify(listApi)+')</script>';
     else if(p.includes('/collection/')){const m=p.match(/\/collection\/(.+)-(\d+)/),slug=m?.[1]||'Programming',cid=m?.[2]||c1;body+='<h1>'+slug+'</h1><h2>Created by demo.user</h2><script>fetch("/api/collection/item_list/?collectionId='+cid+'&cursor=0")</script>';}
     else if(p.startsWith('/@_/video/')||p.startsWith('/@demo.user/video/')){
       const vid=p.split('/').pop(),item=vid===v3?{id:v3,author:{uniqueId:'demo'},desc:'Photo carousel fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:vid===v2?{id:v2,author:{uniqueId:'demo'},desc:'Excluded photo fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:{id:v1,author:{uniqueId:'demo'},desc:'Python programming fixture',video:{}};
@@ -87,7 +87,8 @@ try{
     }
     return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+body+'</body></html>'});
   });
-  await context.route('https://p16.tiktokcdn.com/**',route=>route.fulfill({status:200,contentType:'image/jpeg',body:Buffer.from([0xff,0xd8,0xff,0xd9])}));
+  const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#175c45';x.fillRect(0,0,64,64);return c.toDataURL('image/jpeg').split(',')[1];}),'base64');
+  await context.route('https://p16.tiktokcdn.com/**',route=>route.fulfill({status:200,contentType:'image/jpeg',body:jpeg}));
   const tt=await context.newPage(),tiktokMethods=[];tt.on('request',request=>tiktokMethods.push({method:request.method(),url:request.url()}));await tt.goto('https://www.tiktok.com/@demo.user');await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
   async function send(action,account='demo.user',args={}){return page.evaluate(async({action,account,args})=>{const [tab]=await chrome.tabs.query({url:'https://www.tiktok.com/*'});return chrome.tabs.sendMessage(tab.id,{app:'tiktok-organizer-local-v1',action,account,...args});},{action,account,args});}
   const inv=await send('inventory');assert.equal(inv.ok,true,JSON.stringify(inv));assert.equal(inv.data.complete,true,JSON.stringify(inv));assert.equal(inv.data.api.length,2);
@@ -104,7 +105,7 @@ try{
   assert.equal(finished,true,'Favorites collector should detect a stable end of the virtualized list.');
   assert.deepEqual([...collected.keys()].sort(),[v1,v2,v3,v4,v5,v6].sort());
   assert.ok([...collected.values()].every(x=>x.favorite===true&&x.creator==='demo'&&x.metadataSource==='visible-dom'&&x.authentic===false));
-  const resumeState={...checkpoint,scrollTop:checkpoint.scrollTop};
+  const resumeState={...checkpoint,status:'paused',scrollTop:checkpoint.scrollTop};
   const resumed=await send('favoritesStart','demo.user',{resume:resumeState});assert.equal(resumed.ok,true,JSON.stringify(resumed));assert.equal(resumed.data.resumed,true);
   await tt.goto('https://www.tiktok.com/login');
   const loggedOut=await send('favoritesStart');assert.equal(loggedOut.ok,false,'Logged-out pages must not be collected.');
@@ -125,13 +126,17 @@ try{
   await page.locator('#start-favorites-import').click();
   await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('Collected 6 unique Favorites'),null,{timeout:60000});
   const completedImport=await page.evaluate(async()=>{const {get,list}=await import(chrome.runtime.getURL('db.mjs'));return {run:await get('demo.user','favoritesImport','current'),videos:await list('demo.user','video')};});
-  assert.equal(completedImport.run.status,'completed');assert.equal(completedImport.run.count,6);assert.equal(completedImport.run.completionBasis,'visible-list-exhausted-after-three-stable-end-checks');
+  assert.equal(completedImport.run.status,'completed');assert.equal(completedImport.run.count,6);assert.equal(completedImport.run.completionBasis,'stable-visible-end-and-matching-favorites-count');assert.equal(completedImport.run.expectedCount,6);
   const collectedRows=completedImport.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id));assert.equal(collectedRows.length,6);assert.ok(collectedRows.every(v=>v.favorite===true&&v.creator==='demo'&&v.metadataSource==='visible-dom'&&v.authentic===false));
   const preservedSeed=collectedRows.find(v=>v.id===v1);assert.equal(preservedSeed.description,'Seeded existing video');assert.equal(preservedSeed.legacySuggestion,'Programming');assert.equal(preservedSeed.status,'review');
+  await page.locator('[data-page=library]').click();await page.locator('#library-filter').selectOption('');await page.locator('#library-search').fill(v3);await page.locator('#library-rows article').getByRole('button',{name:'Preview locally'}).click();await page.locator('#media-preview').waitFor({state:'visible',timeout:30000});await page.waitForFunction(()=>document.querySelector('#media-preview-content img')?.naturalWidth>0);await page.locator('#close-preview').click();await page.locator('#library-search').fill('');
+  const staged=await page.evaluate(async({v3,imageUrl,c1,c2})=>{const {analyzeEvidence}=await import(chrome.runtime.getURL('model-client.mjs'));const p=[{id:c1,name:'Programming',embedding:[1,0]},{id:c2,name:'Cooking',embedding:[-1,0]}],m={text:async()=>[1,0],ocr:async()=> 'Programming',vision:async(_,labels)=>labels.map((label,i)=>({label,score:i?.1:.9}))},base={id:v3,authentic:true,creator:'demo',description:'Programming tutorial with software and Python programming concepts in a practical code example.',checkedAt:new Date().toISOString(),captionTracks:[]},settings={ocr:true,vision:true,speech:false,deep:false,strategy:'full'},signal=new AbortController().signal;const photo=await analyzeEvidence({...base,mediaType:'photo',photoCount:1,imageUrls:[imageUrl]},p,settings,m,signal);const incomplete=await analyzeEvidence({...base,mediaType:'photo',photoCount:2,imageUrls:[imageUrl,null]},p,settings,m,signal);const triage=await analyzeEvidence({...base,mediaType:'video'},p,{...settings,strategy:'adaptive'},m,signal);return {photo:photo.photoCoverage,thumbnail:!!photo.thumbnail,incomplete:incomplete.photoCoverage,triage:triage.analysisDepth};},{v3,imageUrl,c1,c2});assert.equal(staged.photo.complete,true);assert.equal(staged.thumbnail,true);assert.equal(staged.incomplete.complete,false);assert.equal(staged.triage,'text-triage');console.log('PASS local preview, carousel coverage, thumbnails and adaptive text triage (mock models).');
+  await page.locator('[data-page=overview]').click();
   await page.locator('#sync-collections').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Inventory consistent'));
   await page.locator('[data-page=collections]').click();await page.locator('#audit-all-collections').click();await page.locator('#busy-panel').waitFor({state:'hidden',timeout:60000});
   const auditNotice=await page.locator('#notice').textContent();if(!auditNotice.includes('Read-only audit complete'))throw Error('Collection audit failed: '+auditNotice);
-  const audit=JSON.parse(await page.locator('#membership-audit-status').textContent());assert.equal(audit.collectionsAudited,2);assert.equal(audit.totalMemberships,2);assert.equal(audit.uniqueVideoIds,2);assert.equal(audit.duplicateMemberships,0);assert.equal(audit.complete,true);
+  assert.match(await page.locator('#membership-audit-status').textContent(),/2 \/ 2 collections checked/);
+  const audit=await page.evaluate(async()=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return (await get('demo.user','membershipAudit','latest')).summary;});assert.equal(audit.collectionsAudited,2);assert.equal(audit.totalMemberships,2);assert.equal(audit.uniqueVideoIds,2);assert.equal(audit.duplicateMemberships,0);assert.equal(audit.complete,true);
   const [auditDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export-membership-audit').click()]);const auditFile=JSON.parse(await readFile(await auditDownload.path(),'utf8'));assert.equal(auditFile.summary.complete,true);
   await tt.goto('https://www.tiktok.com/@demo.user/video/'+v3);
   const popup=await context.newPage();await popup.goto('chrome-extension://'+id+'/popup.html');

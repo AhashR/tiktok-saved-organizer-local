@@ -1,6 +1,6 @@
 # TikTok Saved Organizer Local
 
-**Development preview 0.1.0.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
+**Development preview 0.2.0.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
 
 ## Install
 
@@ -11,11 +11,11 @@
 
 ## Use
 
-1. Open your own TikTok profile. Open the extension dashboard, select the TikTok tab, detect or enter your username, and confirm the account.
-2. In the selected tab, open your own TikTok profile and choose **Favorites**. Select **Scan all Favorites** in the dashboard. The extension reads the rendered Favorites grid, scrolls through the list sequentially, deduplicates video IDs and saves a checkpoint after every scroll step. Pause and resume are supported.
-3. In TikTok, open Favorites > Collections on your own profile. Sync collection inventory. The app compares native collection identities and counts against visible cards. Incomplete inventories are explicitly reported.
-4. Start analysis. Choose a batch size of 10, 50 or all queued posts and an interval of 1, 5 or 10 seconds. Allow the requested model/media download permissions. Model weights download from pinned Hugging Face model revisions, but inference runs in the browser. OCR code and English/Dutch OCR language data are bundled. All four modalities are included.
-5. Review the proposed collection, confirm or correct it. Descriptions can be edited locally to teach the model. The personal classifier learns only from explicitly confirmed authentic examples.
+1. Open your own TikTok profile. Open the extension dashboard, confirm the detected account and follow the next-step button. The app can navigate the selected, matching TikTok tab to Favorites and Collections. Settings offers English and basic Dutch UI labels.
+2. Select **Scan all Favorites**. The app collects unique IDs from the rendered Favorites grid, compares the count with TikTok's specific Favorites Posts counter, and saves rows and the checkpoint atomically after each step. A count mismatch or unavailable count is never marked complete. Resume the same unchanged document or recount from the top after browser restart without duplicate records. The visible-only new-items action is explicitly partial. Full scans preserve historical rows not seen in the latest count-matched pass.
+3. Sync collection inventory. The app compares native collection identities and counts against visible cards and reports mismatches. Use the independent membership audit to check existing placements. A partial audit does not prove that a post is unassigned.
+4. Start analysis. The default is ten items per batch, with adaptive text-first analysis. Strong text-only triage stays review-only; full analysis applies enabled media stages and must cover every original photo slide before photo placement. Choose full analysis when you need complete evidence. Model weights download from pinned Hugging Face model revisions, but inference runs in the browser. Use Settings for device recommendations and diagnostics. Separate processing windows allow the main dashboard to be closed during a job; keep the processing window and TikTok tab open.
+5. Use the library grid/list, media, collection, status and confidence filters, selection and local preview. Review the proposed collection, alternatives, ranking signals, and exact evidence; confirm, correct or defer it. Collection descriptions can be drafted from authentic observed member content, but only saved with confirmation. The personal classifier learns only from explicitly confirmed authentic examples with complete evidence.
 6. Train & validate. Ranking scores are not probabilities. Only independently validated, calibrated predictions can be marked eligible. No automatic TikTok mutation is enabled in the preview.
 7. Use **Audit all memberships** to read every existing collection sequentially. The selected TikTok tab is temporarily opened to one collection and restored after the read-only audit. Export the membership report if needed.
 8. For manual placement, open the exact existing collection, refresh the inventory and prepare one confirmed authentic favorite. Add it using TikTok's own UI. Verify the journal entry against a fresh exact membership read. Uncertain results are not retried.
@@ -36,6 +36,7 @@ Requires Node.js 22+ and npm. The end user does not need Node.js.
     npm run build
     npx playwright install chromium
     npm run test:browser
+    npm run test:scale
 
 Load dist/extension unpacked. To test real local model inference with public model downloads in a separate fixture browser:
 
@@ -78,13 +79,13 @@ Output: artifacts/TikTokSavedOrganizerLocal-Setup.exe, artifacts/TikTokSavedOrga
                      |
               durable local journal
 
-All private data is separated by account and remains in IndexedDB. Public model weights are fetched on demand from revision-pinned sources; no media is uploaded to an AI endpoint. The app uses a long-lived dashboard tab for model processing and durable checkpoints so closed browser tabs can be resumed safely. No perpetual background process is required.
+All private data is separated by account and remains in IndexedDB. Public model weights are fetched on demand from revision-pinned sources; no media is uploaded to an AI endpoint. Jobs may run in a separate processing window, with exclusive account locks and durable checkpoints. Closing that window or the browser interrupts work; resume safely after reopening. No perpetual background process is required.
 
 ## Important boundaries
 
 - This is not a production-ready public release. The native web interface changes frequently. If the own-account marker, native collection or media schema is not recognized, the app fails closed.
 - Favorites collection reads only the rendered grid on the user's own authenticated profile and scrolls the normal page UI. It does not read cookies, passwords, private messages or unrelated account data. It does not call TikTok mutation endpoints or alter favorites, likes, follows or collections.
-- A scan is marked finished only after the visible list reaches the bottom and three consecutive end-of-list checks produce no new items or list growth. TikTok does not expose a verified total through this UI, so a finished scan is an exhausted visible-list result, not an independent proof that every saved item was returned.
+- A scan is marked complete only after three stable end-of-list checks and an unchanged, exactly matching Favorites Posts UI count. This is stronger corroboration, not an independent server-side proof. A mismatch is partial, an absent count is unverified, and neither reconciles missing posts. The 2,641-item and 47-collection scale test uses synthetic fixtures, not a certification of a live account.
 - Native automatic placement is deliberately locked. A single-operation safety contract and regression tests exist, but no real write adapter is shipped. A fresh policy review and independent live tests are required before enabling it.
 - A collection count mismatch (such as one missing collection) is not inferred away. It blocks placement until the complete inventory is verified.
 - Media limits in this preview: 100 MB video, five-minute decoded audio, 35 photo slides, four or ten sampled video frames, and 5 MB per manually captured screenshot. If audio cannot be decoded, captions are missing, or a slide is inaccessible, the item remains under review rather than fabricating evidence.

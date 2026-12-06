@@ -1,5 +1,6 @@
 import {ownerKey,validOwner,validId,videoLink,collectionLink,exactAddition} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
+const favoriteDocumentId=crypto.randomUUID();
 const origin='https://www.tiktok.com';
 try{performance.setResourceTimingBufferSize(5000);}catch{}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -24,7 +25,7 @@ function requireAccount(account,profile=false){
 }
 function scopedCards(){
   // Restrict to explicit TikTok favorite grid containers; never search entire page.
-  const nodes=[...document.querySelectorAll('[data-e2e="favorite-item-list"],[data-e2e="favorites-item-list"],[data-e2e="favourite-item-list"],[data-e2e="user-favorite-list"],[data-e2e="user-favourite-list"]')];
+  const nodes=[...document.querySelectorAll('[data-e2e="favorite-item-list"],[data-e2e="favorites-item-list"],[data-e2e="favourite-item-list"],[data-e2e="user-favorite-list"],[data-e2e="user-favourite-list"]')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
   if(nodes.length!==1)throw Error('Favorites grid not recognized. Open Favorites on your own TikTok profile and retry.');
   return nodes[0];
 }
@@ -48,6 +49,17 @@ function favoriteScrollRoot(grid){
   }
   return document.scrollingElement||document.documentElement;
 }
+function favoriteExpectedCount(){
+  // Only the explicit Favorites sub-tab is a usable count, not the profile's video count.
+  const tabs=[...document.querySelectorAll('[data-e2e="sub-tab-posts"]')];
+  if(tabs.length!==1)return null;
+  const tab=tabs[0],parent=tab.parentElement;
+  if(!parent?.querySelector('[data-e2e="sub-tab-collections"]'))return null;
+  const m=String(tab.textContent||'').trim().match(/^(?:Posts|Berichten|Video(?:s|'s)?)\s+([\d.,\s]+)$/i);
+  if(!m)return null;
+  const n=Number(m[1].replace(/[.,\s]/g,''));
+  return Number.isSafeInteger(n)&&n>=0?n:null;
+}
 function waitForFavoriteGrid(grid,quietMs=900,maxMs=6000){
   return new Promise(resolve=>{
     let quietTimer,hardTimer,finished=false;
@@ -62,15 +74,35 @@ function favorites(account){
   const grid=scopedCards();
   return {videos:favoriteCards(grid),complete:false,source:'visible-favorites'};
 }
+async function openFavorites(account){
+  requireAccount(account,true);
+  try{scopedCards();return {opened:true,expectedCount:favoriteExpectedCount()};}catch{}
+  const postControls=[...document.querySelectorAll('[data-e2e="sub-tab-posts"]')];
+  if(postControls.length===1){postControls[0].click();for(let i=0;i<24;i++){requireAccount(account,true);try{scopedCards();return {opened:true,expectedCount:favoriteExpectedCount()};}catch{}await pause(250);}}
+  const nav=[...document.querySelectorAll('[data-e2e="favorites-tab"]')];
+  if(nav.length!==1)throw Error('Open the Favorites tab on your own profile manually.');
+  const control=nav[0].closest('[role="tab"],button')||nav[0];control.click();
+  for(let i=0;i<40;i++){requireAccount(account,true);try{scopedCards();return {opened:true,expectedCount:favoriteExpectedCount()};}catch{}await pause(250);}
+  throw Error('Favorites did not load. Check the TikTok tab, then retry.');
+}
+async function openCollections(account){
+  requireAccount(account,true);
+  try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true};}catch{}
+  await openFavorites(account);
+  const controls=[...document.querySelectorAll('[data-e2e="sub-tab-collections"]')];if(controls.length!==1)throw Error('Open Favorites > Collections in TikTok and retry.');
+  controls[0].click();
+  for(let i=0;i<60;i++){requireAccount(account,true);try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true};}catch{}await pause(250);}
+  throw Error('Collections did not load. Check the TikTok tab and retry.');
+}
 async function favoritesStart(account,resume=null){
   requireAccount(account,true);
   const grid=scopedCards(),root=favoriteScrollRoot(grid),pageKey=location.pathname+location.search;
-  const canResume=resume&&resume.pageKey===pageKey&&Number.isFinite(resume.scrollTop)&&resume.scrollTop>=0;
-  const maxTop=Math.max(0,root.scrollHeight-root.clientHeight);
-  root.scrollTo({top:canResume?Math.min(maxTop,resume.scrollTop):0,behavior:'instant'});
+  const canResume=!!(resume&&resume.pageKey===pageKey&&resume.documentId===favoriteDocumentId&&['paused','running','interrupted'].includes(resume.status)&&Math.abs(root.scrollTop-resume.scrollTop)<=8&&Math.abs(root.clientHeight-resume.clientHeight)<=8);
+  // Only continue a pass in the same live document. After reload, recount from the top.
+  if(!canResume)root.scrollTo({top:0,behavior:'instant'});
   await pause(150);
   requireAccount(account,true);
-  return {account:ownerKey(account),pageKey,scrollTop:root.scrollTop,scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,resumed:!!canResume};
+  return {account:ownerKey(account),pageKey,documentId:favoriteDocumentId,scrollTop:root.scrollTop,scrollHeight:root.scrollHeight,clientHeight:root.clientHeight,resumed:canResume,expectedCount:favoriteExpectedCount()};
 }
 async function favoritesStep(account,checkpoint={}){
   requireAccount(account,true);
@@ -95,7 +127,7 @@ async function favoritesStep(account,checkpoint={}){
   }
   const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
   const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
-  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,done:idleRounds>=3,visibleCount:after.length,source:'visible-favorites',checkedAt:new Date().toISOString()};
+  return {account:ownerKey(account),pageKey,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
 }
 function collectionCards(account){
   requireAccount(account,true);
@@ -138,7 +170,7 @@ async function inventory(account){
       if(!Array.isArray(batch)||typeof more!=='boolean'||!Number.isSafeInteger(n)||n<0||(total!==null&&total!==n))throw Error('Invalid collection pagination');
       total=n;
       for(const row of batch){
-        const id=String(row.collectionId??row.collection_id??''),name=String(row.name??row.collectionName??row.collection_name??''),count=Number(row.total??row.videoCount??row.video_count??row.itemCount??row.item_count);
+        const rawId=row.collectionId??row.collection_id??'',id=typeof rawId==='string'||Number.isSafeInteger(rawId)?String(rawId):'',name=String(row.name??row.collectionName??row.collection_name??''),count=Number(row.total??row.videoCount??row.video_count??row.itemCount??row.item_count);
         if(!validId(id)||!name||seen.has(id)||!Number.isSafeInteger(count)||count<0)throw Error('Invalid or duplicate collection identity');
         seen.add(id);api.push({id,name,count});
       }
@@ -258,7 +290,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   const dashboardSender=s.url?.startsWith(chrome.runtime.getURL('dashboard.html'));
   const popupSender=s.url?.startsWith(chrome.runtime.getURL('popup.html'))&&m.action==='pageContext';
   if(s.id!==chrome.runtime.id||m?.app!==APP||(!dashboardSender&&!popupSender))return;
-  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id)};
+  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id)};
   if(!Object.hasOwn(actions,m.action))return;
   Promise.resolve().then(actions[m.action]).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:String(e.message||e)}));return true;
 });

@@ -5,6 +5,7 @@ export const ID = /^\d{8,22}$/;
 export const validId = x => typeof x === 'string' && ID.test(x);
 export const ownerKey = x => String(x || '').trim().replace(/^@/,'').toLowerCase();
 export const validOwner = x => /^[a-z0-9._]{1,40}$/.test(ownerKey(x)) && ownerKey(x) !== '_';
+export function favoritesCompletion({count,expectedCount,countChanged}){return !Number.isSafeInteger(expectedCount)||expectedCount<0?'unverified':!countChanged&&count===expectedCount?'completed':'partial';}
 export const norm = x => String(x || '').normalize('NFKC').toLowerCase().replace(/https?:\/\/\S+|@[a-z0-9._]+/gi,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export const clean = (x,n=12000) => typeof x === 'string' ? x.trim().slice(0,n) : '';
 export function videoLink(raw) {
@@ -114,6 +115,7 @@ export function placementGate({snapshot,account,video,collection,prediction,mode
   const inv=inventoryStatus(snapshot,account,now); if(!inv.ok)return inv;
   if(authorization!==true)return {ok:false,reason:'No explicit authorization'};
   if(!video||video.favorite!==true||video.authentic!==true||!validId(video.id))return {ok:false,reason:'Favorite identity or evidence missing'};
+  if(!completePhotoEvidence(video)||video.analysisDepth==='text-triage')return {ok:false,reason:'Complete source analysis is required'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Unresolved operation'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','uncertain','reserved','already_present'].includes(j.status)))return {ok:false,reason:'Operation already exists'};
@@ -131,21 +133,23 @@ const tokenSet=x=>new Set(norm(x).split(' ').filter(x=>x.length>2));
 function overlap(a,b){const x=tokenSet(a),y=tokenSet(b);if(!x.size||!y.size)return 0;return [...x].filter(k=>y.has(k)).length/Math.sqrt(x.size*y.size);}
 const unit=x=>Math.max(0,Math.min(1,x));
 export function evidenceText(v){return [v.description,v.transcript,v.ocr].filter(x=>typeof x==='string'&&x.trim()).join('\n').slice(0,24000);}
+export function completePhotoEvidence(v){const c=v?.photoCoverage;return v?.mediaType!=='photo'||(Number.isSafeInteger(c?.expected)&&c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected&&c.complete===true);}
 export function rank(video,profiles,training=[],weights={text:.60,neighbors:.30,lexical:.10,visual:.25}){
   if(!profiles.length)return [];
   const text=evidenceText(video);
   if(!text.trim()&&!(video.visual&&Object.keys(video.visual).length))return [];
   const vec=video.embedding;
+  const byLabel=new Map();for(const e of training){if(e.id===video.id||e.embedding?.length!==vec?.length)continue;const rows=byLabel.get(e.label)||[];rows.push(e);byLabel.set(e.label,rows);}
   return profiles.map(p=>{
-    const candidates=training.filter(e=>e.label===p.id&&e.id!==video.id&&e.embedding?.length===vec?.length);
+    const candidates=byLabel.get(p.id)||[];
     const similarities=vec?candidates.map(e=>unit((cosine(vec,e.embedding)+1)/2)).sort((a,b)=>b-a).slice(0,5):[];
     const components=[];
-    if(vec&&p.embedding?.length===vec.length)components.push([unit((cosine(vec,p.embedding)+1)/2),weights.text]);
-    if(similarities.length)components.push([similarities.reduce((a,b)=>a+b,0)/similarities.length,weights.neighbors]);
-    if(text)components.push([overlap(text,p.name+' '+(p.description||'')),weights.lexical]);
-    if(Number.isFinite(video.visual?.[p.id]))components.push([unit(video.visual[p.id]),weights.visual]);
+    if(vec&&p.embedding?.length===vec.length)components.push([unit((cosine(vec,p.embedding)+1)/2),weights.text,'semantic profile']);
+    if(similarities.length)components.push([similarities.reduce((a,b)=>a+b,0)/similarities.length,weights.neighbors,'confirmed examples']);
+    if(text)components.push([overlap(text,p.name+' '+(p.description||'')),weights.lexical,'shared terms']);
+    if(Number.isFinite(video.visual?.[p.id]))components.push([unit(video.visual[p.id]),weights.visual,'visual similarity']);
     const denom=components.reduce((s,x)=>s+x[1],0);
-    return {collectionId:p.id,name:p.name,score:denom?components.reduce((s,x)=>s+x[0]*x[1],0)/denom:0,examples:candidates.length};
+    return {collectionId:p.id,name:p.name,score:denom?components.reduce((s,x)=>s+x[0]*x[1],0)/denom:0,examples:candidates.length,signals:components.map(([score,weight,name])=>({name,score,weight}))};
   }).sort((a,b)=>b.score-a.score||a.collectionId.localeCompare(b.collectionId));
 }
 export function qualityOf(ranking){
@@ -192,7 +196,7 @@ function resultFor(v,profiles,training,weights){
   return {id:v.id,truth:v.label,chosen:r[0]?.collectionId||null,quality:q,bin:binOf(q),examples:r[0]?.examples||0};
 }
 export function validateModel(rows,profiles,signature,analysisKey){
-  const eligible=rows.filter(v=>v.confirmed===true&&v.authentic===true&&v.analysisKey===analysisKey&&v.embedding?.length&&v.sourceHash&&!(v.analysisIssues||[]).length&&profiles.some(p=>p.id===v.label));
+  const eligible=rows.filter(v=>v.confirmed===true&&v.authentic===true&&v.analysisDepth!=='text-triage'&&completePhotoEvidence(v)&&v.analysisKey===analysisKey&&v.embedding?.length&&v.sourceHash&&!(v.analysisIssues||[]).length&&profiles.some(p=>p.id===v.label));
   const split=groupedSplit(eligible),train=split.train;
   let weights=weightOptions[0],best=-1;
   for(const w of weightOptions){
@@ -213,18 +217,18 @@ export function validateModel(rows,profiles,signature,analysisKey){
     const c=test.classes[p.chosen]||{total:0,correct:0};c.total++;c.correct+=Number(p.chosen===p.truth);test.classes[p.chosen]=c;
     test.total++;test.correct+=Number(p.chosen===p.truth);
   }
-  const classes=Object.entries(test.classes).filter(([,v])=>v.total>=5&&v.correct/v.total>=TARGET_PRECISION).map(([k])=>k);
+  const classes=Object.entries(test.classes).filter(([,v])=>v.total>=30&&v.correct/v.total>=TARGET_PRECISION&&wilsonLower(v.correct,v.total)>=MIN_CONFIDENCE).map(([k])=>k);
   // Unrepresented classes remain review-only. Require enough independent accepted cases.
   const passed=test.total>=30&&test.correct/test.total>=TARGET_PRECISION&&wilsonLower(test.correct,test.total)>=MIN_CONFIDENCE&&classes.length>0;
-  return {signature,analysisKey,weights,bins,test,classes,passed,trainIds:train.map(v=>v.id),counts:Object.fromEntries(Object.entries(split).map(([k,v])=>[k,v.length])),checkedAt:new Date().toISOString()};
+  return {validationVersion:2,signature,analysisKey,weights,bins,test,classes,passed,trainIds:train.map(v=>v.id),counts:Object.fromEntries(Object.entries(split).map(([k,v])=>[k,v.length])),checkedAt:new Date().toISOString()};
 }
 export function predict(v,profiles,rows,model,signature){
   const compatible=!!model&&model.signature===signature&&model.analysisKey===v.analysisKey;
   const training=compatible?rows.filter(x=>model.trainIds.includes(x.id)):rows.filter(x=>x.confirmed&&x.authentic);
   const ranking=rank(v,profiles,training,compatible?model.weights:undefined);
   const quality=qualityOf(ranking),best=ranking[0];
-  const confidence=compatible&&quality!==null&&best?.examples>=3?model.bins[binOf(quality)]?.confidence??null:null;
-  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.authentic&&v.favorite&&v.sourceHash&&!(v.analysisIssues||[]).length)};
+  const confidence=compatible&&v.analysisDepth!=='text-triage'&&completePhotoEvidence(v)&&quality!==null&&best?.examples>=3?model.bins[binOf(quality)]?.confidence??null:null;
+  return {collectionId:best?.collectionId||null,ranking:ranking.slice(0,5),confidence,quality,modelSignature:compatible?signature:null,automaticEligible:!!(compatible&&model.passed&&model.classes.includes(best?.collectionId)&&confidence>=MIN_CONFIDENCE&&v.authentic&&v.favorite&&v.sourceHash&&completePhotoEvidence(v)&&!(v.analysisIssues||[]).length)};
 }
 export async function sha256(value){
   const bytes=typeof value==='string'?new TextEncoder().encode(value):value;

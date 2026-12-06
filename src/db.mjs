@@ -15,22 +15,35 @@ export async function list(a,kind){const c=await db(),t=c.transaction('records',
 export async function get(a,kind,id){const c=await db();return req(c.transaction('records','readonly').objectStore('records').get([account(a),kind,String(id)]));}
 export async function put(a,kind,id,value){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t);t.objectStore('records').put({...value,account:account(a),kind,id:String(id)});await completion;}
 export async function putMany(a,kind,values){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t),store=t.objectStore('records');for(const v of values)store.put({...v,account:account(a),kind,id:String(v.id)});await completion;}
-export async function mergeVideos(a,rows){
-  const prior=new Map((await list(a,'video')).map(v=>[v.id,v]));
-  const result=[];
+export async function mergeVideos(a,rows,{checkpoint=null}={}){
+  const key=account(a),c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
+  let count=0;
   for(const v of rows){
     if(!validId(v.id)||videoLink(v.url)?.id!==v.id)continue;
-    const old=prior.get(v.id);
+    const old=await req(store.get([key,'video',v.id]));
     // Imports never overwrite confirmed review or authentic evidence. Historical
     // labels stay separate and never become trusted predictions.
     if(old){
       const merged={...v,...old,favorite:old.favorite===true||v.favorite===true,description:old.description||v.description||'',creator:old.creator||v.creator||'',mediaType:old.mediaType||v.mediaType||'unknown',metadataSource:old.metadataSource||v.metadataSource||'',sourceCheckedAt:old.sourceCheckedAt||v.sourceCheckedAt||'',transcript:old.transcript||v.transcript||'',url:old.url||v.url,authentic:old.authentic===true||v.authentic===true,confirmed:old.confirmed===true,status:old.status||v.status||'queued'};
       if((old.source==='legacy-import'||old.source==='official-export')&&v.source)merged.source=v.source;
       for(const [k,value] of Object.entries(v))if(k.startsWith('legacy')&&merged[k]===undefined)merged[k]=value;
-      result.push(merged);
-    }else result.push({...v,confirmed:false,status:v.source==='legacy-import'?'review':v.status||'queued'});
+      if(v.source==='visible-favorites'){merged.lastFavoriteSeenAt=v.sourceCheckedAt;merged.favoriteObservation='seen';merged.favorite=true;}
+      store.put({...merged,account:key,kind:'video',id:v.id});
+    }else store.put({...v,account:key,kind:'video',id:v.id,confirmed:false,status:v.source==='legacy-import'?'review':v.status||'queued',...(v.source==='visible-favorites'?{lastFavoriteSeenAt:v.sourceCheckedAt,favoriteObservation:'seen'}:{})});
+    count++;
   }
-  await putMany(a,'video',result);return result.length;
+  if(checkpoint)store.put({...checkpoint,account:key,kind:'favoritesImport',id:'current'});
+  await completion;return count;
+}
+export async function reconcileFavorites(a,observedIds,checkpoint){
+  // Only call after a current, complete, count-matched scan. Preserve history.
+  const observed=new Set(observedIds),rows=await list(a,'video');
+  const missing=rows.filter(v=>v.favorite===true&&!observed.has(v.id)&&!v.excluded);
+  const key=account(a),c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
+  for(const v of missing)store.put({...v,favorite:false,favoriteObservation:'not-seen-in-count-matched-scan',prediction:v.prediction?{...v.prediction,automaticEligible:false}:v.prediction,status:v.status==='suggested'?'review':v.status});
+  if(checkpoint)store.put({...checkpoint,notObserved:missing.length,account:key,kind:'favoritesImport',id:'current'});
+  await completion;
+  return missing.length;
 }
 export async function importHistorical(a,{exclusions=null,photos=null,journal=null}={}){
   const key=account(a),excluded=[],photoRows=[],journalRows=[],membershipRows=[],exceptionRows=[];

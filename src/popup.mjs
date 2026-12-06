@@ -1,5 +1,6 @@
-import {get,put} from './db.mjs';
+import {get,put,list} from './db.mjs';
 import {validOwner,validId,sha256} from './core.mjs';
+import {initializeLanguage} from './i18n.mjs';
 const APP='tiktok-organizer-local-v1';
 const $=id=>document.getElementById(id);
 let activeTab=null,context=null;
@@ -43,6 +44,8 @@ $('capture-frame').addEventListener('click',async()=>{
     const record=await get(context.owner,'video',context.post.id);
     if(!record||record.excluded)throw Error('This post is not in the active local library.');
     const dataUrl=await chrome.tabs.captureVisibleTab(activeTab.windowId,{format:'jpeg',quality:78});
+    const afterTab=await selectedTab(),afterContext=await pageContext(afterTab);
+    if(afterTab.id!==activeTab.id||afterContext.owner!==context.owner||afterContext.post?.id!==context.post.id)throw Error('The active post changed during capture. No screenshot was saved.');
     const response=await fetch(dataUrl),blob=await response.blob();
     if(blob.type!=='image/jpeg'||blob.size<1000||blob.size>5*1024*1024)throw Error('Screenshot is empty or exceeds the 5 MB limit.');
     const digest=await sha256(new Uint8Array(await blob.arrayBuffer()));
@@ -61,5 +64,7 @@ $('open-dashboard').addEventListener('click',async()=>{
   else await chrome.tabs.create({url});
   window.close();
 });
-refresh().catch(e=>status(String(e.message||e),true));
+for(const [id,page] of [['open-library','library'],['open-review','review']])$(id).addEventListener('click',async()=>{await chrome.tabs.create({url:chrome.runtime.getURL('dashboard.html?page='+page)});window.close();});
+async function localProgress(){const {activeAccount}=await chrome.storage.local.get('activeAccount');if(!validOwner(activeAccount)){$('local-progress').textContent='No local account selected.';return;}const r=await get(activeAccount,'favoritesImport','current'),runs=await list(activeAccount,'batchRun'),last=runs.sort((a,b)=>String(b.startedAt||'').localeCompare(String(a.startedAt||'')))[0];$('local-progress').textContent='@'+activeAccount+' · '+(r?(r.count||0)+(Number.isSafeInteger(r.expectedCount)?' / '+r.expectedCount:'')+' favorites · '+r.status:'No Favorites scan')+(last?' · Analysis '+last.processed+' / '+last.queued+' ('+last.status+')':'');}
+initializeLanguage().catch(()=>{}).finally(()=>{localProgress().catch(()=>{$('local-progress').textContent='Local progress is unavailable. Open the dashboard.';});refresh().catch(e=>status(String(e.message||e),true));});
 
