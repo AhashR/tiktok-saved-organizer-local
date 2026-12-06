@@ -29,18 +29,34 @@ function scopedCards(){
   if(nodes.length!==1)throw Error('Favorites grid not recognized. Open Favorites on your own TikTok profile and retry.');
   return nodes[0];
 }
-function favoriteCards(grid){
+function favoriteCards(grid,known=null){
   const seen=new Map();
+  const checkedAt=new Date().toISOString();
   for(const a of grid.querySelectorAll('a[href]')){
     let raw;try{raw=new URL(a.getAttribute('href'),origin);}catch{continue;}
     if(raw.origin!==origin)continue;
     const v=videoLink(raw.href);if(!v)continue;
+    if(known?.has(v.id))continue;
     const creator=raw.pathname.match(/^\/@([A-Za-z0-9._]+)\/(?:video|photo)\//)?.[1]||'';
     const image=a.querySelector('img');
-    const description=String(image?.getAttribute('alt')||a.getAttribute('aria-label')||a.getAttribute('title')||a.innerText||a.textContent||'').trim().slice(0,2000);
-    seen.set(v.id,{...v,description,creator,mediaType:v.mediaType==='unknown'?'video':v.mediaType,favorite:true,source:'visible-favorites',metadataSource:'visible-dom',sourceCheckedAt:new Date().toISOString(),authentic:false});
+    const description=String(image?.getAttribute('alt')||a.getAttribute('aria-label')||a.getAttribute('title')||a.textContent||'').trim().slice(0,2000);
+    seen.set(v.id,{...v,description,creator,mediaType:v.mediaType==='unknown'?'video':v.mediaType,favorite:true,source:'visible-favorites',metadataSource:'visible-dom',sourceCheckedAt:checkedAt,authentic:false});
   }
   return [...seen.values()];
+}
+function favoriteCardIds(grid){
+  const ids=new Set();for(const a of grid.querySelectorAll('a[href]')){try{const u=new URL(a.getAttribute('href'),origin),v=u.origin===origin&&videoLink(u.href);if(v)ids.add(v.id);}catch{}}
+  return ids;
+}
+function safeLoadedTarget(grid,root,top,viewport,maxTop){
+  // Only jump through the continuously rendered card area. Virtual-list
+  // spacer elements are not post cards and must never count as coverage.
+  const originY=root===document.scrollingElement?0:root.getBoundingClientRect().top+root.clientTop;
+  const intervals=[];
+  for(const a of grid.querySelectorAll('a[href]')){try{const u=new URL(a.getAttribute('href'),origin);if(u.origin!==origin||!videoLink(u.href))continue;const r=a.getBoundingClientRect();if(r.height>0&&r.width>0)intervals.push([r.top-originY+top,r.bottom-originY+top]);}catch{}}
+  intervals.sort((a,b)=>a[0]-b[0]);let end=top+viewport;
+  for(const [start,stop] of intervals){if(stop<top)continue;if(start>end+viewport*.25)break;end=Math.max(end,stop);}
+  return Math.min(maxTop,Math.max(top,end-viewport*.5));
 }
 function favoriteScrollRoot(grid){
   for(let node=grid;node&&node!==document.body&&node!==document.documentElement;node=node.parentElement){
@@ -65,7 +81,8 @@ function waitForFavoriteGrid(grid,quietMs=900,maxMs=6000){
     let quietTimer,hardTimer,finished=false;
     const observer=new MutationObserver(()=>{clearTimeout(quietTimer);quietTimer=setTimeout(finish,quietMs);});
     function finish(){if(finished)return;finished=true;clearTimeout(quietTimer);clearTimeout(hardTimer);observer.disconnect();resolve();}
-    observer.observe(grid,{childList:true,subtree:true,attributes:true});
+    // Image loading, animation and style changes do not mean new post IDs.
+    observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:['href']});
     quietTimer=setTimeout(finish,quietMs);hardTimer=setTimeout(finish,maxMs);
   });
 }
@@ -111,20 +128,32 @@ async function favoritesStep(account,checkpoint={}){
   if(checkpoint.pageKey&&checkpoint.pageKey!==pageKey)throw Error('TikTok Favorites page changed. Reopen your own Favorites page before resuming.');
   if(checkpoint.documentId&&checkpoint.documentId!==favoriteDocumentId)throw Error('TikTok document changed. Resume to recount from the top without losing saved items.');
   const grid=scopedCards(),root=favoriteScrollRoot(grid),beforeHeight=root.scrollHeight,viewport=Math.max(1,root.clientHeight||innerHeight),beforeTop=root.scrollTop;
-  const before=favoriteCards(grid),target=Math.min(Math.max(0,beforeHeight-viewport),beforeTop+Math.max(240,Math.round(viewport*.75)));
+  const known=new Set(Array.isArray(checkpoint.observedIds)?checkpoint.observedIds.filter(validId):[]),beforeIds=favoriteCardIds(grid),before=favoriteCards(grid,known);
+  // Fast traversal is permitted only when the rendered grid contains all IDs
+  // already observed in this pass. If any disappear after a jump, rewind and
+  // permanently use conservative overlapping viewport steps for this pass.
+  let conservative=checkpoint.conservative===true,fast=!conservative&&beforeIds.size>=64&&[...known].every(id=>beforeIds.has(id)),maxTop=Math.max(0,beforeHeight-viewport);
+  const normalTarget=Math.min(maxTop,beforeTop+Math.max(1,Math.floor(viewport*.75))),loadedTarget=fast?safeLoadedTarget(grid,root,beforeTop,viewport,maxTop):normalTarget;
+  fast=fast&&loadedTarget>normalTarget+8;
+  let target=fast?loadedTarget:normalTarget;
   if(target>beforeTop+2)root.scrollTo({top:target,behavior:'instant'});
-  await waitForFavoriteGrid(grid);
+  await waitForFavoriteGrid(grid,target>=maxTop-8?600:180,6000);
   requireAccount(account,true);
-  let afterGrid=scopedCards(),afterRoot=favoriteScrollRoot(afterGrid),after=favoriteCards(afterGrid);
-  const known=new Set(Array.isArray(checkpoint.observedIds)?checkpoint.observedIds.filter(validId):[]);
+  let afterGrid=scopedCards(),afterRoot=favoriteScrollRoot(afterGrid),afterIds=favoriteCardIds(afterGrid),rewound=false;
+  if(fast&&[...beforeIds].some(id=>!afterIds.has(id))){
+    conservative=true;fast=false;rewound=true;afterRoot.scrollTo({top:Math.min(beforeTop,Math.max(0,afterRoot.scrollHeight-afterRoot.clientHeight)),behavior:'instant'});
+    await waitForFavoriteGrid(afterGrid,600,6000);requireAccount(account,true);afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);
+  }
+  let after=favoriteCards(afterGrid,known);
   const collectBatch=()=>{const batch=new Map();for(const video of [...before,...after])if(!known.has(video.id))batch.set(video.id,video);return batch;};
   let batch=collectBatch(),height=afterRoot.scrollHeight,top=afterRoot.scrollTop,clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight),atBottom=top+clientHeight>=height-8;
   if(atBottom&&batch.size===0){
     // TikTok can append another page several seconds after the first bottom signal.
     // Require a longer quiet window before counting an empty end-of-list round.
-    await waitForFavoriteGrid(afterGrid,4000,12000);
+    const matched=Number.isSafeInteger(checkpoint.initialExpectedCount)&&!checkpoint.countChanged&&known.size===checkpoint.initialExpectedCount&&favoriteExpectedCount()===checkpoint.initialExpectedCount;
+    await waitForFavoriteGrid(afterGrid,matched?1200:4000,12000);
     requireAccount(account,true);
-    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);batch=collectBatch();
+    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid,known);batch=collectBatch();
     height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;
   }
   // An unchanged scroll position does not fire another scroll event. TikTok can
@@ -132,25 +161,25 @@ async function favoritesStep(account,checkpoint={}){
   // Re-arm ordinary lazy loading by moving away from the bottom and returning.
   const expected=favoriteExpectedCount();
   let rearmed=false;
-  if(atBottom&&batch.size===0&&Number.isSafeInteger(expected)&&known.size<expected&&height>clientHeight+8){
+  if(!rewound&&atBottom&&batch.size===0&&Number.isSafeInteger(expected)&&known.size<expected&&height>clientHeight+8){
     const observed=new Map([...before,...after].map(v=>[v.id,v]));
     afterRoot.scrollTo({top:Math.max(0,top-Math.max(32,Math.round(clientHeight*.65))),behavior:'instant'});
     await pause(450);requireAccount(account,true);
     afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);
-    for(const v of favoriteCards(afterGrid))observed.set(v.id,v);
+    for(const v of favoriteCards(afterGrid,known))observed.set(v.id,v);
     // Return only to the old bottom; do not jump over newly appended rows.
     afterRoot.scrollTo({top:Math.min(top,Math.max(0,afterRoot.scrollHeight-afterRoot.clientHeight)),behavior:'instant'});
     await waitForFavoriteGrid(afterGrid,4000,12000);requireAccount(account,true);
-    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid);
+    afterGrid=scopedCards();afterRoot=favoriteScrollRoot(afterGrid);after=favoriteCards(afterGrid,known);
     for(const v of after)observed.set(v.id,v);
     batch=new Map([...observed].filter(([id])=>!known.has(id)));
     height=afterRoot.scrollHeight;top=afterRoot.scrollTop;clientHeight=Math.max(1,afterRoot.clientHeight||innerHeight);atBottom=top+clientHeight>=height-8;rearmed=true;
   }
   const previousHeight=Number.isFinite(checkpoint.scrollHeight)?checkpoint.scrollHeight:beforeHeight;
-  const idleRounds=atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
+  const idleRounds=!rewound&&atBottom&&batch.size===0&&height<=previousHeight+2?(Number(checkpoint.idleRounds)||0)+1:0;
   const recoveryRounds=(Number(checkpoint.recoveryRounds)||0)+Number(rearmed);
   if(location.pathname+location.search!==pageKey)throw Error('TikTok Favorites page changed during the scan.');
-  return {account:ownerKey(account),pageKey,documentId:favoriteDocumentId,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,rearmed,recoveryRounds,visibility:document.visibilityState,done:idleRounds>=3,visibleCount:after.length,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
+  return {account:ownerKey(account),pageKey,documentId:favoriteDocumentId,videos:[...batch.values()],scrollTop:top,scrollHeight:height,clientHeight,atBottom,idleRounds,rearmed,recoveryRounds,conservative,fast,rewound,visibility:document.visibilityState,done:idleRounds>=3,visibleCount:favoriteCardIds(afterGrid).size,expectedCount:favoriteExpectedCount(),source:'visible-favorites',checkedAt:new Date().toISOString()};
 }
 function collectionCards(account){
   requireAccount(account,true);

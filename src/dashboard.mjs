@@ -211,6 +211,7 @@ function render(){
   const recovery=recoverySummary(state.videos,state.favoritesImport,state.memberships);
   $('recovery-status').textContent=recovery.everObserved+' ever directly observed · '+recovery.latestObserved+' seen in latest scan · '+(recovery.unknownCount??'unknown')+' latest-pass count gap · '+recovery.collectionNeverSeen+' collection IDs never directly observed as favorites · '+recovery.knownPreviouslySeen+' previously observed known candidates absent this pass · '+recovery.available+' accessible · '+recovery.unavailable+' inaccessible at exact checked URL · '+recovery.unverified+' unverified. These groups may overlap; collection membership does not prove favorite status.';
   $('recover-all-sources').disabled=$('recover-collections').disabled=state.busy||!state.account||!state.tabId;
+  $('runner-sync-all').disabled=state.busy||!state.account||!state.tabId||!!runnerJob;
   $('check-known-posts').disabled=state.busy||!state.account||!state.tabId||!usableFavoritesScan(state.favoritesImport)||!recoveryCandidates(state.videos,state.favoritesImport,state.memberships).length;
   $('export-recovery').disabled=state.busy||!state.account;
   const schedule=syncSchedule?.account===state.account?syncSchedule:null;
@@ -512,7 +513,7 @@ async function collectFavorites(signal,{scheduled=false}={}){
       for(const video of step.videos||[])if(validId(video.id)&&videoLink(video.url)?.id===video.id&&!known.has(video.id)){known.add(video.id);observedIds.push(video.id);}
       const expected=Number.isSafeInteger(step.expectedCount)?step.expectedCount:null;
       const countChanged=checkpoint.countChanged||expected!==checkpoint.initialExpectedCount;
-      const nextCheckpoint={...checkpoint,status:'running',observedIds,count:observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,recoveryRounds:step.recoveryRounds,visibility:step.visibility,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:'',expectedCount:expected,countChanged};
+      const nextCheckpoint={...checkpoint,status:'running',observedIds,count:observedIds.length,steps:checkpoint.steps+1,scrollTop:step.scrollTop,scrollHeight:step.scrollHeight,clientHeight:step.clientHeight,idleRounds:step.idleRounds,recoveryRounds:step.recoveryRounds,conservative:step.conservative===true,fastSteps:(checkpoint.fastSteps||0)+Number(step.fast===true),rewinds:(checkpoint.rewinds||0)+Number(step.rewound===true),visibility:step.visibility,visibleCount:step.visibleCount,lastStepAt:step.checkedAt,error:'',expectedCount:expected,countChanged};
       await mergeVideos(state.account,step.videos||[],{checkpoint:nextCheckpoint});checkpoint=nextCheckpoint;for(const id of observedIds)ever.add(id);
       progress({message:'Collected '+checkpoint.count+(expected!==null?' / '+expected:'')+' unique Favorites this pass · '+ever.size+' ever observed · '+checkpoint.steps+' scroll steps'+(step.rearmed?' · retriggering TikTok lazy loading':step.atBottom?' · checking end of list':''),progress:expected>0&&!countChanged?Math.min(99,100*checkpoint.count/expected):undefined});
       if(step.done){
@@ -604,19 +605,20 @@ async function auditAllCollections(signal){
     setNotice('Read-only audit '+(full?'complete':'incomplete')+': '+complete+' / '+expected+' collections, '+total+' memberships, '+summary.membershipsNotInFavoriteExport+' IDs outside known favorites. '+(failures.length?failures.map(x=>x.name+': '+x.error).slice(0,5).join('; ')+'. ':'')+'No TikTok changes were made.',!full);
   }finally{if(navigated&&original.url)await navigateTabAndWait(tabId,original.url,null).catch(()=>{});}
 }
-async function checkMissingKnownPosts(signal){
+async function checkMissingKnownPosts(signal,{newOnly=false}={}){
   if(!usableFavoritesScan(state.favoritesImport))throw Error('Finish a Favorites scan first.');
   const info=await call('account');if(info.owner!==state.account)throw Error('Select your authenticated own-account TikTok tab.');
-  const candidates=recoveryCandidates(state.videos,state.favoritesImport,state.memberships),queue=candidates.slice(0,100);let checked=0,available=0,unavailable=0,unverified=0;
+  const allCandidates=recoveryCandidates(state.videos,state.favoritesImport,state.memberships),direct=directlyObservedIds(state.videos,state.favoritesImport),candidates=newOnly?allCandidates.filter(v=>!direct.has(v.id)):allCandidates,queue=candidates.slice(0,100);let checked=0,available=0,unavailable=0,unverified=0;
   for(const v of queue){if(signal.aborted)throw signal.reason;progress({message:'Checking known post '+(checked+1)+' / '+queue.length,progress:100*checked/queue.length});
     const result=await call('checkKnownPost',{id:v.id,url:v.url});if(result.id!==v.id||!['available','unavailable','unverified'].includes(result.availability))throw Error('Invalid exact post access result.');
     const current=await get(state.account,'video',v.id),next={...current,availability:result.availability,availabilityCheckedAt:result.checkedAt,availabilityError:result.error||''};
     if(result.availability==='available'){available++;next.url=videoLink(result.resolvedUrl)?.id===v.id?videoLink(result.resolvedUrl).url:current.url;next.creator=result.creator||current.creator;next.mediaType=result.mediaType||current.mediaType;if(!current.authentic&&!current.confirmed&&current.favorite===true)next.status='queued';}else if(result.availability==='unavailable')unavailable++;else unverified++;
     await put(state.account,'video',v.id,next);checked++;if(checked<queue.length)await new Promise(r=>setTimeout(r,1000));
   }
-  setNotice('Checked '+checked+' known posts: '+available+' accessible, '+unavailable+' inaccessible at checked URL, '+unverified+' unverified. '+Math.max(0,candidates.length-checked)+' remain due. Favorite status was not changed.');
+  setNotice('Checked '+checked+' known posts: '+available+' accessible, '+unavailable+' inaccessible at checked URL, '+unverified+' unverified. '+Math.max(0,candidates.length-checked)+' remain due'+(newOnly?'; '+(allCandidates.length-candidates.length)+' previously observed posts deferred to manual missing-post checks':'')+'. Favorite status was not changed.');
 }
 async function discoverCollections(signal){await syncCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);await auditAllCollections(signal);}
+async function syncAllSources(signal){await collectFavorites(signal);if(signal.aborted)throw signal.reason;await reload(false);await discoverCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);if(usableFavoritesScan(state.favoritesImport))await checkMissingKnownPosts(signal,{newOnly:true});}
 async function prepareProfiles(models,signal){
   if(state.collections.length<2)throw Error('Sync at least two existing collections first.');
   if(state.collections.length>200)throw Error('This preview supports at most 200 collections per account.');
@@ -788,7 +790,7 @@ for(const id of ['sync-collections','sync-collections-alt'])bind(id,()=>withTask
 bind('audit-all-collections',()=>withTask('Audit all collection memberships',auditAllCollections));
 bind('recover-collections',()=>withTask('Discover from existing collections',discoverCollections));
 bind('check-known-posts',()=>withTask('Check known missing posts',checkMissingKnownPosts));
-bind('recover-all-sources',()=>withTask('Recover from all sources',async signal=>{await collectFavorites(signal);if(signal.aborted)throw signal.reason;await reload(false);await discoverCollections(signal);if(signal.aborted)throw signal.reason;await reload(false);if(usableFavoritesScan(state.favoritesImport))await checkMissingKnownPosts(signal);}));
+bind('recover-all-sources',()=>withTask('Recover from all sources',syncAllSources));
 bind('export-recovery',()=>withTask('Export recovery report',async()=>{const run=state.favoritesImport;download('organizer-recovery-'+state.account+'.json',JSON.stringify({summary:recoverySummary(state.videos,run,state.memberships),latestScan:run?.passSummary||null,knownPosts:state.videos.filter(v=>!v.excluded&&(!run?.observedIds?.includes(v.id))&&(v.favorite||v.lastFavoriteSeenAt||v.collectionDiscoveryIds?.length||v.source==='legacy-import')).map(v=>({id:v.id,favorite:v.favorite===true,favoriteObservation:v.favoriteObservation||null,collectionIds:v.collectionDiscoveryIds||[],availability:v.availability||'unverified',checkedAt:v.availabilityCheckedAt||null})),authorizesWrites:false},null,2));setNotice('Private recovery report exported.');}));
 bind('save-sync-schedule',async()=>{if(state.busy||!state.account)return;const hours=Number($('sync-schedule').value);if(![0,24,168].includes(hours))return;syncSchedule={account:state.account,hours,nextDue:hours?Date.now()+hours*3600000:null,lastResult:'Not run yet'};await chrome.storage.local.set({favoritesSyncSchedule:syncSchedule});render();setNotice(hours?'Periodic Favorites scan enabled for this account; Chrome and your own active Favorites tab are required.':'Periodic Favorites scan disabled.');});
 bind('export-membership-audit',()=>withTask('Export collection membership audit',async()=>{
@@ -821,7 +823,7 @@ async function openRunner(kind){
   await chrome.storage.session.set({[key]:{account:state.account,tabId:state.tabId,kind,createdAt:Date.now()}});
   try{await chrome.windows.create({url:chrome.runtime.getURL('dashboard.html?job='+id),type:'popup',width:1050,height:820});$('runner-status').textContent='Processing window opened. You can close the main dashboard; leave the processing window and TikTok tab open.';}catch(e){await chrome.storage.session.remove(key);setNotice(errorText(e),true);}
 }
-bind('runner-import',()=>openRunner('favorites'));bind('runner-analysis',()=>openRunner('analysis'));
+bind('runner-import',()=>openRunner('favorites'));bind('runner-analysis',()=>openRunner('analysis'));bind('runner-sync-all',()=>openRunner('sync-all'));
 $('legacy-file').addEventListener('change',()=>{const i=$('legacy-file'),f=i.files[0];i.value='';if(!f)return;withTask('Import legacy suggestions',async()=>{const r=parseLegacy(await readJson(f));if(!r.length)throw Error('No valid legacy video records found.');await mergeVideos(state.account,r);setNotice(r.length+' legacy records imported as unverified suggestions.');});});
 $('migration-files').addEventListener('change',()=>{
   const input=$('migration-files'),files=[...input.files];input.value='';if(!files.length)return;
@@ -947,11 +949,11 @@ $('build-info').textContent='Version '+chrome.runtime.getManifest().version+' ·
   if(runnerJob){
     if(!/^[a-f0-9-]{36}$/.test(runnerJob))throw Error('Invalid processing job.');
     const key='processingJob:'+runnerJob,job=(await chrome.storage.session.get(key))[key];await chrome.storage.session.remove(key);
-    if(!job||job.account!==state.account||Date.now()-job.createdAt>300000||!['favorites','analysis','scheduled-favorites'].includes(job.kind))throw Error('Processing job expired or account changed. Start it again from Overview.');
+    if(!job||job.account!==state.account||Date.now()-job.createdAt>300000||!['favorites','analysis','scheduled-favorites','sync-all'].includes(job.kind))throw Error('Processing job expired or account changed. Start it again from Overview.');
     const tab=await chrome.tabs.get(job.tabId);if(!tab.url?.startsWith('https://www.tiktok.com/'))throw Error('The selected TikTok tab was closed or changed.');
     state.tabId=job.tabId;$('tab-select').value=String(job.tabId);render();document.title='Saved Organizer · Processing';
     const scheduled=job.kind==='scheduled-favorites';let completed=false;
-    await withTask(job.kind==='analysis'?'Analyze saved items':'Collect TikTok Favorites',async signal=>{const info=await call('account');if(info.owner!==state.account)throw Error('The TikTok account does not match the confirmed account.');if(scheduled){const current=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule;if(current?.account!==state.account||!current.hours)throw Error('Periodic sync was disabled.');await collectFavorites(signal,{scheduled:true});const run=await get(state.account,'favoritesImport','current');completed=usableFavoritesScan(run)&&!signal.aborted;}else return job.kind==='favorites'?collectFavorites(signal):runAnalysis(signal);});
+    await withTask(job.kind==='analysis'?'Analyze saved items':job.kind==='sync-all'?'Sync all sources':'Collect TikTok Favorites',async signal=>{const info=await call('account');if(info.owner!==state.account)throw Error('The TikTok account does not match the confirmed account.');if(scheduled){const current=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule;if(current?.account!==state.account||!current.hours)throw Error('Periodic sync was disabled.');await collectFavorites(signal,{scheduled:true});const run=await get(state.account,'favoritesImport','current');completed=usableFavoritesScan(run)&&!signal.aborted;}else return job.kind==='favorites'?collectFavorites(signal):job.kind==='sync-all'?syncAllSources(signal):runAnalysis(signal);});
     if(scheduled){const current=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule;if(current?.account===job.account&&current.hours){await chrome.storage.local.set({favoritesSyncSchedule:{...current,lastResult:completed?'Finished visible scan':'Deferred or interrupted; retry when ready',nextDue:Date.now()+(completed?current.hours*3600000:1800000)}});}const self=await chrome.tabs.getCurrent();if(self?.id)await chrome.tabs.remove(self.id);}
   }
 })().catch(e=>setNotice(errorText(e),true));
