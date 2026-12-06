@@ -41,6 +41,16 @@ try{
   await page.locator('[data-page=settings]').click();await page.locator('#setting-vision').uncheck();await page.locator('#save-settings').click();await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Settings saved'));
   const [backup]=await Promise.all([page.waitForEvent('download'),page.locator('#export-backup').click()]);assert.match(backup.suggestedFilename(),/organizer-backup-demo.user.json/);
   const localJson=JSON.parse(await readFile(await backup.path(),'utf8'));assert.equal(localJson.account,'demo.user');assert.equal(localJson.records.filter(x=>x.kind==='video').length,3);
+  const archiveProof=await page.evaluate(async({v1,v2})=>{
+    const {get,list,importArchiveAnalysis}=await import(chrome.runtime.getURL('db.mjs'));const {sha256}=await import(chrome.runtime.getURL('core.mjs'));
+    const original=await get('demo.user','video',v1),h='a'.repeat(64),row={videoId:v1,manifestSha256:h,rowSha256:h,resultSha256:h,checkedAt:'2026-01-01T00:00:00Z',coverage:'archived-caption-track-only',slideHashes:[],subtitleSha256:h,ranking:[{collectionId:'3334567890123456789',score:.8}],targetCollectionIds:['3334567890123456789'],model:'fixture',authentic:true,confirmed:true,confidence:1,authorizesWrites:true};
+    const pack=async rows=>({schema:'historical-archive-analysis-v1',account:'demo.user',rows,rowsSha256:await sha256(JSON.stringify(rows))});
+    const first=await importArchiveAnalysis('demo.user',await pack([row,{...row,videoId:'9999999999999999999'}]));const repeat=await importArchiveAnalysis('demo.user',await pack([row]));
+    let conflict=false;try{await importArchiveAnalysis('demo.user',await pack([{...row,videoId:v2},{...row,model:'different'}]));}catch(e){conflict=/Conflicting/.test(e.message);}
+    const stored=await list('demo.user','archiveAnalysis'),after=await get('demo.user','video',v1);
+    return {first,repeat,conflict,stored,unchanged:JSON.stringify(original)===JSON.stringify(after)};
+  },{v1,v2});
+  assert.deepEqual(archiveProof.first,{added:1,existing:0,unknown:1});assert.deepEqual(archiveProof.repeat,{added:0,existing:1,unknown:0});assert.equal(archiveProof.conflict,true);assert.equal(archiveProof.stored.length,1);assert.equal(archiveProof.stored[0].authentic,false);assert.equal(archiveProof.stored[0].authorizesWrites,false);assert.equal(archiveProof.stored[0].confidence,null);assert.equal(archiveProof.unchanged,true);console.log('PASS historical archive import is account-scoped, idempotent, conflict-safe and cannot overwrite current evidence.');
   await page.reload();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');await page.locator('[data-page=settings]').click();assert.equal(await page.locator('#setting-vision').isChecked(),false);
   const legacy={version:1,categories:['Programming','Cooking'],videos:{
     [v1]:{id:v1,url:'https://www.tiktok.com/@demo/video/'+v1,description:'Old Python tutorial',collection:'Programming',status:'classified',confidence:.98,classificationHistory:[{status:'classified'}]},

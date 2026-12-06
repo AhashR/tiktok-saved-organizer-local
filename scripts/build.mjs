@@ -10,7 +10,7 @@ await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
 await cp(join(root,'public'),out,{recursive:true});
 await writeIcons(out);
 const copy=async(src,dst)=>{await mkdir(dirname(join(out,dst)),{recursive:true});await cp(join(root,src),join(out,dst),{recursive:true});};
-for(const name of ['core','db','models','model-client','dashboard','placement','popup','i18n','benchmark','text-embedding'])await copy('src/'+name+'.mjs',name+'.mjs');
+for(const name of ['core','db','models','model-client','dashboard','placement','popup','i18n','benchmark','text-embedding','archive-analysis'])await copy('src/'+name+'.mjs',name+'.mjs');
 await build({entryPoints:[join(root,'src','archive.mjs')],outfile:join(out,'archive.mjs'),bundle:true,format:'esm',platform:'browser',target:'chrome120',minify:true,legalComments:'inline'});
 await build({entryPoints:[join(root,'src','content.mjs')],outfile:join(out,'content.js'),bundle:true,format:'iife',platform:'browser',target:'chrome120',minify:false,legalComments:'inline'});
 await copy('node_modules/@huggingface/transformers/dist/transformers.min.js','vendor/transformers.min.js');

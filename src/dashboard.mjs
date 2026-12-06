@@ -1,5 +1,5 @@
 import {ownerKey,validOwner,validId,videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,evidenceText,sha256,modelSignature,validateModel,predict,MIN_CONFIDENCE,clean,favoritesCompletion,favoritesPassSummary,usableFavoritesScan,directlyObservedIds,cumulativeFavorites,recoverySummary,recoveryCandidates,discoveryRows,completePhotoEvidence,cosine} from './core.mjs';
-import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical,commitAnalyzedVideo} from './db.mjs';
+import {list,get,put,putMany,mergeVideos,reconcileFavorites,exportAccount,deleteAccountData,importBackup,importHistorical,commitAnalyzedVideo,importArchiveAnalysis} from './db.mjs';
 import {LocalModels,analyzeEvidence,captureNativeEvidence,analysisKeyFor,previewMedia} from './model-client.mjs';
 import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
 import {prepareManual,reconcileManual} from './placement.mjs';
@@ -12,6 +12,7 @@ const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',d
 const $=id=>document.getElementById(id);
 const state={account:'',settings:{...DEFAULT},videos:[],collections:[],journal:[],legacyJournal:[],legacyMemberships:[],legacyExceptions:[],scopeExclusions:[],photoDecisions:[],memberships:[],batchRuns:[],legacyAudit:null,membershipAudit:null,favoritesImport:null,inventory:null,model:null,busy:false,stop:false,controller:null,tabId:null,page:'overview',libraryPage:0,reviewPage:0,models:null,selectedIds:new Set()};
 let deleteTarget=null,benchmark=null,benchmarkRuns=[],syncSchedule=null;
+let archivedByVideo=new Map();
 let previewState=null,previewUrl=null;
 const query=new URLSearchParams(location.search),runnerJob=query.get('job'),channel=new BroadcastChannel('saved-organizer-local-progress');
 const labels={queued:'Queued',analyzing:'Interrupted analysis',review:'Needs review',suggested:'Eligible suggestion',needs_content:'Missing content',error:'Analysis error',confirmed:'Confirmed',excluded:'Excluded'};
@@ -136,12 +137,13 @@ async function setAccount(account){
 async function reload(redraw=true){
   if(!state.account)return;
   const a=state.account;
-  const [v,c,j,inv,model,settings,legacyJournal,legacyMemberships,legacyExceptions,scopeExclusions,photoDecisions,memberships,batchRuns,legacyAudit,membershipAudit,favoritesImport,benchmarks]=await Promise.all([
+  const [v,c,j,inv,model,settings,legacyJournal,legacyMemberships,legacyExceptions,scopeExclusions,photoDecisions,memberships,batchRuns,legacyAudit,membershipAudit,favoritesImport,benchmarks,archived]=await Promise.all([
     list(a,'video'),list(a,'collection'),list(a,'journal'),get(a,'inventory','latest'),get(a,'model','latest'),get(a,'setting','preferences'),
-    list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest'),get(a,'favoritesImport','current'),list(a,'benchmark')
+    list(a,'legacyJournal'),list(a,'legacyMembership'),list(a,'legacyException'),list(a,'scopeExclusion'),list(a,'photoDecision'),list(a,'membership'),list(a,'batchRun'),get(a,'legacyAudit','current'),get(a,'membershipAudit','latest'),get(a,'favoritesImport','current'),list(a,'benchmark'),list(a,'archiveAnalysis')
   ]);
   state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.favoritesImport=favoritesImport||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
   benchmarkRuns=benchmarks.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));benchmark=benchmarkRuns[0]||null;
+  archivedByVideo=new Map();for(const r of archived){const rows=archivedByVideo.get(r.videoId)||[];rows.push(r);archivedByVideo.set(r.videoId,rows);}
   syncSchedule=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule||null;
   if(redraw){updateSettings();render();}
 }
@@ -304,6 +306,18 @@ function videoRow(v,review){
   head.append(left,el('span',tr(labels[v.status]||v.status||'Queued'),'tag'));record.append(head);
   const p=el('p',c?'Collection: '+c.name+(v.confirmed?' (confirmed)':' (suggested)'):'No collection suggestion');
   record.append(p);
+  const archived=archivedByVideo.get(v.id)||[];
+  if(archived.length){
+    const details=el('details');details.append(el('summary','Historical archive analysis ('+archived.length+') · review only'));
+    for(const a of archived.slice().sort((x,y)=>y.checkedAt.localeCompare(x.checkedAt))){
+      const top=a.ranking[0],target=a.ranking.find(r=>a.targetCollectionIds.includes(r.collectionId));
+      const name=r=>r?state.collections.find(c=>c.id===r.collectionId)?.name||r.collectionId:'none';
+      details.append(el('p',a.coverage+' · '+a.checkedAt+' · no current source verification, independent label or confidence'));
+      details.append(el('small',a.model+' · '+(a.rankingScope==='historical-target-only'?'Exploratory target-only proposal: '+name(top):'Archived profile-set proposal: '+name(top)+' · Historical target-scope proposal: '+name(target))));
+      details.append(el('small','Source row SHA-256: '+a.rowSha256+' · Result SHA-256: '+a.resultSha256));
+    }
+    record.append(details);
+  }
   if(v.photoCoverage)record.append(el('small','Carousel evidence: '+v.photoCoverage.analyzed+' / '+v.photoCoverage.expected+' slides analyzed'+(completePhotoEvidence(v)?' · complete':' · review only')));
   if(v.analysisDepth==='text-triage')record.append(el('small','Text-first triage · full evidence required for automatic eligibility'));
   const memberNames=state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))&&m.snapshot.ids.includes(v.id)).map(m=>state.collections.find(c=>c.id===m.id)?.name).filter(Boolean);
@@ -872,6 +886,7 @@ $('migration-files').addEventListener('change',()=>{
   });
 });
 $('backup-file').addEventListener('change',()=>{const i=$('backup-file'),f=i.files[0];i.value='';if(!f)return;withTask('Restore review-only backup',async()=>{await importBackup(state.account,await readJson(f));await invalidateModel('Backup imported');setNotice('Backup imported conservatively. Existing data was preserved; restored labels require fresh review.');});});
+  $('archive-analysis-file').addEventListener('change',()=>{const i=$('archive-analysis-file'),f=i.files[0];i.value='';if(!f)return;withTask('Import historical archive analyses',async()=>{const s=await importArchiveAnalysis(state.account,await readJson(f));setNotice(s.added+' historical analyses imported · '+s.existing+' already present · '+s.unknown+' unknown posts skipped. No current evidence or labels changed.');});});
 bind('queue-active',()=>withTask('Queue active scope',async()=>{
   const rows=state.videos.filter(v=>!v.excluded&&!v.confirmed&&!v.authentic&&v.favoriteObservation!=='not-seen-in-count-matched-scan').map(v=>({...v,status:'queued',error:''}));
   if(!rows.length)throw Error('No unprocessed active posts to queue.');
@@ -969,7 +984,7 @@ bind('confirm-delete',()=>{
     const schedule=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule;if(schedule?.account===target)await chrome.storage.local.remove('favoritesSyncSchedule');syncSchedule=null;
     await chrome.storage.local.remove('activeAccount');
     state.account='';state.selectedIds.clear();state.videos=[];state.collections=[];state.journal=[];state.legacyJournal=[];state.legacyMemberships=[];state.legacyExceptions=[];state.scopeExclusions=[];state.photoDecisions=[];state.memberships=[];state.batchRuns=[];state.legacyAudit=null;state.membershipAudit=null;state.favoritesImport=null;state.inventory=null;state.model=null;state.settings={...DEFAULT};
-    benchmark=null;$('account-input').value='';$('tab-select').value='';
+    benchmark=null;archivedByVideo.clear();$('account-input').value='';$('tab-select').value='';
     setNotice('Deleted all local Saved Organizer data for @'+target+'. TikTok was not changed. Downloaded backups and other exported files are not affected.');
   });
 });

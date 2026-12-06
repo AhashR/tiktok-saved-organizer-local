@@ -1,6 +1,6 @@
 # TikTok Saved Organizer Local
 
-**Development preview 0.2.11.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
+**Development preview 0.2.12.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
 
 ## Install
 
@@ -30,6 +30,8 @@
 11. To remove an account's data from this browser, open Settings → Privacy & data and choose **Delete all local data for this account**. This does not change TikTok and does not delete backup files already downloaded.
 
 ### Migrating from the previous Organizer
+
+Historical local archive analyses can be imported separately in Settings → Backup & migration. The account-scoped JSON pack uses schema `historical-archive-analysis-v1`, a SHA-256 checksum of the serialized rows and per-result source, media and result hashes. Imported rankings appear only as historical diagnostics beside known posts, including the historical target scope. Unknown posts are skipped and duplicate results are idempotent; conflicting result identities are rejected. No current evidence, review decisions, confidence, classifier training, benchmark or placement state is changed. The checksum does not authenticate the originating observation.
 
 Select multiple files in Settings → Backup & migration: the previous videos.json, writeback-verified.json, the approved scope-exclusions JSON and the exact photo-review plan. The importer supports the previous ID-keyed database, historical posts, exclusions, photo decisions and placement journal. Historical AI scores and approvals are retained as read-only history, never treated as fresh confirmation or write authorization. TikTok Favorites are collected from the logged-in browser tab, not from an uploaded export.
 

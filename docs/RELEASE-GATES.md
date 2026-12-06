@@ -25,5 +25,6 @@ The repository starts as a review-only development preview. Passing unit tests o
 - Audio container decoding and CDN access can fail; these remain diagnostic review states.
 - Explicit HTTP 401/403/429 on media or caption downloads stops analysis before fallback requests or further inference. Systemic model/OCR failures stop the batch. Complete and partial analysis counts remain distinct. Long stored text is encoded over bounded token windows; this does not remove stored-evidence limits or revalidate earlier embeddings.
 - Backup restoration deliberately does not reauthorize writes or trust historical AI predictions.
+- Historical archive analysis imports are isolated from native video, journal, membership, model and benchmark records. A pack checksum is an integrity check only, not live TikTok verification, review independence or calibration.
 - The installer is unsigned and opens the official browser extension manager for the user's manual Load unpacked step.
 

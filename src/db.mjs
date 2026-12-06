@@ -1,4 +1,5 @@
 import {validOwner,ownerKey,validId,videoLink} from './core.mjs';
+import {parseArchiveAnalysisPack,sanitizeArchiveAnalysis} from './archive-analysis.mjs';
 let connection;
 const req=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 const done=t=>new Promise((resolve,reject)=>{t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Transaction aborted'));});
@@ -15,6 +16,22 @@ export async function list(a,kind){const c=await db(),t=c.transaction('records',
 export async function get(a,kind,id){const c=await db();return req(c.transaction('records','readonly').objectStore('records').get([account(a),kind,String(id)]));}
 export async function put(a,kind,id,value){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t);t.objectStore('records').put({...value,account:account(a),kind,id:String(id)});await completion;}
 export async function putMany(a,kind,values){const c=await db(),t=c.transaction('records','readwrite');const completion=done(t),store=t.objectStore('records');for(const v of values)store.put({...v,account:account(a),kind,id:String(v.id)});await completion;}
+export async function importArchiveAnalysis(a,pack){
+  const key=account(a),rows=await parseArchiveAnalysisPack(pack,key);
+  const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
+  let added=0,existing=0,unknown=0;const additions=[];
+  for(const row of rows){
+    if(!await req(store.get([key,'video',row.videoId]))){unknown++;continue;}
+    const old=await req(store.get([key,'archiveAnalysis',row.id]));
+    if(old){
+      if(JSON.stringify(sanitizeArchiveAnalysis(old,key))!==JSON.stringify(row)){t.abort();await completion.catch(()=>{});throw Error('Conflicting historical result identity');}
+      existing++;continue;
+    }
+    additions.push(row);
+  }
+  for(const row of additions){store.add(row);added++;}
+  await completion;return {added,existing,unknown};
+}
 // Archive prior source/analysis evidence in the same transaction as replacement.
 export async function commitAnalyzedVideo(a,original,next){
   const key=account(a);if(!validId(original?.id)||next?.id!==original.id||!next.sourceHash)throw Error('Invalid analysis replacement');
@@ -115,7 +132,7 @@ export async function deleteAccountData(a){
 export async function importBackup(a,backup){
   const key=account(a);
   if(backup?.schema!==1||ownerKey(backup.account)!==key||!Array.isArray(backup.records)||backup.records.length>100000)throw Error('Invalid or different-account backup.');
-  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport','membershipHistory','analysisHistory']);
+  const permitted=new Set(['video','collection','journal','scopeExclusion','photoDecision','legacyJournal','legacyMembership','legacyException','legacyAudit','batchRun','favoritesImport','membershipHistory','analysisHistory','archiveAnalysis']);
   const c=await db(),t=c.transaction('records','readwrite'),completion=done(t),store=t.objectStore('records');
   // Backup import is deliberately review-only: do not trust authorization, confidence or native inventory from a file.
   for(const row of backup.records){
@@ -132,6 +149,9 @@ export async function importBackup(a,backup){
       const before=b?.account===key&&b.collectionId===row.collectionId&&b.complete===true&&Array.isArray(b.ids)&&b.ids.every(validId)&&new Set(b.ids).size===b.ids.length?{account:key,collectionId:b.collectionId,ids:b.ids,complete:true}:null;
       const status=['verified','verified_history','already_present'].includes(row.status)?'verified_history':'uncertain';
       if(!old)store.put({account:key,kind:'journal',id:row.id,videoId:row.videoId,collectionId:row.collectionId,status,before,source:'backup-import'});
+    }else if(row.kind==='archiveAnalysis'){
+      let clean;try{clean=sanitizeArchiveAnalysis(row,key);}catch{continue;}
+      if(clean.id===row.id&&!(await req(store.get([key,'archiveAnalysis',clean.id]))))store.add(clean);
     }else if(permitted.has(row.kind)&&row.kind!=='video'&&row.kind!=='collection'&&row.kind!=='journal'&&typeof row.id==='string'&&row.id.length<=200){
       const old=await req(store.get([key,row.kind,row.id]));
       if(!old)store.put({...row,account:key,kind:row.kind,id:row.id,historicalOnly:true,authorization:false,nativeWritePerformed:false});
