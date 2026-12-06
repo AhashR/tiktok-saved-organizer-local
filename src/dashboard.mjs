@@ -464,11 +464,24 @@ async function invalidateModel(reason){
   }
 }
 async function syncCollections(signal){
+  progress({message:'Verifying signed-in TikTok account',progress:5});
   const info=await call('account');if(info.owner!==state.account)throw Error('Select the TikTok tab signed into @'+state.account+'.');
+  if(signal.aborted)throw signal.reason;
   if(info.profile!==state.account)await navigateTabAndWait(state.tabId,'https://www.tiktok.com/@'+state.account,signal);
-  await call('openCollections');
+  progress({message:'Opening Favorites > Collections in TikTok',progress:15});
+  await chrome.tabs.update(state.tabId,{active:true});
+  let loaded=await call('openCollections'),idle=0;
+  for(let i=0;i<12&&loaded.cards!==loaded.reported&&idle<3;i++){
+    if(signal.aborted)throw signal.reason;
+    progress({message:'Loading collection cards '+loaded.cards+' / '+(loaded.reported??'unknown'),progress:loaded.reported>0?20+45*Math.min(1,loaded.cards/loaded.reported):20});
+    loaded=await call('collectionStep');if(loaded.done)break;idle=loaded.advanced?0:idle+1;
+  }
+  if(signal.aborted)throw signal.reason;
+  progress({message:'Comparing '+loaded.cards+' visible cards with the native collection inventory',progress:70});
   const snap=await call('inventory');
+  if(signal.aborted)throw signal.reason;
   if(snap.account!==state.account)throw Error('Collection inventory account mismatch.');
+  progress({message:'Saving '+snap.cards.length+' visible cards and '+snap.api.length+' native collection identities',progress:90});
   await put(state.account,'inventory','latest',{snapshot:snap});
   const all=await list(state.account,'collection'),prior=new Map(all.map(c=>[c.id,c]));
   const seen=new Set(),rows=[];

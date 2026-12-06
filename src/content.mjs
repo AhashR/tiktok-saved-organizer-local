@@ -104,12 +104,22 @@ async function openFavorites(account){
 }
 async function openCollections(account){
   requireAccount(account,true);
-  try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true};}catch{}
+  try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true,cards:c.cards.length,reported:c.reported};}catch{}
   await openFavorites(account);
   const controls=[...document.querySelectorAll('[data-e2e="sub-tab-collections"]')];if(controls.length!==1)throw Error('Open Favorites > Collections in TikTok and retry.');
-  controls[0].click();
-  for(let i=0;i<60;i++){requireAccount(account,true);try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true};}catch{}await pause(250);}
-  throw Error('Collections did not load. Check the TikTok tab and retry.');
+  controls[0].scrollIntoView({block:'center',behavior:'instant'});await pause(200);requireAccount(account,true);controls[0].click();
+  let detail='Collections page not selected.';
+  for(let i=0;i<60;i++){requireAccount(account,true);try{const c=collectionCards(account);if(c.cards.length||c.reported===0)return {opened:true,cards:c.cards.length,reported:c.reported};}catch(e){detail=String(e.message||e);}await pause(250);}
+  throw Error('Collections did not load automatically. Click Favorites > Collections in the TikTok tab, then retry Sync collections. '+detail);
+}
+async function collectionStep(account){
+  requireAccount(account,true);const before=collectionCards(account);
+  const grids=[...document.querySelectorAll('[data-e2e="collection-item-list"]')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  if(before.reported===before.cards.length||grids.length!==1)return {cards:before.cards.length,reported:before.reported,done:true};
+  const grid=grids[0],root=favoriteScrollRoot(grid),top=root.scrollTop,max=Math.max(0,root.scrollHeight-root.clientHeight);
+  if(top>=max-4&&max>8){root.scrollTo({top:Math.max(0,max-Math.max(32,root.clientHeight*.65)),behavior:'instant'});await pause(300);requireAccount(account,true);}
+  root.scrollTo({top:max,behavior:'instant'});await waitForFavoriteGrid(grid,1500,5000);requireAccount(account,true);
+  const after=collectionCards(account);return {cards:after.cards.length,reported:after.reported,done:after.reported===after.cards.length,advanced:after.cards.length>before.cards.length||root.scrollHeight-root.clientHeight>max+4};
 }
 async function favoritesStart(account,resume=null){
   requireAccount(account,true);
@@ -348,7 +358,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   const dashboardSender=s.url?.startsWith(chrome.runtime.getURL('dashboard.html'));
   const popupSender=s.url?.startsWith(chrome.runtime.getURL('popup.html'))&&m.action==='pageContext';
   if(s.id!==chrome.runtime.id||m?.app!==APP||(!dashboardSender&&!popupSender))return;
-  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id,m.url),checkKnownPost:()=>checkKnownPost(m.account,m.id,m.url)};
+  const actions={pageContext:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname,post:videoLink(location.href)}),account:()=>({owner:ownHandle(),profile:profileOwner(),page:location.pathname}),openFavorites:()=>openFavorites(m.account),openCollections:()=>openCollections(m.account),collectionStep:()=>collectionStep(m.account),favorites:()=>favorites(m.account),favoritesStart:()=>favoritesStart(m.account,m.resume||null),favoritesStep:()=>favoritesStep(m.account,m.checkpoint||{}),inventory:()=>inventory(m.account),members:()=>members(m.account,m.collectionId),auditMembers:()=>auditMembers(m.account,m.collectionId,m.name,m.count),evidence:()=>evidence(m.account,m.id,m.url),checkKnownPost:()=>checkKnownPost(m.account,m.id,m.url)};
   if(!Object.hasOwn(actions,m.action))return;
   Promise.resolve().then(actions[m.action]).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:String(e.message||e)}));return true;
 });
