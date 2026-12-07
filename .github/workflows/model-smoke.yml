@@ -1,0 +1,41 @@
+name: Real local model smoke (PR only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/model-smoke.yml'
+      - 'src/models.mjs'
+      - 'src/model-client.mjs'
+      - 'src/image-evidence.mjs'
+      - 'src/pinned-pipeline.mjs'
+      - 'src/browser-model-assets.mjs'
+      - 'src/text-embedding.mjs'
+      - 'public/model-worker.mjs'
+      - 'tests/browser-smoke.mjs'
+      - 'scripts/build.mjs'
+      - 'package-lock.json'
+permissions:
+  contents: read
+jobs:
+  models:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install chromium
+      - name: Fetch and verify official public speech test recording
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force .local | Out-Null
+          $file = '.local/whisper-public-fixture-jfk-6e3be77.flac'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/openai/whisper/6e3be77e1a105e59086e3e21ff5f609fd6fa89a5/tests/jfk.flac' -OutFile $file
+          if ((Get-FileHash -Algorithm SHA256 $file).Hash.ToLowerInvariant() -ne '63a4b1e4c1dc655ac70961ffbf518acd249df237e5a0152faae9a4a836949715') { throw 'Public speech fixture checksum mismatch' }
+      - name: Real browser WASM models and audible speech
+        shell: powershell
+        run: npm run test:models -- --speech-file=.local/whisper-public-fixture-jfk-6e3be77.flac --speech-sha256=63a4b1e4c1dc655ac70961ffbf518acd249df237e5a0152faae9a4a836949715
