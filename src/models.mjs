@@ -1,3 +1,4 @@
+import {sha256} from './core.mjs';
 // Public model files are downloaded only after the user requests analysis.
 // Exact upstream revisions are pinned. Inference is performed in the local worker.
 export const MODELS={
@@ -7,6 +8,9 @@ export const MODELS={
 };
 export const MODEL_ORIGINS=['https://huggingface.co/*','https://*.huggingface.co/*','https://*.hf.co/*'];
 export const MEDIA_ORIGINS=['https://*.tiktokcdn.com/*','https://*.tiktokcdn-eu.com/*','https://*.tiktokcdn-us.com/*','https://*.tiktokv.com/*','https://*.byteoversea.com/*','https://*.ibytedtos.com/*','https://*.muscdn.com/*','https://v16-webapp-prime.tiktok.com/*','https://v19-webapp-prime.tiktok.com/*'];
-export const VERSION='2026-12-07-local-preview-5';
+export const VERSION='2026-12-07-local-preview-6';
 export const TEXT_KEY=MODELS.text.id+'@'+MODELS.text.revision;
+export async function analysisKeyFor(profiles,settings){
+  return sha256(JSON.stringify([VERSION,settings.strategy||'adaptive',settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
+}
 

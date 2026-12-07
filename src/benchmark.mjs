@@ -2,7 +2,7 @@ import {validId,videoLink,completeSourceAnalysis,evidenceText,norm,ownerKey,wils
 
 const keys=v=>{const t=norm(evidenceText(v));return [v.creator?'creator:'+ownerKey(v.creator):'',v.sourceHash?'hash:'+v.sourceHash:'',t.length>=12?'text:'+t:'',t.length>=60?'prefix:'+t.slice(0,60):''].filter(Boolean);};
 const pct=(n,d)=>d?n/d:null;
-export async function makeBenchmark({rows,collections,model=null,limit=60,seed=crypto.randomUUID(),id=crypto.randomUUID(),createdAt=new Date().toISOString(),excludedIds=[]}){
+export async function makeBenchmark({rows,collections,model=null,currentAnalysisKey=null,limit=60,seed=crypto.randomUUID(),id=crypto.randomUUID(),createdAt=new Date().toISOString(),excludedIds=[]}){
   if(!Number.isSafeInteger(limit)||limit<1||limit>300)throw Error('Choose a sample size between 1 and 300.');
   const categories=collections.filter(c=>validId(c.id)&&typeof c.name==='string'&&c.name.trim()).map(c=>({id:c.id,name:c.name}));
   if(categories.length<2||new Set(categories.map(c=>c.id)).size!==categories.length)throw Error('Sync at least two distinct existing collections first.');
@@ -10,7 +10,7 @@ export async function makeBenchmark({rows,collections,model=null,limit=60,seed=c
   const root=id=>{while(parents.get(id)!==id){parents.set(id,parents.get(parents.get(id)));id=parents.get(id);}return id;};
   for(const v of rows)for(const k of keys(v)){if(owners.has(k)){const a=root(v.id),b=root(owners.get(k));if(a!==b)parents.set(a,b);}else owners.set(k,v.id);}
   const trainingGroups=new Set(rows.filter(v=>v.confirmed).map(v=>root(v.id)));
-  const excluded=new Set(excludedIds),candidates=rows.filter(v=>validId(v.id)&&videoLink(v.url)?.id===v.id&&v.favorite===true&&!v.excluded&&!v.confirmed&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v)&&v.analysisKey&&v.prediction&&(evidenceText(v)||Object.keys(v.visual||{}).length)&&allowed.has(v.prediction.collectionId)&&!trainingGroups.has(root(v.id))&&!excluded.has(v.id));
+  const excluded=new Set(excludedIds),candidates=rows.filter(v=>validId(v.id)&&videoLink(v.url)?.id===v.id&&v.favorite===true&&!v.excluded&&!v.confirmed&&!v.favoriteConflict&&v.nativeFavorite!==false&&completeSourceAnalysis(v)&&v.analysisKey&&(!currentAnalysisKey||v.analysisKey===currentAnalysisKey)&&v.prediction&&(evidenceText(v)||Object.keys(v.visual||{}).length)&&allowed.has(v.prediction.collectionId)&&!trainingGroups.has(root(v.id))&&!excluded.has(v.id));
   const ordered=await Promise.all(candidates.map(async v=>({v,hash:await sha256(seed+'|'+v.id)})));
   ordered.sort((a,b)=>a.hash.localeCompare(b.hash)||a.v.id.localeCompare(b.v.id));
   const items=[],used=new Set();

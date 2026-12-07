@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import {mkdir,cp,readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {unzipSync,strFromU8} from 'fflate';
 const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist',process.env.ORGANIZER_STAGE==='1'?'extension-staging':'extension'),models=process.argv.includes('--models'),screenshots=process.argv.includes('--screenshots'),local=join(root,'.local'),proofDir=join(local,'browser-test-proof');
+const arg=name=>process.argv.find(x=>x.startsWith(name+'='))?.slice(name.length+1),speechFile=arg('--speech-file'),speechSha=arg('--speech-sha256');
+if((speechFile||speechSha)&&(!models||!speechFile||!speechSha||!/^[a-f0-9]{64}$/.test(speechSha)))throw Error('Real speech testing requires --models, --speech-file=<local audio> and --speech-sha256=<SHA-256>.');
+let speechBytes=null;
+if(speechFile){const b=await readFile(resolve(speechFile));if(!b.length||b.length>20*1024*1024||createHash('sha256').update(b).digest('hex')!==speechSha)throw Error('Speech fixture bytes or SHA-256 do not match.');speechBytes=Array.from(b);}
 await mkdir(local,{recursive:true});
 if(screenshots)await mkdir(proofDir,{recursive:true});
 if(!existsSync(join(dist,'manifest.json')))throw Error('Run npm run build first.');
@@ -74,7 +79,7 @@ try{
   const c1='3334567890123456789',c2='4444567890123456789',imageUrl='https://p16.tiktokcdn.com/test-slide.jpg';
   const nav='<a data-e2e="profile-icon" href="/@demo.user">Profile</a>';
   const listApi='/api/user/collection_list/?cursor=0';
-  const recoveredId='7999999999999999998',unavailableId='7999999999999999997';let recoveryFixture=false;
+  const recoveredId='7999999999999999998',unavailableId='7999999999999999997';let recoveryFixture=false,reloadChallengeFixture=false;
   const favoritePages=[
     [{id:v1,type:'video',description:'Python tutorial'},{id:v2,type:'photo',description:'Photo carousel'}],
     [{id:v2,type:'photo',description:'Photo carousel duplicate'},{id:v3,type:'photo',description:'Design inspiration'}],
@@ -97,6 +102,7 @@ try{
       const vid=p.split('/').pop(),item=vid===recoveredId?{id:recoveredId,author:{uniqueId:'demo'},desc:'Recovered collection member',collected:true,video:{}}:vid===v3?{id:v3,author:{uniqueId:'demo'},desc:'Photo carousel fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:vid===v2?{id:v2,author:{uniqueId:'demo'},desc:'Excluded photo fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:{id:v1,author:{uniqueId:'demo'},desc:'Python programming fixture',collected:true,video:{playAddr:'https://v16-webapp-prime.tiktok.com/fixture.mp4'}};
       body+='<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">'+JSON.stringify({__DEFAULT_SCOPE__:{'webapp.video-detail':{statusCode:0,itemInfo:{itemStruct:item}}}})+'</script>';
     }
+    if(reloadChallengeFixture&&p==='/@demo.user')body+='<div class="captcha-verify-container" role="dialog"><div id="captcha-verify-container-main-page">Verification timed out. Please close this window.</div></div>';
     return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+body+'</body></html>'});
   });
   const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#175c45';x.fillRect(0,0,64,64);return c.toDataURL('image/jpeg').split(',')[1];}),'base64');
@@ -151,8 +157,44 @@ try{
   assert.equal(completedImport.run.status,'completed');assert.equal(completedImport.run.count,6);assert.equal(completedImport.run.completionBasis,'stable-visible-end-and-matching-favorites-count');assert.equal(completedImport.run.expectedCount,6);
   const collectedRows=completedImport.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id));assert.equal(collectedRows.length,6);assert.ok(collectedRows.every(v=>v.favorite===true&&v.creator==='demo'&&v.metadataSource==='visible-dom'&&v.authentic===false));
   const preservedSeed=collectedRows.find(v=>v.id===v1);assert.equal(preservedSeed.description,'Seeded existing video');assert.equal(preservedSeed.legacySuggestion,'Programming');assert.equal(preservedSeed.status,'review');
+  // The challenge appears only after the explicit recovery reload. The
+  // dashboard must retain the actual access error and previous checkpoint.
+  reloadChallengeFixture=true;
+  await page.locator('#fresh-favorites-retry').click();
+  await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('CAPTCHA'),null,{timeout:30000});
+  const afterChallenge=await page.evaluate(async()=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return get('demo.user','favoritesImport','current');});
+  assert.deepEqual(afterChallenge,completedImport.run);
+  reloadChallengeFixture=false;await tt.reload();await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
+  // Only in this isolated browser fixture, force the final content-adapter
+  // response to report a hidden document, despite the matching numeric count.
+  await page.evaluate(()=>{const original=chrome.tabs.sendMessage;window.restoreFixtureSendMessage=()=>{chrome.tabs.sendMessage=original;};chrome.tabs.sendMessage=async(...args)=>{const r=await original.apply(chrome.tabs,args);return args[1]?.action==='favoritesStep'&&r?.ok&&r.data?.done?{...r,data:{...r.data,visibility:'hidden'}}:r;};});
+  try{
+    await page.locator('#start-favorites-import').click();
+    await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('not active and visible'),null,{timeout:60000});
+    const hidden=await page.evaluate(async()=>{const {get,list}=await import(chrome.runtime.getURL('db.mjs'));return {run:await get('demo.user','favoritesImport','current'),videos:await list('demo.user','video')};});
+    assert.equal(hidden.run.status,'interrupted');assert.equal(hidden.run.count,6);assert.equal(hidden.run.visibility,'hidden');assert.equal(hidden.run.completionBasis,undefined);
+    assert.ok(hidden.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id)).every(v=>v.favorite===true));
+  }finally{await page.evaluate(()=>{window.restoreFixtureSendMessage();delete window.restoreFixtureSendMessage;});}
+  // Recover through the actual visible collector before the later audit tests.
+  // An interrupted checkpoint intentionally cannot authorize missing-post checks.
+  await page.locator('#start-favorites-import').click();
+  await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('Collected 6 unique Favorites'),null,{timeout:60000});
+  const resumedVisible=await page.evaluate(async()=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return get('demo.user','favoritesImport','current');});
+  assert.equal(resumedVisible.status,'completed');assert.equal(resumedVisible.completionBasis,'stable-visible-end-and-matching-favorites-count');
+  console.log('PASS recovery stops on reloaded CAPTCHA; hidden count-matched scan preserves Favorites and remains interrupted.');
   await page.locator('[data-page=library]').click();await page.locator('#library-filter').selectOption('');await page.locator('#library-search').fill(v3);await page.locator('#library-rows article').getByRole('button',{name:'Preview locally'}).click();await page.locator('#media-preview').waitFor({state:'visible',timeout:30000});await page.waitForFunction(()=>document.querySelector('#media-preview-content img')?.naturalWidth>0);await page.locator('#close-preview').click();await page.locator('#library-search').fill('');
   const staged=await page.evaluate(async({v3,imageUrl,c1,c2})=>{const {analyzeEvidence}=await import(chrome.runtime.getURL('model-client.mjs'));const p=[{id:c1,name:'Programming',embedding:[1,0]},{id:c2,name:'Cooking',embedding:[-1,0]}],m={text:async()=>[1,0],ocr:async()=> 'Programming',vision:async(_,labels)=>labels.map((label,i)=>({label,score:i?.1:.9}))},base={id:v3,authentic:true,creator:'demo',description:'Programming tutorial with software and Python programming concepts in a practical code example.',checkedAt:new Date().toISOString(),captionTracks:[]},settings={ocr:true,vision:true,speech:false,deep:false,strategy:'full'},signal=new AbortController().signal;const photo=await analyzeEvidence({...base,mediaType:'photo',photoCount:1,imageUrls:[imageUrl]},p,settings,m,signal);const incomplete=await analyzeEvidence({...base,mediaType:'photo',photoCount:2,imageUrls:[imageUrl,null]},p,settings,m,signal);const triage=await analyzeEvidence({...base,mediaType:'video'},p,{...settings,strategy:'adaptive'},m,signal);const disabled=await analyzeEvidence({...base,mediaType:'photo',photoCount:1,imageUrls:[imageUrl]},p,{...settings,vision:false},m,signal);const missingVideo=await analyzeEvidence({...base,mediaType:'video',videoUrl:null,cover:imageUrl},p,{...settings,speech:true},m,signal);const {completeSourceAnalysis}=await import(chrome.runtime.getURL('core.mjs'));return {photo:photo.photoCoverage,thumbnail:!!photo.thumbnail,incomplete:incomplete.photoCoverage,triage:triage.analysisDepth,disabled:completeSourceAnalysis(disabled),missingVideo:completeSourceAnalysis(missingVideo)};},{v3,imageUrl,c1,c2});assert.equal(staged.photo.complete,true);assert.equal(staged.thumbnail,true);assert.equal(staged.incomplete.complete,false);assert.equal(staged.triage,'text-triage');assert.equal(staged.disabled,false);assert.equal(staged.missingVideo,false);console.log('PASS local preview, carousel coverage, thumbnails and adaptive text triage (mock models).');
+  const forcedFull=await page.evaluate(async({v3,imageUrl,c1,c2})=>{
+    const {analyzeEvidence,analysisKeyFor}=await import(chrome.runtime.getURL('model-client.mjs'));
+    const {completeSourceAnalysis}=await import(chrome.runtime.getURL('core.mjs'));
+    const profiles=[{id:c1,name:'Programming',embedding:[1,0]},{id:c2,name:'Cooking',embedding:[-1,0]}],settings={ocr:true,vision:true,speech:true,deep:false,strategy:'text'},signal=new AbortController().signal;
+    const source={id:v3,authentic:true,creator:'demo',description:'Original fixture',checkedAt:new Date().toISOString(),captionTracks:[],mediaType:'photo',photoCount:1,imageUrls:[imageUrl]};
+    const models={text:async()=>[1,0],ocr:async()=> 'Programming',vision:async(_,labels)=>labels.map(label=>({label,score:.5}))};
+    const triage=await analyzeEvidence(source,profiles,settings,models,signal);
+    const full=await analyzeEvidence(source,profiles,settings,models,signal,()=>{},{forceFull:true});
+    return {triage:triage.analysisDepth,full:completeSourceAnalysis(full),sameKey:full.analysisKey===triage.analysisKey&&full.analysisKey===await analysisKeyFor(profiles,settings),coverage:full.photoCoverage};
+  },{v3,imageUrl,c1,c2});
+  assert.equal(forcedFull.triage,'text-triage');assert.equal(forcedFull.full,true);assert.equal(forcedFull.sameKey,true);assert.equal(forcedFull.coverage.analyzed,1);console.log('PASS explicit full-evidence retry bypasses text triage without changing the configured analysis key.');
   const longOCR=await page.evaluate(async({v3,imageUrl,c1,c2})=>{
     const {analyzeEvidence,LocalModels}=await import(chrome.runtime.getURL('model-client.mjs'));
     const {completeSourceAnalysis,OCR_TEXT_LIMIT,MODEL_TEXT_LIMIT,EVIDENCE_TEXT_LIMIT}=await import(chrome.runtime.getURL('core.mjs'));
@@ -232,7 +274,7 @@ try{
   assert.ok(evidenceFiles['videos/'+v3+'/photos/slide-01.jpg']);assert.ok(evidenceFiles['videos/'+v3+'/manual-frame.jpg']);assert.equal(strFromU8(evidenceFiles['videos/'+v3+'/captions.txt']||new Uint8Array()),'');
   assert.ok(tiktokMethods.every(x=>['GET','HEAD'].includes(x.method)),'Favorites collector and surrounding read-only flow must not issue TikTok write requests: '+JSON.stringify(tiktokMethods.filter(x=>!['GET','HEAD'].includes(x.method))));
   // Synthetic benchmark UI test only: no real-world accuracy claim.
-  await page.evaluate(async({v4,v5,c1})=>{const {get,put}=await import(chrome.runtime.getURL('db.mjs'));for(const [i,id] of [v4,v5].entries()){const v=await get('demo.user','video',id);await put('demo.user','video',id,{...v,creator:'benchmark'+i,description:'Synthetic blind evidence '+i,authentic:true,sourceHash:'fixture-hash-'+i,analysisKey:'fixture-key',mediaType:'video',videoCoverage:{expectedFrames:4,capturedFrames:4,analyzedFrames:4,mediaDownloaded:true,audioEvidence:'native-captions',complete:true},analysisDepth:'full',analysisIssues:[],prediction:{collectionId:c1,confidence:null,automaticEligible:false},confirmed:false,status:'review'});}}, {v4,v5,c1});
+  await page.evaluate(async({v4,v5,c1})=>{const {get,put,list}=await import(chrome.runtime.getURL('db.mjs'));const {analysisKeyFor}=await import(chrome.runtime.getURL('models.mjs'));const settings={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',...(await get('demo.user','setting','preferences'))?.value};const profiles=(await list('demo.user','collection')).filter(c=>c.active!==false),analysisKey=await analysisKeyFor(profiles,settings);for(const [i,id] of [v4,v5].entries()){const v=await get('demo.user','video',id);await put('demo.user','video',id,{...v,creator:'benchmark'+i,description:'Synthetic blind evidence '+i,authentic:true,sourceHash:'fixture-hash-'+i,analysisKey,mediaType:'video',videoCoverage:{expectedFrames:4,capturedFrames:4,analyzedFrames:4,mediaDownloaded:true,audioEvidence:'native-captions',complete:true},analysisDepth:'full',analysisIssues:[],prediction:{collectionId:c1,confidence:null,automaticEligible:false},confirmed:false,status:'review'});}}, {v4,v5,c1});
   await page.reload();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');await page.locator('[data-page=review]').click();await page.locator('#start-benchmark').click();await page.waitForFunction(()=>document.querySelector('#benchmark-item article')!==null);assert.equal(await page.locator('#standard-review-panel').isVisible(),false);assert.equal(await page.locator('#export-benchmark').isDisabled(),true);
   await page.locator('#benchmark-item select').selectOption(c1);assert.equal(await page.getByRole('button',{name:'Record independent label'}).isDisabled(),true);await page.locator('#benchmark-item input[type=checkbox]').check();await page.getByRole('button',{name:'Record independent label'}).click();await page.waitForFunction(()=>document.querySelector('#benchmark-status').textContent.includes('1 / 2'));await page.getByRole('button',{name:'Record unavailable'}).click();await page.waitForFunction(()=>!document.querySelector('#export-benchmark').disabled);
   const [benchmarkDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export-benchmark').click()]);const benchmarkReport=JSON.parse(await readFile(await benchmarkDownload.path(),'utf8'));assert.equal(benchmarkReport.summary.complete,true);assert.equal(benchmarkReport.summary.conservativeAccuracy,.5);assert.equal(benchmarkReport.summary.authorizesWrites,false);const independent=await page.evaluate(async ids=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return Promise.all(ids.map(async id=>(await get('demo.user','video',id)).confirmed));},[v4,v5]);assert.deepEqual(independent,[false,false]);const archived=await page.evaluate(async({v4,c1})=>{const {get,put,list,commitAnalyzedVideo}=await import(chrome.runtime.getURL('db.mjs'));const {mergeAnalyzedSource}=await import(chrome.runtime.getURL('core.mjs'));const old={...await get('demo.user','video',v4),confirmed:true,label:c1,sourceReview:{sourceHash:'fixture-hash-0',collectionId:c1,reviewedAt:new Date().toISOString(),fullOriginalReviewed:true}};await put('demo.user','video',v4,old);const next={...mergeAnalyzedSource(old,{sourceHash:'new-fixture-hash',analysisKey:'fixture-key',analysisDepth:'text-triage'}),id:v4};await commitAnalyzedVideo('demo.user',old,next);return {current:await get('demo.user','video',v4),history:await list('demo.user','analysisHistory')};},{v4,c1});assert.equal(archived.history.length,1);assert.equal(archived.history[0].record.sourceHash,'fixture-hash-0');assert.equal(archived.history[0].record.confirmed,true);assert.equal(archived.current.sourceHash,'new-fixture-hash');assert.equal(archived.current.confirmed,false);console.log('PASS frozen blind benchmark, independent labels, conservative accuracy and local export.');
@@ -270,7 +312,7 @@ try{
   if(models){
     const net=[];
     context.on('request',r=>{if(r.url().startsWith('http'))net.push({method:r.method(),url:new URL(r.url()).origin+new URL(r.url()).pathname});});
-    const result=await page.evaluate(async()=>{
+    const result=await page.evaluate(async(speechBytes)=>{
       const {LocalModels}=await import(chrome.runtime.getURL('model-client.mjs'));
       const m=new LocalModels(p=>console.log('MODEL',p.message,p.progress??''),'wasm'),out={};
       const canvas=document.createElement('canvas');canvas.width=640;canvas.height=200;
@@ -281,16 +323,18 @@ try{
           ['ocr',()=>m.ocr(blob)],
           ['text',async()=>{const a=await m.text('Python programming tutorial'),b=await m.text('Python programming guide','passage');return {dimensions:a.length,finite:a.every(Number.isFinite),similarity:a.reduce((s,x,i)=>s+x*b[i],0)};}],
           ['vision',()=>m.vision(blob,['text on a white page','a dog outdoors'])],
-          ['speech',()=>m.speech(new Float32Array(16000))]
+          ['silenceGuard',()=>m.speech(new Float32Array(16000))],
+          ...(speechBytes?[['realSpeech',async()=>{const {hasAudibleSignal}=await import(chrome.runtime.getURL('core.mjs'));const ctx=new AudioContext();let decoded;try{decoded=await ctx.decodeAudioData(Uint8Array.from(speechBytes).buffer);}finally{await ctx.close();}if(!Number.isFinite(decoded.duration)||decoded.duration<1||decoded.duration>30)throw Error('Use an authentic speech clip between 1 and 30 seconds.');const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000),source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();const rendered=await offline.startRendering(),audio=new Float32Array(rendered.getChannelData(0));if(!hasAudibleSignal(audio))throw Error('Authentic speech fixture is not audible.');const transcript=await m.speech(audio);return {audible:true,samples:audio.length,transcriptChars:transcript.length};}]]:[])
         ]){try{out[name]={ok:true,value:await fn()};}catch(e){out[name]={ok:false,error:String(e.message||e)};}}
         return out;
       }finally{m.stop();}
-    });
+    },speechBytes);
     console.log('MODEL_RESULTS '+JSON.stringify(result));console.log('NETWORK '+JSON.stringify({requests:net.length,nonGet:net.filter(x=>!['GET','HEAD'].includes(x.method)),origins:[...new Set(net.map(x=>new URL(x.url).origin))]}));
     assert.ok(Object.values(result).every(x=>x.ok),JSON.stringify(result));
-    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.ok(result.text.value.dimensions>0);assert.equal(result.vision.value.length,2);assert.equal(result.speech.value,'','Near-silent audio must not be sent to Whisper or turned into a transcript.');
+    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.equal(result.text.value.dimensions,384);assert.equal(result.vision.value.length,2);assert.equal(result.silenceGuard.value,'','Near-silent audio must not be sent to Whisper or turned into a transcript.');
+    if(speechBytes){assert.equal(result.realSpeech.value.audible,true);assert.ok(result.realSpeech.value.transcriptChars>0);console.log('PASS actual Whisper inference on hash-verified audible local audio; transcript not logged. SHA-256 '+speechSha);}else console.log('SKIP actual Whisper inference: no hash-verified authentic speech fixture supplied.');
     assert.equal(net.some(x=>!['GET','HEAD'].includes(x.method)),false);
-    console.log('PASS all four model smoke tests (not an accuracy benchmark).');
+    console.log('PASS OCR, E5, CLIP and silence guard'+(speechBytes?', plus real Whisper inference':' (Whisper initialization not exercised)')+'; not an accuracy benchmark.');
   }
 }finally{await context?.close();await rm(testRoot,{recursive:true,force:true});}
 

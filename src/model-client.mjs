@@ -1,12 +1,11 @@
-import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,VERSION} from './models.mjs';
+import {MODELS,MODEL_ORIGINS,MEDIA_ORIGINS,TEXT_KEY,analysisKeyFor} from './models.mjs';
 import {sha256,clean,evidenceText,fullEvidenceText,boundedOcrEvidence,modelTextInput,EVIDENCE_TEXT_LIMIT,hasAudibleSignal,rank,mediaUrlAllowed,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 import Tesseract from './vendor/tesseract.esm.min.js';
+import {recognizedOcrText,analyzeImages} from './image-evidence.mjs';
 export async function grantModels(){return chrome.permissions.request({origins:MODEL_ORIGINS});}
 export async function grantMedia(){return chrome.permissions.request({origins:MEDIA_ORIGINS});}
 export const allowedMedia=mediaUrlAllowed;
-export async function analysisKeyFor(profiles,settings){
-  return sha256(JSON.stringify([VERSION,settings.strategy||'adaptive',settings.ocr,settings.speech,settings.vision,settings.deep,profiles.map(p=>[p.id,p.name,p.description||'']).sort((a,b)=>a[0].localeCompare(b[0]))]));
-}
+export {analysisKeyFor};
 export class LocalModels{
   constructor(onProgress=()=>{},device='wasm',{ocrFactory=(...args)=>Tesseract.createWorker(...args),ocrStartupTimeout=180000,ocrTimeout=90000}={}){this.onProgress=onProgress;this.device=device;this.pending=new Map();this.worker=null;this.ocrWorker=null;this.ocrPending=null;this.ocrFactory=ocrFactory;this.ocrStartupTimeout=ocrStartupTimeout;this.ocrTimeout=ocrTimeout;}
   start(){
@@ -70,7 +69,7 @@ export class LocalModels{
         }),this.ocrStartupTimeout,w=>Promise.resolve(w?.terminate()).catch(()=>{}));
       }
       const worker=this.ocrWorker,result=await this.waitOCR(()=>worker.recognize(image),this.ocrTimeout);
-      return clean(result?.data?.text,6000);
+      return recognizedOcrText(result);
     }catch(error){const worker=this.ocrWorker;this.ocrWorker=null;if(worker)Promise.resolve(worker.terminate()).catch(()=>{});throw error;}
   }
   stop(error=Error('Analysis stopped')){
@@ -161,16 +160,7 @@ async function mono16k(blob){
     const out=await context.startRendering();return new Float32Array(out.getChannelData(0));
   }finally{await audio.close();}
 }
-function visualLabels(profiles){
-  // Include IDs in the internal mapping, not in the model label prompt.
-  const used=new Set();
-  return profiles.map(p=>{
-    const label=clean(p.name+(p.description?' : '+p.description:''),250);
-    if(!label||used.has(label))throw Error('Collection profiles have duplicate visual descriptions');
-    used.add(label);return {id:p.id,label};
-  });
-}
-export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{}){
+export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{},{forceFull=false}={}){
   if(!source?.authentic||!source.id)throw Error('No verified source');
   const output={description:clean(source.description),creator:source.creator,mediaType:source.mediaType,authentic:true,sourceCheckedAt:source.checkedAt,sourceHash:'',transcript:'',ocr:'',visual:{},analysisIssues:[],mediaHashes:[]};
   const warn=e=>{
@@ -191,7 +181,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   }
   const strategy=settings.strategy||'adaptive',earlyText=evidenceText(output);
   output.analysisDepth='full';
-  if(strategy==='text'||(strategy==='adaptive'&&source.mediaType==='video'&&earlyText.length>=60)){
+  if(!forceFull&&(strategy==='text'||(strategy==='adaptive'&&source.mediaType==='video'&&earlyText.length>=60))){
     guard();if(earlyText){onProgress({message:'Text-first local analysis'});output.embedding=await models.text(earlyText);output.embeddingKey=TEXT_KEY;}
     const ranking=rank(output,profiles),strong=ranking.length>=2&&ranking[0].score>=.72&&ranking[0].score-ranking[1].score>=.15;
     if(strategy==='text'||strong){
@@ -233,32 +223,17 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
     guard();try{onProgress({message:'Extracting speech locally'});const audio=await mono16k(media);if(hasAudibleSignal(audio)){const text=await models.speech(audio);output.transcript=clean(text);if(typeof text==='string'&&text.trim().length>12000)warn('Speech transcript exceeds stored text limit; full-track review is required.');if(output.transcript)output.transcriptSource='Local Whisper';}else warn('Near-silent audio; transcription suppressed.');}catch(e){guard();warn(e);}
   }
   if(needAudio&&!output.transcript)warn('Speech was not available or could not be decoded.');
-  const ocrTexts=[],visualScores={};let visualCount=0;
-  let labels=[];if(settings.vision&&profiles.length>=2){try{labels=visualLabels(profiles);}catch(e){warn(e);}}
-  if(needImages&&!images.length)warn('No local image evidence could be processed.');
-  for(let i=0;i<images.length;i++){
-    guard();onProgress({message:'Analyzing image '+(i+1)+' / '+images.length});
-    let imageOk=!!(settings.ocr||labels.length);
-    if(settings.ocr){try{const text=await models.ocr(images[i]);if(text)ocrTexts.push(text);}catch(e){guard();if(/OCR operation timed out/i.test(String(e.message||e)))throw e;warn(e);imageOk=false;}}
-    if(labels.length){
-      try{
-        const r=await models.vision(images[i],labels.map(x=>x.label));
-        for(const x of labels){const score=r.find(y=>y.label===x.label)?.score;if(Number.isFinite(score))visualScores[x.id]=(visualScores[x.id]||0)+score;else{imageOk=false;warn('Visual model returned incomplete collection scores.');}}
-        visualCount++;
-      }catch(e){guard();warn(e);imageOk=false;}
-    }
-    if(settings.vision&&!labels.length)imageOk=false;
-    if(output.photoCoverage&&i<nativeImageCount&&imageOk)output.photoCoverage.analyzed++;
-    if(output.videoCoverage&&i<capturedFrames&&imageOk)output.videoCoverage.analyzedFrames++;
-  }
-  const ocr=boundedOcrEvidence(ocrTexts);output.ocr=ocr.text;
+  const imageEvidence=await analyzeImages(images,profiles,settings,models,{signal,onProgress,warn,guard});
+  if(output.photoCoverage)output.photoCoverage.analyzed=imageEvidence.completed.slice(0,nativeImageCount).filter(Boolean).length;
+  if(output.videoCoverage)output.videoCoverage.analyzedFrames=imageEvidence.completed.slice(0,capturedFrames).filter(Boolean).length;
+  const ocr=imageEvidence.ocr;output.ocr=ocr.text;
   if(!ocr.complete)warn('OCR exceeds stored text limit; full-source review is required.');
   const combinedChars=fullEvidenceText(output).length;
   if(combinedChars>EVIDENCE_TEXT_LIMIT)warn('Combined evidence exceeds local text limit; full-source review is required.');
   output.textCoverage={ocrSourceChars:ocr.sourceChars,combinedChars,complete:ocr.complete&&combinedChars<=EVIDENCE_TEXT_LIMIT&&!output.analysisIssues.some(x=>/stored text limit|local text limit/.test(x))};
   if(output.photoCoverage){const c=output.photoCoverage;c.complete=c.expected>0&&c.fetched===c.expected&&c.analyzed===c.expected;if(!c.complete)warn('Carousel coverage is incomplete; classification remains review-only.');}
   if(output.videoCoverage){const c=output.videoCoverage;c.audioEvidence=output.transcriptSource==='TikTok captions'?'native-captions':output.transcriptSource==='Local Whisper'?'local-speech':null;c.complete=c.mediaDownloaded&&c.capturedFrames===c.expectedFrames&&c.analyzedFrames===c.expectedFrames&&!!c.audioEvidence&&settings.ocr&&settings.vision&&settings.speech&&output.analysisIssues.length===0;if(!c.complete)warn('Video frame/audio coverage is incomplete; classification remains review-only.');}
-  if(visualCount)output.visual=Object.fromEntries(Object.entries(visualScores).map(([id,total])=>[id,total/visualCount]));
+  output.visual=imageEvidence.visual;
   output.sourceHash=await sha256(JSON.stringify([source.id,output.creator,output.description,output.transcript,output.ocr,output.mediaHashes]));
   output.analysisKey=await analysisKeyFor(profiles,settings);
   const text=evidenceText(output);

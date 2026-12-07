@@ -1,5 +1,6 @@
 import {collectionIdentityStatus,validId,exactAddition,placementGate,completeSourceAnalysis,historicalOperationBlock} from './core.mjs';
 import {list,put,get} from './db.mjs';
+import {analysisKeyFor} from './models.mjs';
 // Release gate: the undocumented native mutation endpoint is deliberately not
 // available in the public preview. The adapter below can be integration-tested
 // without writing to TikTok. Manual actions happen in TikTok's own interface.
@@ -12,11 +13,12 @@ export function exactVerifiedAddition(before,after,videoId,now=Date.now()){
   const t=Date.parse(before?.checkedAt),u=Date.parse(after?.checkedAt),collection={id:before?.collectionId,name:before?.collectionName},count=before?.ids?.length;
   return !!(validId(collection.id)&&typeof collection.name==='string'&&collection.name&&Number.isFinite(t)&&u>=t&&exactBeforeState(before,before.account,collection,count,t)&&exactBeforeState(after,before.account,collection,count+1,now)&&exactAddition(before,after,videoId));
 }
-export function manualPlacementGate({snapshot,account,video,collection,journal=[],legacyJournal=[],now=Date.now()}){
+export function manualPlacementGate({snapshot,account,video,collection,currentAnalysisKey,journal=[],legacyJournal=[],now=Date.now()}){
   const inv=collectionIdentityStatus(snapshot,account,collection,now);if(!inv.ok)return inv;
   if(!video||video.favorite!==true||video.excluded||video.favoriteConflict||video.nativeFavorite===false||video.authentic!==true||video.confirmed!==true||video.label!==collection?.id||!validId(video.id))return {ok:false,reason:'Confirm an authentic favorite for this exact collection first'};
   if(!video.sourceHash||video.sourceReview?.sourceHash!==video.sourceHash||video.sourceReview?.collectionId!==collection.id||video.sourceReview?.fullOriginalReviewed!==true)return {ok:false,reason:'Explicit review of the complete original post is required'};
   if(!completeSourceAnalysis(video))return {ok:false,reason:'Complete source analysis is required before placement'};
+  if(typeof currentAnalysisKey!=='string'||!currentAnalysisKey||video.analysisKey!==currentAnalysisKey)return {ok:false,reason:'Fresh compatible full evidence is required before placement preparation'};
   if(!collection||!snapshot.api.some(c=>c.id===collection.id&&c.name===collection.name))return {ok:false,reason:'Collection is not verified'};
   if(journal.some(j=>['reserved','uncertain'].includes(j.status)))return {ok:false,reason:'Resolve the previous operation before preparing another'};
   if(journal.some(j=>j.videoId===video.id&&j.collectionId===collection.id&&['verified','verified_history','already_present'].includes(j.status)))return {ok:false,reason:'This operation was previously recorded; do not repeat it'};
@@ -24,8 +26,11 @@ export function manualPlacementGate({snapshot,account,video,collection,journal=[
   return {ok:true,reason:'Manual placement preparation allowed'};
 }
 export async function prepareManual({account,video,collection,snapshot,readMembers}){
-  const [journal,legacyJournal]=await Promise.all([list(account,'journal'),list(account,'legacyJournal')]);
-  const g=manualPlacementGate({snapshot,account,video,collection,journal,legacyJournal});
+  const [journal,legacyJournal,profiles,preferences,fresh]=await Promise.all([list(account,'journal'),list(account,'legacyJournal'),list(account,'collection'),get(account,'setting','preferences'),get(account,'video',video?.id)]);
+  const currentAnalysisKey=await analysisKeyFor(profiles.filter(p=>p.active!==false),{ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',...preferences?.value});
+  if(!fresh||fresh.sourceHash!==video?.sourceHash||fresh.analysisKey!==video?.analysisKey||fresh.label!==video?.label)throw Error('Source or selected collection changed; refresh the review first');
+  video=fresh;
+  const g=manualPlacementGate({snapshot,account,video,collection,currentAnalysisKey,journal,legacyJournal});
   if(!g.ok)throw Error(g.reason);
   const before=await readMembers(collection.id);
   const identity=collectionIdentityStatus(snapshot,account,collection);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,exactAddition,placementGate,rank,predict,validateModel,groupedSplit,wilsonLower,modelSignature} from '../src/core.mjs';
 import {manualPlacementGate,executeSingleAddition,NATIVE_WRITE_RELEASED,exactBeforeState,exactVerifiedAddition} from '../src/placement.mjs';
-import {collectionIdentityStatus,membershipSnapshotMatches,membershipRetryTargets,mediaUrlAllowed,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from '../src/core.mjs';
+import {collectionIdentityStatus,membershipSnapshotMatches,membershipRetryTargets,mediaUrlAllowed,incompleteAnalysis,pendingAnalysis,invalidatePrediction,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from '../src/core.mjs';
 import {createEvidenceArchive} from '../src/archive.mjs';
 import {unzipSync,strFromU8} from 'fflate';
 import {boundedOcrEvidence,evidenceText,modelTextInput,OCR_TEXT_LIMIT,EVIDENCE_TEXT_LIMIT,MODEL_TEXT_LIMIT} from '../src/core.mjs';
@@ -16,7 +16,27 @@ const video={id,url:'https://www.tiktok.com/@demo/video/'+id,mediaType:'video',f
 const target={id:col,name:'Programming'};
 const prediction={collectionId:col,sourceHash:'abc',confidence:.95,modelSignature:'s',automaticEligible:true};
 const model={validationVersion:3,analysisKey:'key',passed:true,signature:'s',classes:[col]};
-const gate={snapshot:inventory,account:a,video,collection:target,prediction,model,journal:[],authorization:true};
+test('full-evidence retry detects stale and missing keys without requeueing compatible complete or historical evidence',()=>{
+  const row={...video,prediction,status:'confirmed'};
+  assert.equal(completeSourceAnalysis(row),true);
+  assert.equal(incompleteAnalysis(row,'key'),false);
+  assert.equal(incompleteAnalysis(row,'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,analysisKey:undefined},'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,prediction:null},'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,analysisDepth:'text-triage'},'key'),true);
+  for(const override of [{historicalOnly:true},{excluded:true},{status:'queued'},{status:'analyzing'},{favorite:false}])assert.equal(incompleteAnalysis({...row,...override},'new-key'),false);
+  assert.equal(incompleteAnalysis(row,0),false);
+});
+test('invalidating predictions preserves pending and interrupted work and prior source review',()=>{
+  for(const status of ['queued','analyzing','error','needs_content']){
+    const row={...video,prediction,status,forceFullAnalysis:true},next=invalidatePrediction(row);
+    assert.equal(pendingAnalysis(row),true);
+    assert.equal(next.status,status);assert.equal(next.forceFullAnalysis,true);assert.equal(next.sourceReview,row.sourceReview);assert.equal(next.prediction.confidence,null);assert.equal(next.prediction.automaticEligible,false);
+  }
+  assert.equal(invalidatePrediction({...video,confirmed:false,status:'suggested',prediction}).status,'review');
+  assert.equal(invalidatePrediction({...video,status:'confirmed',prediction}).status,'confirmed');
+});
+const gate={snapshot:inventory,account:a,video,collection:target,prediction,model,currentAnalysisKey:'key',journal:[],authorization:true};
 test('long OCR is preserved within explicit limits and old silently capped results cannot authorize full evidence',()=>{
   const raw='a'.repeat(20427),ocr=boundedOcrEvidence([raw]);assert.equal(ocr.text,raw);assert.equal(ocr.complete,true);
   const full={...video,mediaType:'photo',photoCoverage:{expected:1,fetched:1,analyzed:1,complete:true},description:'d'.repeat(12000),transcript:'t'.repeat(12000),ocr:'o'.repeat(OCR_TEXT_LIMIT)};
@@ -89,6 +109,7 @@ test('readback must be fresh, exact and independently count-verified',()=>{
 test('fresh before-state must match the independent exact identity and count',()=>{assert.equal(exactBeforeState(before,a,target,1),true);for(const b of [{...before,detailCount:2},{...before,ids:[]},{...before,identityVerified:false},{...before,checkedAt:'2000-01-01'},{...before,collectionName:'Other'}])assert.equal(exactBeforeState(b,a,target,1),false);assert.equal(exactBeforeState(before,a,target,2),false);assert.equal(manualPlacementGate({...gate,video:{...video,sourceReview:null}}).ok,false);assert.equal(manualPlacementGate({...gate,video:{...video,sourceHash:'changed'}}).ok,false);assert.equal(placementGate({...gate,prediction:{...prediction,automaticEligible:false}}).ok,false);assert.equal(placementGate({...gate,video:{...video,analysisIssues:['OCR failed']}}).ok,false);});
 test('automatic gate requires independent model, confidence, evidence, inventory and authorization',()=>{assert.equal(placementGate(gate).ok,true);for(const patch of [{authorization:false},{video:{...video,favorite:false}},{video:{...video,authentic:false}},{prediction:{...prediction,confidence:.899}},{prediction:{...prediction,modelSignature:'old'}},{model:{...model,passed:false}},{journal:[{status:'uncertain'}]},{journal:[{status:'verified_history',videoId:id,collectionId:col}]}])assert.equal(placementGate({...gate,...patch}).ok,false);});
 test('manual preparation requires an authentic explicitly confirmed label',()=>{assert.equal(manualPlacementGate(gate).ok,true);assert.equal(manualPlacementGate({...gate,video:{...video,confirmed:false}}).ok,false);assert.equal(manualPlacementGate({...gate,journal:[{status:'reserved'}]}).ok,false);});
+test('manual preparation rejects missing or obsolete analysis keys at the central gate',()=>{for(const key of [null,undefined,'','obsolete'])assert.equal(manualPlacementGate({...gate,currentAnalysisKey:key}).ok,false);assert.equal(manualPlacementGate({...gate,video:{...video,analysisKey:'obsolete'}}).ok,false);assert.equal(manualPlacementGate(gate).ok,true);});
 test('ranking distinguishes text semantics but does not invent confidence',()=>{const profiles=[{id:col,name:'Programming',embedding:[1,0]},{id:col2,name:'Cooking',embedding:[0,1]}],v={...video,description:'programming in Python',embedding:[1,0]};assert.equal(rank(v,profiles)[0].collectionId,col);const p=predict(v,profiles,[],null,'sig');assert.equal(p.confidence,null);assert.equal(p.automaticEligible,false);assert.equal(rank({id},profiles).length,0);});
 test('duplicate captions and same creator cannot leak across evaluation splits',()=>{const rows=[{id:'10000001',description:'Identical tutorial about Python'},{id:'10000002',description:'Identical tutorial about Python'},{id:'10000003',creator:'same',description:'A different tutorial'},{id:'10000004',creator:'same',description:'Yet another'}];const split=groupedSplit(rows);const name=id=>Object.keys(split).find(k=>split[k].some(x=>x.id===id));assert.equal(name('10000001'),name('10000002'));assert.equal(name('10000003'),name('10000004'));});
 test('small or unconfirmed data cannot unlock automatic classification',async()=>{const p=[{id:col,name:'Programming',embedding:[1,0]},{id:col2,name:'Cooking',embedding:[0,1]}],v=[{...video,confirmed:false,description:'Python',embedding:[1,0],analysisKey:'key'}];const signature=await modelSignature(p,v);const m=validateModel(v,p,signature,'key');assert.equal(m.passed,false);assert.equal(m.test.total,0);assert.equal(wilsonLower(2,2)<.9,true);});
