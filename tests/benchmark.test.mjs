@@ -4,6 +4,12 @@ import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark,collectBlindLab
 const c1='3334567890123456789',c2='4444567890123456789',collections=[{id:c1,name:'Cooking'},{id:c2,name:'Programming'}],model={validationVersion:3,passed:true,signature:'model',analysisKey:'key',classes:[c1,c2]};
 const row=(i,patch={})=>{const id=String(7700000000000000000n+BigInt(i));return {id,url:'https://www.tiktok.com/@author'+i+'/video/'+id,creator:'author'+i,mediaType:'video',description:'Original distinct content '+i,favorite:true,authentic:true,sourceHash:'hash'+i,analysisKey:'key',analysisDepth:'full',analysisIssues:[],videoCoverage:{expectedFrames:4,capturedFrames:4,analyzedFrames:4,mediaDownloaded:true,audioEvidence:'native-captions',complete:true},prediction:{sourceHash:'hash'+i,collectionId:c1,confidence:.95,automaticEligible:true,modelSignature:'model'},...patch};};
 const args={collections,model,limit:10,seed:'fixed',id:'benchmark',createdAt:'2026-12-06T00:00:00Z'};
+test('new blind benchmarks exclude obsolete full-analysis keys',async()=>{
+  const fresh=row(101,{analysisKey:'fresh'}),stale=row(102,{analysisKey:'old'});
+  const run=await makeBenchmark({...args,rows:[fresh,stale],currentAnalysisKey:'fresh'});
+  assert.deepEqual(run.items.map(i=>i.videoId),[fresh.id]);
+  await assert.rejects(makeBenchmark({...args,rows:[stale],currentAnalysisKey:'fresh'}),/No eligible/);
+});
 test('benchmark excludes incomplete, excluded and transitive training groups and freezes predictions',async()=>{
   const a=row(1,{confirmed:true,creator:'training'}),b=row(2,{creator:'training',description:'Long shared distinct content for bridge'}),c=row(3,{description:b.description}),d=row(4),e=row(5,{creator:d.creator}),f=row(6,{analysisDepth:'text-triage'}),g=row(7,{excluded:true}),h=row(8,{mediaType:'photo',photoCoverage:{expected:2,fetched:2,analyzed:1,complete:false}}),i=row(9);
   const rows=[a,b,c,d,e,f,g,h,i];const run=await makeBenchmark({...args,rows}),repeat=await makeBenchmark({...args,rows:[...rows].reverse()});

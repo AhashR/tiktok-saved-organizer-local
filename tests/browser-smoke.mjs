@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import {mkdir,cp,readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {unzipSync,strFromU8} from 'fflate';
 const root=resolve(import.meta.dirname,'..'),dist=join(root,'dist',process.env.ORGANIZER_STAGE==='1'?'extension-staging':'extension'),models=process.argv.includes('--models'),screenshots=process.argv.includes('--screenshots'),local=join(root,'.local'),proofDir=join(local,'browser-test-proof');
+const arg=name=>process.argv.find(x=>x.startsWith(name+'='))?.slice(name.length+1),speechFile=arg('--speech-file'),speechSha=arg('--speech-sha256');
+if((speechFile||speechSha)&&(!models||!speechFile||!speechSha||!/^[a-f0-9]{64}$/.test(speechSha)))throw Error('Real speech testing requires --models, --speech-file=<local audio> and --speech-sha256=<SHA-256>.');
+let speechBytes=null;
+if(speechFile){const b=await readFile(resolve(speechFile));if(!b.length||b.length>20*1024*1024||createHash('sha256').update(b).digest('hex')!==speechSha)throw Error('Speech fixture bytes or SHA-256 do not match.');speechBytes=Array.from(b);}
 await mkdir(local,{recursive:true});
 if(screenshots)await mkdir(proofDir,{recursive:true});
 if(!existsSync(join(dist,'manifest.json')))throw Error('Run npm run build first.');
@@ -243,7 +248,7 @@ try{
   assert.ok(evidenceFiles['videos/'+v3+'/photos/slide-01.jpg']);assert.ok(evidenceFiles['videos/'+v3+'/manual-frame.jpg']);assert.equal(strFromU8(evidenceFiles['videos/'+v3+'/captions.txt']||new Uint8Array()),'');
   assert.ok(tiktokMethods.every(x=>['GET','HEAD'].includes(x.method)),'Favorites collector and surrounding read-only flow must not issue TikTok write requests: '+JSON.stringify(tiktokMethods.filter(x=>!['GET','HEAD'].includes(x.method))));
   // Synthetic benchmark UI test only: no real-world accuracy claim.
-  await page.evaluate(async({v4,v5,c1})=>{const {get,put}=await import(chrome.runtime.getURL('db.mjs'));for(const [i,id] of [v4,v5].entries()){const v=await get('demo.user','video',id);await put('demo.user','video',id,{...v,creator:'benchmark'+i,description:'Synthetic blind evidence '+i,authentic:true,sourceHash:'fixture-hash-'+i,analysisKey:'fixture-key',mediaType:'video',videoCoverage:{expectedFrames:4,capturedFrames:4,analyzedFrames:4,mediaDownloaded:true,audioEvidence:'native-captions',complete:true},analysisDepth:'full',analysisIssues:[],prediction:{collectionId:c1,confidence:null,automaticEligible:false},confirmed:false,status:'review'});}}, {v4,v5,c1});
+  await page.evaluate(async({v4,v5,c1})=>{const {get,put,list}=await import(chrome.runtime.getURL('db.mjs'));const {analysisKeyFor}=await import(chrome.runtime.getURL('models.mjs'));const settings={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',...(await get('demo.user','setting','preferences'))?.value};const profiles=(await list('demo.user','collection')).filter(c=>c.active!==false),analysisKey=await analysisKeyFor(profiles,settings);for(const [i,id] of [v4,v5].entries()){const v=await get('demo.user','video',id);await put('demo.user','video',id,{...v,creator:'benchmark'+i,description:'Synthetic blind evidence '+i,authentic:true,sourceHash:'fixture-hash-'+i,analysisKey,mediaType:'video',videoCoverage:{expectedFrames:4,capturedFrames:4,analyzedFrames:4,mediaDownloaded:true,audioEvidence:'native-captions',complete:true},analysisDepth:'full',analysisIssues:[],prediction:{collectionId:c1,confidence:null,automaticEligible:false},confirmed:false,status:'review'});}}, {v4,v5,c1});
   await page.reload();await page.waitForFunction(()=>document.querySelector('#active-account').textContent==='@demo.user');await page.locator('[data-page=review]').click();await page.locator('#start-benchmark').click();await page.waitForFunction(()=>document.querySelector('#benchmark-item article')!==null);assert.equal(await page.locator('#standard-review-panel').isVisible(),false);assert.equal(await page.locator('#export-benchmark').isDisabled(),true);
   await page.locator('#benchmark-item select').selectOption(c1);assert.equal(await page.getByRole('button',{name:'Record independent label'}).isDisabled(),true);await page.locator('#benchmark-item input[type=checkbox]').check();await page.getByRole('button',{name:'Record independent label'}).click();await page.waitForFunction(()=>document.querySelector('#benchmark-status').textContent.includes('1 / 2'));await page.getByRole('button',{name:'Record unavailable'}).click();await page.waitForFunction(()=>!document.querySelector('#export-benchmark').disabled);
   const [benchmarkDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#export-benchmark').click()]);const benchmarkReport=JSON.parse(await readFile(await benchmarkDownload.path(),'utf8'));assert.equal(benchmarkReport.summary.complete,true);assert.equal(benchmarkReport.summary.conservativeAccuracy,.5);assert.equal(benchmarkReport.summary.authorizesWrites,false);const independent=await page.evaluate(async ids=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return Promise.all(ids.map(async id=>(await get('demo.user','video',id)).confirmed));},[v4,v5]);assert.deepEqual(independent,[false,false]);const archived=await page.evaluate(async({v4,c1})=>{const {get,put,list,commitAnalyzedVideo}=await import(chrome.runtime.getURL('db.mjs'));const {mergeAnalyzedSource}=await import(chrome.runtime.getURL('core.mjs'));const old={...await get('demo.user','video',v4),confirmed:true,label:c1,sourceReview:{sourceHash:'fixture-hash-0',collectionId:c1,reviewedAt:new Date().toISOString(),fullOriginalReviewed:true}};await put('demo.user','video',v4,old);const next={...mergeAnalyzedSource(old,{sourceHash:'new-fixture-hash',analysisKey:'fixture-key',analysisDepth:'text-triage'}),id:v4};await commitAnalyzedVideo('demo.user',old,next);return {current:await get('demo.user','video',v4),history:await list('demo.user','analysisHistory')};},{v4,c1});assert.equal(archived.history.length,1);assert.equal(archived.history[0].record.sourceHash,'fixture-hash-0');assert.equal(archived.history[0].record.confirmed,true);assert.equal(archived.current.sourceHash,'new-fixture-hash');assert.equal(archived.current.confirmed,false);console.log('PASS frozen blind benchmark, independent labels, conservative accuracy and local export.');
@@ -281,7 +286,7 @@ try{
   if(models){
     const net=[];
     context.on('request',r=>{if(r.url().startsWith('http'))net.push({method:r.method(),url:new URL(r.url()).origin+new URL(r.url()).pathname});});
-    const result=await page.evaluate(async()=>{
+    const result=await page.evaluate(async(speechBytes)=>{
       const {LocalModels}=await import(chrome.runtime.getURL('model-client.mjs'));
       const m=new LocalModels(p=>console.log('MODEL',p.message,p.progress??''),'wasm'),out={};
       const canvas=document.createElement('canvas');canvas.width=640;canvas.height=200;
@@ -292,16 +297,18 @@ try{
           ['ocr',()=>m.ocr(blob)],
           ['text',async()=>{const a=await m.text('Python programming tutorial'),b=await m.text('Python programming guide','passage');return {dimensions:a.length,finite:a.every(Number.isFinite),similarity:a.reduce((s,x,i)=>s+x*b[i],0)};}],
           ['vision',()=>m.vision(blob,['text on a white page','a dog outdoors'])],
-          ['speech',()=>m.speech(new Float32Array(16000))]
+          ['silenceGuard',()=>m.speech(new Float32Array(16000))],
+          ...(speechBytes?[['realSpeech',async()=>{const {hasAudibleSignal}=await import(chrome.runtime.getURL('core.mjs'));const ctx=new AudioContext();let decoded;try{decoded=await ctx.decodeAudioData(Uint8Array.from(speechBytes).buffer);}finally{await ctx.close();}if(!Number.isFinite(decoded.duration)||decoded.duration<1||decoded.duration>30)throw Error('Use an authentic speech clip between 1 and 30 seconds.');const offline=new OfflineAudioContext(1,Math.ceil(decoded.duration*16000),16000),source=offline.createBufferSource();source.buffer=decoded;source.connect(offline.destination);source.start();const rendered=await offline.startRendering(),audio=new Float32Array(rendered.getChannelData(0));if(!hasAudibleSignal(audio))throw Error('Authentic speech fixture is not audible.');const transcript=await m.speech(audio);return {audible:true,samples:audio.length,transcriptChars:transcript.length};}]]:[])
         ]){try{out[name]={ok:true,value:await fn()};}catch(e){out[name]={ok:false,error:String(e.message||e)};}}
         return out;
       }finally{m.stop();}
-    });
+    },speechBytes);
     console.log('MODEL_RESULTS '+JSON.stringify(result));console.log('NETWORK '+JSON.stringify({requests:net.length,nonGet:net.filter(x=>!['GET','HEAD'].includes(x.method)),origins:[...new Set(net.map(x=>new URL(x.url).origin))]}));
     assert.ok(Object.values(result).every(x=>x.ok),JSON.stringify(result));
-    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.ok(result.text.value.dimensions>0);assert.equal(result.vision.value.length,2);assert.equal(result.speech.value,'','Near-silent audio must not be sent to Whisper or turned into a transcript.');
+    assert.match(result.ocr.value,/LOCAL OCR TEST/i);assert.equal(result.text.value.finite,true);assert.equal(result.text.value.dimensions,384);assert.equal(result.vision.value.length,2);assert.equal(result.silenceGuard.value,'','Near-silent audio must not be sent to Whisper or turned into a transcript.');
+    if(speechBytes){assert.equal(result.realSpeech.value.audible,true);assert.ok(result.realSpeech.value.transcriptChars>0);console.log('PASS actual Whisper inference on hash-verified audible local audio; transcript not logged. SHA-256 '+speechSha);}else console.log('SKIP actual Whisper inference: no hash-verified authentic speech fixture supplied.');
     assert.equal(net.some(x=>!['GET','HEAD'].includes(x.method)),false);
-    console.log('PASS all four model smoke tests (not an accuracy benchmark).');
+    console.log('PASS OCR, E5, CLIP and silence guard'+(speechBytes?', plus real Whisper inference':' (Whisper initialization not exercised)')+'; not an accuracy benchmark.');
   }
 }finally{await context?.close();await rm(testRoot,{recursive:true,force:true});}
 

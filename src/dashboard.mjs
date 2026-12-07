@@ -132,7 +132,6 @@ async function setAccount(account){
   await chrome.storage.local.set({activeAccount:a});
   state.libraryPage=state.reviewPage=0;
   await reload();
-  if(state.model&&state.model.validationVersion!==3){await invalidateModel('Classifier validation rules updated');await reload();}
 }
 async function reload(redraw=true){
   if(!state.account)return;
@@ -144,6 +143,9 @@ async function reload(redraw=true){
   state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.favoritesImport=favoritesImport||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
   benchmarkRuns=benchmarks.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));benchmark=benchmarkRuns[0]||null;
   state.analysisKey=await analysisKeyFor(state.collections,state.settings);
+  // Keep the stored model and historical predictions intact, but do not
+  // display or reuse calibration from an incompatible analysis version.
+  if(state.model&&(state.model.validationVersion!==3||state.model.analysisKey!==state.analysisKey))state.model=null;
   archivedByVideo=new Map();for(const r of archived){const rows=archivedByVideo.get(r.videoId)||[];rows.push(r);archivedByVideo.set(r.videoId,rows);}
   syncSchedule=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule||null;
   if(redraw){updateSettings();render();}
@@ -172,6 +174,11 @@ function modelMessage(){
   const t=m.test||{},precision=t.total?(100*t.correct/t.total).toFixed(1)+'%':'not measurable';
   return (m.passed?'Independent validation passed for '+m.classes.length+' collection(s).':'Independent validation has not passed.')+' Train '+(train||0)+' · Tune '+(tune||0)+' · Calibrate '+(calibration||0)+' · Test '+(test||0)+'. Accepted held-out results '+(t.correct||0)+' / '+(t.total||0)+'; precision '+precision+'. Settings, evidence or collection changes invalidate the old model.';
 }
+function currentFull(v){return completeSourceAnalysis(v)&&v.analysisKey===state.analysisKey;}
+function currentConfidence(v){
+  const p=v.prediction,m=state.model;
+  return currentFull(v)&&m?.passed===true&&p?.sourceHash===v.sourceHash&&p?.modelSignature===m.signature&&m.classes?.includes(p.collectionId)&&Number.isFinite(p.confidence)&&p.confidence>=0&&p.confidence<=1?p.confidence:null;
+}
 function render(){
   $('active-account').textContent=state.account?'@'+state.account:tr('No account selected');
   const importRun=state.favoritesImport,verifiedImport=importRun?.status==='completed'&&importRun.completionBasis==='stable-visible-end-and-matching-favorites-count'&&!importRun.historicalOnly;
@@ -185,7 +192,7 @@ function render(){
   const stats=[['Imported posts',state.videos.length,''],['Active favorites',active.length,'favorite'],['Observed in collections',active.filter(v=>memberships.has(v.id)).length,'assigned'],['Not observed in collections',active.filter(v=>!memberships.has(v.id)).length,'unassigned'],['Excluded',state.videos.filter(v=>v.excluded).length,'excluded'],['Analyzed',state.videos.filter(v=>v.authentic&&v.prediction).length,'analyzed'],['Needs review',state.videos.filter(v=>v.status==='review').length,'review'],['Queued',state.videos.filter(v=>['queued','analyzing'].includes(v.status)).length,'queued']];
   for(const [name,value,filter] of stats){const d=el('button','','metric');d.type='button';d.setAttribute('aria-label',tr(name)+': '+value);d.append(el('span',tr(name)),el('strong',value));d.onclick=()=>{$('library-filter').value=filter;state.libraryPage=0;goto('library');};metrics.append(d);}
   $('migration-status').textContent=state.videos.length+' imported posts · '+state.scopeExclusions.length+' scope exclusions · '+state.photoDecisions.length+' historical photo decisions · '+state.legacyJournal.length+' historical placement operations.';
-  $('queue-status').textContent=(Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>tr(labels[k]||k)+': '+v).join(' · ')||tr('No imported posts yet.'))+' · Full-evidence: '+active.filter(completeSourceAnalysis).length+' / '+active.length+' active favorites';
+  $('queue-status').textContent=(Object.entries(state.videos.reduce((a,v)=>(a[v.status||'unknown']=(a[v.status||'unknown']||0)+1,a),{})).map(([k,v])=>tr(labels[k]||k)+': '+v).join(' · ')||tr('No imported posts yet.'))+' · Compatible full-evidence: '+active.filter(currentFull).length+' / '+active.length+' active favorites · Structurally complete: '+active.filter(completeSourceAnalysis).length;
   const summary=state.membershipAudit?.summary;
   $('membership-audit-status').textContent=summary?summary.collectionsAudited+' / '+summary.collectionsExpected+' collections checked · '+summary.totalMemberships+' memberships · '+summary.uniqueVideoIds+' unique posts · '+summary.duplicateMemberships+' duplicate memberships · '+(summary.complete?'Complete at audit time':'Incomplete')+' · '+(summary.checkedAt||'')+(summary.retryOnly?' · '+summary.collectionsRetained+' earlier count matches retained, not fresh verification':''):'No full membership audit yet.';
   const canResume=!!importRun&&!importRun.historicalOnly&&['paused','interrupted','running'].includes(importRun.status);
@@ -243,7 +250,7 @@ function renderBenchmark(){
   }
   const item=run.items.find(i=>!i.decision),v=state.videos.find(v=>v.id===item.videoId),card=el('article','','record');
   card.append(el('h3',tr('Blind review')+' '+(s.reviewed+1)+' / '+s.sample));
-  const current=completeSourceAnalysis(v)&&v.sourceHash===item.sourceHash&&(!item.analysisKey||v.analysisKey===item.analysisKey)&&!v.excluded&&v.favorite;
+  const current=currentFull(v)&&v.sourceHash===item.sourceHash&&v.analysisKey===item.analysisKey&&!v.excluded&&v.favorite;
   if(current){
     if(v.description)card.append(el('p',v.description,'excerpt'));
     if(v.transcript)card.append(el('p',v.transcript,'excerpt'));
@@ -254,7 +261,7 @@ function renderBenchmark(){
   const placeholder=el('option',tr('Choose without seeing the prediction'));placeholder.value='';choice.append(placeholder);
   for(const c of run.categories){const o=el('option',c.name);o.value=c.id;choice.append(o);}
   const check=el('input');check.type='checkbox';check.disabled=state.busy||!current;const attestation=el('label','','inline');attestation.append(check,el('span',tr('I reviewed the entire original post, including every photo slide, without consulting the prediction.')));
-  const save=(kind)=>withTask('Save blind review',async()=>{const latest=await get(state.account,'benchmark',run.id);const fresh=await get(state.account,'video',item.videoId);const next=recordBenchmarkDecision(latest,item.videoId,{kind,collectionId:choice.value,reviewedAllContent:check.checked,reviewedWithoutPrediction:check.checked},fresh);await put(state.account,'benchmark',run.id,next);if(summarizeBenchmark(next).complete)await invalidateModel('Independent held-out evidence changed');setNotice('Blind decision saved. No TikTok change was made.');});
+  const save=(kind)=>withTask('Save blind review',async()=>{const latest=await get(state.account,'benchmark',run.id);const fresh=await get(state.account,'video',item.videoId);if(kind!=='unavailable'&&!currentFull(fresh))throw Error('Fresh compatible full evidence is required before blind review.');const next=recordBenchmarkDecision(latest,item.videoId,{kind,collectionId:choice.value,reviewedAllContent:check.checked,reviewedWithoutPrediction:check.checked},fresh);await put(state.account,'benchmark',run.id,next);if(summarizeBenchmark(next).complete)await invalidateModel('Independent held-out evidence changed');setNotice('Blind decision saved. No TikTok change was made.');});
   const labelButton=button('Record independent label',()=>save('label'),'primary'),ambiguousButton=button('Record ambiguous',()=>save('ambiguous')),missingButton=button('Record unavailable',()=>save('unavailable'));
   const update=()=>{labelButton.disabled=state.busy||!current||!check.checked||!choice.value;ambiguousButton.disabled=state.busy||!current||!check.checked;};check.addEventListener('change',update);choice.addEventListener('change',update);update();
   const actions=el('div','','actions');actions.append(labelButton,ambiguousButton,missingButton);card.append(choice,attestation,actions);node.append(card);
@@ -281,12 +288,13 @@ function filterVideos(review){
     }
     if(media&&v.mediaType!==media)return false;
     if(collection&&v.label!==collection&&v.prediction?.collectionId!==collection&&!memberMap.get(v.id)?.includes(collection))return false;
-    if(confidence==='high'&&!(Number.isFinite(v.prediction?.confidence)&&v.prediction.confidence>=MIN_CONFIDENCE))return false;
-    if(confidence==='low'&&!(Number.isFinite(v.prediction?.confidence)&&v.prediction.confidence<MIN_CONFIDENCE))return false;
-    if(confidence==='unknown'&&Number.isFinite(v.prediction?.confidence))return false;
+    const calibrated=currentConfidence(v);
+    if(confidence==='high'&&!(calibrated!==null&&calibrated>=MIN_CONFIDENCE))return false;
+    if(confidence==='low'&&!(calibrated!==null&&calibrated<MIN_CONFIDENCE))return false;
+    if(confidence==='unknown'&&calibrated!==null)return false;
     const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));
     return !search||[v.id,v.description,v.transcript,v.creator,c?.name,v.legacySuggestion].filter(Boolean).join(' ').toLowerCase().includes(search);
-  }).sort((a,b)=>{if(review&&Boolean(a.reviewDeferredAt)!==Boolean(b.reviewDeferredAt))return Number(!!a.reviewDeferredAt)-Number(!!b.reviewDeferredAt);if(review&&a.reviewDeferredAt&&b.reviewDeferredAt)return a.reviewDeferredAt.localeCompare(b.reviewDeferredAt);if(sort==='confidence-low')return (a.prediction?.confidence??-1)-(b.prediction?.confidence??-1)||a.id.localeCompare(b.id);if(sort==='confidence-high')return (b.prediction?.confidence??-1)-(a.prediction?.confidence??-1)||a.id.localeCompare(b.id);if(sort==='status')return String(a.status).localeCompare(String(b.status))||a.id.localeCompare(b.id);return String(b.lastFavoriteSeenAt||b.sourceCheckedAt||b.savedAt||'').localeCompare(String(a.lastFavoriteSeenAt||a.sourceCheckedAt||a.savedAt||''))||a.id.localeCompare(b.id);});
+  }).sort((a,b)=>{if(review&&Boolean(a.reviewDeferredAt)!==Boolean(b.reviewDeferredAt))return Number(!!a.reviewDeferredAt)-Number(!!b.reviewDeferredAt);if(review&&a.reviewDeferredAt&&b.reviewDeferredAt)return a.reviewDeferredAt.localeCompare(b.reviewDeferredAt);if(sort==='confidence-low')return (currentConfidence(a)??-1)-(currentConfidence(b)??-1)||a.id.localeCompare(b.id);if(sort==='confidence-high')return (currentConfidence(b)??-1)-(currentConfidence(a)??-1)||a.id.localeCompare(b.id);if(sort==='status')return String(a.status).localeCompare(String(b.status))||a.id.localeCompare(b.id);return String(b.lastFavoriteSeenAt||b.sourceCheckedAt||b.savedAt||'').localeCompare(String(a.lastFavoriteSeenAt||a.sourceCheckedAt||a.savedAt||''))||a.id.localeCompare(b.id);});
 }
 function renderList(review){
   const name=review?'review':'library',node=$(name+'-rows'),items=filterVideos(review),key=review?'reviewPage':'libraryPage',pageSize=Number($(name+'-page-size').value)||30,max=Math.max(0,Math.ceil(items.length/pageSize)-1);
@@ -327,7 +335,8 @@ function videoRow(v,review){
   if(v.collectionDiscoveryIds?.length&&!v.favorite)record.append(el('p','Collection-discovered candidate; favorite membership not verified.','warning'));
   if(v.availability)record.append(el('small','Exact post access: '+v.availability+' · '+(v.availabilityCheckedAt||'')+(v.availabilityError?' · '+v.availabilityError:'')));
   if(v.prediction){
-    const conf=Number.isFinite(v.prediction.confidence)?'Calibration estimate '+Math.floor(100*v.prediction.confidence)+'% (held-out lower bound)':'Uncalibrated ranking; confidence unavailable';
+    const calibrated=currentConfidence(v);
+    const conf=calibrated!==null?'Calibration estimate '+Math.floor(100*calibrated)+'% (held-out lower bound)':'Uncalibrated or outdated ranking; current confidence unavailable';
     record.append(el('small',conf+' · '+(v.authentic?'exact native source':'source not verified')));
     if(v.prediction.ranking?.length){
       const ranks=el('div','','rank');for(const r of v.prediction.ranking.slice(0,3)){
@@ -359,14 +368,14 @@ function videoRow(v,review){
     for(const c of state.collections){const o=el('option',c.name);o.value=c.id;select.append(o);}
     const observed=state.memberships.filter(m=>membershipSnapshotMatches(m.snapshot,state.account,state.collections.find(c=>c.id===m.id))&&m.snapshot.ids.includes(v.id));
     select.value=v.label||v.prediction?.collectionId||v.observedLabel||(observed.length===1?observed[0].id:'');
-    const attestation=el('input');attestation.type='checkbox';attestation.setAttribute('aria-label','I reviewed the complete original TikTok post and chose this collection myself');attestation.disabled=!completeSourceAnalysis(v);
+    const attestation=el('input');attestation.type='checkbox';attestation.setAttribute('aria-label','I reviewed the complete original TikTok post and chose this collection myself');attestation.disabled=!currentFull(v);
     const reviewLabel=el('label');reviewLabel.append(attestation,document.createTextNode(' I reviewed the complete original TikTok post and chose this collection myself.'));actions.append(reviewLabel);
     const confirm=button(v.confirmed?'Save correction':'Confirm collection',()=>withTask('Save review',async()=>{
       const id=select.value;
       if(!state.collections.some(x=>x.id===id))throw Error('Select an existing collection.');
       const current=await get(state.account,'video',v.id);
       if(!current)throw Error('Video no longer exists.');
-      const sourceReview=attestation.checked&&current.authentic&&current.sourceHash===v.sourceHash&&completeSourceAnalysis(current)?{sourceHash:current.sourceHash,collectionId:id,fullOriginalReviewed:true,reviewedAt:new Date().toISOString()}:null;
+      const sourceReview=attestation.checked&&current.authentic&&current.sourceHash===v.sourceHash&&currentFull(current)?{sourceHash:current.sourceHash,collectionId:id,fullOriginalReviewed:true,reviewedAt:new Date().toISOString()}:null;
       const next={...current,label:id,confirmed:true,sourceReview,confirmedAt:new Date().toISOString(),reviewDeferredAt:null,status:'confirmed',prediction:current.prediction?{...current.prediction,automaticEligible:false,confidence:null,modelSignature:null}:null};
       await put(state.account,'video',v.id,next);
       await invalidateModel('New user feedback');
@@ -378,6 +387,7 @@ function videoRow(v,review){
     if(v.confirmed&&v.label){
       actions.append(button('Prepare manual placement',()=>withTask('Prepare placement',async()=>{
         const current=await get(state.account,'video',v.id),target=state.collections.find(x=>x.id===current.label);
+        if(!currentFull(current))throw Error('Fresh compatible full evidence is required before placement preparation.');
         const op=await prepareManual({account:state.account,video:current,collection:target,snapshot:state.inventory,readMembers,legacyJournal:state.legacyJournal});
         if(op.status==='already_present'){setNotice('Already present. No TikTok change is needed.');return;}
         setNotice('Journal reserved. Open the post in TikTok, add it to the exact collection using TikTok, then verify in Activity.');
@@ -962,7 +972,7 @@ async function deviceInfo(){let gpu=false;try{gpu=!!(await navigator.gpu?.reques
 bind('check-device',async()=>{if(state.busy)return;$('check-device').disabled=true;try{const d=await deviceInfo();$('device-status').textContent=(d.logicalThreads??'Unknown')+' logical CPU threads · '+(d.deviceMemoryGB??'Unknown')+' GB browser-reported RAM · '+(d.webGPU?'WebGPU adapter available':'WebGPU unavailable')+' · '+Math.round((d.storageUsage||0)/1048576)+' MB local storage. Suggested: '+(d.webGPU?'GPU / WebGPU (CPU fallback)':'CPU / WASM')+', start with 10 items. Save settings to apply.';$('setting-device').value=d.webGPU?'webgpu':'wasm';$('setting-batch-limit').value='10';}catch(e){setNotice(errorText(e),true);}finally{$('check-device').disabled=state.busy;}});
 bind('export-diagnostics',()=>withTask('Export local diagnostics',async()=>{const d=await deviceInfo();download('organizer-diagnostics.json',JSON.stringify({device:d,counts:{videos:state.videos.length,collections:state.collections.length,errors:state.videos.filter(v=>v.status==='error').length},import:state.favoritesImport?{status:state.favoritesImport.status,count:state.favoritesImport.count,expectedCount:state.favoritesImport.expectedCount,steps:state.favoritesImport.steps}:null,runs:state.batchRuns.map(r=>({status:r.status,processed:r.processed,analyzed:r.analyzed,unavailable:r.unavailable,failed:r.failed,startedAt:r.startedAt,finishedAt:r.finishedAt}))},null,2));setNotice('Diagnostic summary exported locally without account names or post contents.');},{account:false}));
 bind('export-backup',()=>withTask('Export local backup',async()=>{const data=await exportAccount(state.account);download('organizer-backup-'+state.account+'.json',JSON.stringify(data,null,2));setNotice('Backup downloaded locally. Keep it private.');}));
-bind('start-benchmark',()=>withTask('Freeze blind benchmark',async()=>{if(benchmark?.account===state.account&&!summarizeBenchmark(benchmark).complete)throw Error('Finish the existing benchmark before freezing another.');const excludedIds=benchmarkRuns.flatMap(r=>(r.items||[]).filter(i=>state.videos.some(v=>v.id===i.videoId&&v.sourceHash===i.sourceHash&&v.analysisKey===i.analysisKey)).map(i=>i.videoId));const run=await makeBenchmark({rows:state.videos,collections:state.collections,model:state.model,limit:Number($('benchmark-size').value),excludedIds});await put(state.account,'benchmark',run.id,run);setNotice('Benchmark frozen. Review the original content without opening normal suggestions.');}));
+bind('start-benchmark',()=>withTask('Freeze blind benchmark',async()=>{if(benchmark?.account===state.account&&!summarizeBenchmark(benchmark).complete)throw Error('Finish the existing benchmark before freezing another.');const excludedIds=benchmarkRuns.flatMap(r=>(r.items||[]).filter(i=>state.videos.some(v=>v.id===i.videoId&&v.sourceHash===i.sourceHash&&v.analysisKey===i.analysisKey)).map(i=>i.videoId));const run=await makeBenchmark({rows:state.videos,collections:state.collections,model:state.model,currentAnalysisKey:state.analysisKey,limit:Number($('benchmark-size').value),excludedIds});await put(state.account,'benchmark',run.id,run);setNotice('Benchmark frozen. Review the original content without opening normal suggestions.');}));
 bind('export-benchmark',()=>withTask('Export benchmark',async()=>{if(!benchmark||benchmark.account!==state.account||!summarizeBenchmark(benchmark).complete)throw Error('Complete every blind decision before revealing predictions.');download('organizer-benchmark-'+benchmark.id+'.json',JSON.stringify({run:benchmark,summary:summarizeBenchmark(benchmark)},null,2));setNotice('Private benchmark report exported. It does not authorize TikTok changes.');}));
 bind('delete-account-data',()=>{
   if(state.busy)return;
@@ -992,7 +1002,7 @@ bind('confirm-delete',()=>{
 });
 bind('export-results',()=>withTask('Export review CSV',async()=>{
   const rows=[['video_id','url','status','collection','confirmed','confidence','description','transcript','ocr','source_hash']];
-  for(const v of state.videos){const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));rows.push([v.id,v.url,v.status,c?.name||'',!!v.confirmed,v.prediction?.confidence??'',v.description,v.transcript,v.ocr,v.sourceHash]);}
+  for(const v of state.videos){const c=state.collections.find(x=>x.id===(v.label||v.prediction?.collectionId));rows.push([v.id,v.url,v.status,c?.name||'',!!v.confirmed,currentConfidence(v)??'',v.description,v.transcript,v.ocr,v.sourceHash]);}
   download('organizer-review-'+state.account+'.csv','\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv');setNotice('Review CSV downloaded locally. Keep it private.');
 }));
 for(const [id,all] of [['test-text',false],['test-all',true]])bind(id,async()=>{

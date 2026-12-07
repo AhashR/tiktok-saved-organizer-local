@@ -3,6 +3,7 @@
 export async function embedWholeText(model,text,{maxTokens=512,onChunk=()=>{}}={}){
   if(typeof text!=='string'||!Number.isSafeInteger(maxTokens)||maxTokens<64)throw Error('Invalid embedding input');
   const tok=model.tokenizer,prefix=text.startsWith('passage: ')?'passage: ':text.startsWith('query: ')?'query: ':'';
+  if(typeof tok?.encode!=='function'||typeof tok?.decode!=='function')throw Error('Local model initialization failed: tokenizer unavailable');
   const body=text.slice(prefix.length),tokens=tok.encode(body,{add_special_tokens:false});
   const run=async value=>{
     const r=await model(value,{pooling:'mean',normalize:true}),v=Array.from(r.data);

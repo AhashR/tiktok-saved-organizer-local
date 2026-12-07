@@ -1,7 +1,10 @@
-import {pipeline,env,RawImage} from './vendor/transformers.min.js';
+import * as transformers from './vendor/transformers.min.js';
+const {env,RawImage}=transformers;
 import {MODELS} from './models.mjs';
 import {hasAudibleSignal,MODEL_TEXT_LIMIT} from './core.mjs';
 import {embedWholeText} from './text-embedding.mjs';
+import {loadPinnedPipeline} from './pinned-pipeline.mjs';
+import {readPinnedBrowserJson} from './browser-model-assets.mjs';
 env.allowLocalModels=false;
 env.allowRemoteModels=true;
 env.remoteHost='https://huggingface.co/';
@@ -32,7 +35,7 @@ async function load(kind,preferred,id){
   for(const device of devices){
     try{
       report(id,{message:'Loading '+model.label+' ('+device+')'});
-      const p=await pipeline(model.task,model.id,{revision:model.revision,device,dtype:model.dtype,progress_callback:x=>{
+      const p=await loadPinnedPipeline(transformers,kind,model,{device,loadJson:(spec,file)=>{report(id,{message:model.label+' · '+file});return readPinnedBrowserJson(spec,file,{cacheName:env.cacheKey});},progress_callback:x=>{
         if(x?.status==='progress'){const size=Number.isFinite(x.loaded)&&Number.isFinite(x.total)&&x.total>0?' · '+Math.round(x.loaded/1048576)+' / '+Math.round(x.total/1048576)+' MB':'';report(id,{message:model.label+' · '+String(x.file||'').split('/').pop()+size,progress:Math.round(Number(x.progress)||0)});}
       }});
       pipelines.set(key,p);

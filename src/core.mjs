@@ -11,7 +11,7 @@ export function isSourceAccessBlock(error){
   return /CAPTCHA|verification timed out|HTTP (?:401|403|429)\b|unexpected HTML response|own TikTok profile|no longer on TikTok/i.test(String(error?.message||error));
 }
 export function isSystemicModelError(error){
-  return /(?:local model|OCR) operation timed out|out of memory|permission/i.test(String(error?.message||error));
+  return /(?:local model|OCR) operation timed out|local model initialization failed|out of memory|permission/i.test(String(error?.message||error));
 }
 // Native detail responses can use these exact official playback hosts in
 // addition to the documented CDN suffixes. Never accept arbitrary TikTok
