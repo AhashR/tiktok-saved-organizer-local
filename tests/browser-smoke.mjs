@@ -79,7 +79,7 @@ try{
   const c1='3334567890123456789',c2='4444567890123456789',imageUrl='https://p16.tiktokcdn.com/test-slide.jpg';
   const nav='<a data-e2e="profile-icon" href="/@demo.user">Profile</a>';
   const listApi='/api/user/collection_list/?cursor=0';
-  const recoveredId='7999999999999999998',unavailableId='7999999999999999997';let recoveryFixture=false;
+  const recoveredId='7999999999999999998',unavailableId='7999999999999999997';let recoveryFixture=false,reloadChallengeFixture=false;
   const favoritePages=[
     [{id:v1,type:'video',description:'Python tutorial'},{id:v2,type:'photo',description:'Photo carousel'}],
     [{id:v2,type:'photo',description:'Photo carousel duplicate'},{id:v3,type:'photo',description:'Design inspiration'}],
@@ -102,6 +102,7 @@ try{
       const vid=p.split('/').pop(),item=vid===recoveredId?{id:recoveredId,author:{uniqueId:'demo'},desc:'Recovered collection member',collected:true,video:{}}:vid===v3?{id:v3,author:{uniqueId:'demo'},desc:'Photo carousel fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:vid===v2?{id:v2,author:{uniqueId:'demo'},desc:'Excluded photo fixture',imagePost:{images:[{imageURL:{urlList:[imageUrl]}}]}}:{id:v1,author:{uniqueId:'demo'},desc:'Python programming fixture',collected:true,video:{playAddr:'https://v16-webapp-prime.tiktok.com/fixture.mp4'}};
       body+='<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">'+JSON.stringify({__DEFAULT_SCOPE__:{'webapp.video-detail':{statusCode:0,itemInfo:{itemStruct:item}}}})+'</script>';
     }
+    if(reloadChallengeFixture&&p==='/@demo.user')body+='<div class="captcha-verify-container" role="dialog"><div id="captcha-verify-container-main-page">Verification timed out. Please close this window.</div></div>';
     return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><body>'+body+'</body></html>'});
   });
   const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#175c45';x.fillRect(0,0,64,64);return c.toDataURL('image/jpeg').split(',')[1];}),'base64');
@@ -156,6 +157,25 @@ try{
   assert.equal(completedImport.run.status,'completed');assert.equal(completedImport.run.count,6);assert.equal(completedImport.run.completionBasis,'stable-visible-end-and-matching-favorites-count');assert.equal(completedImport.run.expectedCount,6);
   const collectedRows=completedImport.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id));assert.equal(collectedRows.length,6);assert.ok(collectedRows.every(v=>v.favorite===true&&v.creator==='demo'&&v.metadataSource==='visible-dom'&&v.authentic===false));
   const preservedSeed=collectedRows.find(v=>v.id===v1);assert.equal(preservedSeed.description,'Seeded existing video');assert.equal(preservedSeed.legacySuggestion,'Programming');assert.equal(preservedSeed.status,'review');
+  // The challenge appears only after the explicit recovery reload. The
+  // dashboard must retain the actual access error and previous checkpoint.
+  reloadChallengeFixture=true;
+  await page.locator('#fresh-favorites-retry').click();
+  await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('CAPTCHA'),null,{timeout:30000});
+  const afterChallenge=await page.evaluate(async()=>{const {get}=await import(chrome.runtime.getURL('db.mjs'));return get('demo.user','favoritesImport','current');});
+  assert.deepEqual(afterChallenge,completedImport.run);
+  reloadChallengeFixture=false;await tt.reload();await tt.waitForFunction(()=>performance.getEntriesByType('resource').some(x=>x.name.includes('/api/user/collection_list/')));
+  // Only in this isolated browser fixture, force the final content-adapter
+  // response to report a hidden document, despite the matching numeric count.
+  await page.evaluate(()=>{const original=chrome.tabs.sendMessage;window.restoreFixtureSendMessage=()=>{chrome.tabs.sendMessage=original;};chrome.tabs.sendMessage=async(...args)=>{const r=await original.apply(chrome.tabs,args);return args[1]?.action==='favoritesStep'&&r?.ok&&r.data?.done?{...r,data:{...r.data,visibility:'hidden'}}:r;};});
+  try{
+    await page.locator('#start-favorites-import').click();
+    await page.waitForFunction(()=>document.querySelector('#busy-panel').hidden&&document.querySelector('#notice').textContent.includes('not active and visible'),null,{timeout:60000});
+    const hidden=await page.evaluate(async()=>{const {get,list}=await import(chrome.runtime.getURL('db.mjs'));return {run:await get('demo.user','favoritesImport','current'),videos:await list('demo.user','video')};});
+    assert.equal(hidden.run.status,'interrupted');assert.equal(hidden.run.count,6);assert.equal(hidden.run.visibility,'hidden');assert.equal(hidden.run.completionBasis,undefined);
+    assert.ok(hidden.videos.filter(v=>[v1,v2,v3,v4,v5,v6].includes(v.id)).every(v=>v.favorite===true));
+  }finally{await page.evaluate(()=>{window.restoreFixtureSendMessage();delete window.restoreFixtureSendMessage;});}
+  console.log('PASS recovery stops on reloaded CAPTCHA; hidden count-matched scan preserves Favorites and remains interrupted.');
   await page.locator('[data-page=library]').click();await page.locator('#library-filter').selectOption('');await page.locator('#library-search').fill(v3);await page.locator('#library-rows article').getByRole('button',{name:'Preview locally'}).click();await page.locator('#media-preview').waitFor({state:'visible',timeout:30000});await page.waitForFunction(()=>document.querySelector('#media-preview-content img')?.naturalWidth>0);await page.locator('#close-preview').click();await page.locator('#library-search').fill('');
   const staged=await page.evaluate(async({v3,imageUrl,c1,c2})=>{const {analyzeEvidence}=await import(chrome.runtime.getURL('model-client.mjs'));const p=[{id:c1,name:'Programming',embedding:[1,0]},{id:c2,name:'Cooking',embedding:[-1,0]}],m={text:async()=>[1,0],ocr:async()=> 'Programming',vision:async(_,labels)=>labels.map((label,i)=>({label,score:i?.1:.9}))},base={id:v3,authentic:true,creator:'demo',description:'Programming tutorial with software and Python programming concepts in a practical code example.',checkedAt:new Date().toISOString(),captionTracks:[]},settings={ocr:true,vision:true,speech:false,deep:false,strategy:'full'},signal=new AbortController().signal;const photo=await analyzeEvidence({...base,mediaType:'photo',photoCount:1,imageUrls:[imageUrl]},p,settings,m,signal);const incomplete=await analyzeEvidence({...base,mediaType:'photo',photoCount:2,imageUrls:[imageUrl,null]},p,settings,m,signal);const triage=await analyzeEvidence({...base,mediaType:'video'},p,{...settings,strategy:'adaptive'},m,signal);const disabled=await analyzeEvidence({...base,mediaType:'photo',photoCount:1,imageUrls:[imageUrl]},p,{...settings,vision:false},m,signal);const missingVideo=await analyzeEvidence({...base,mediaType:'video',videoUrl:null,cover:imageUrl},p,{...settings,speech:true},m,signal);const {completeSourceAnalysis}=await import(chrome.runtime.getURL('core.mjs'));return {photo:photo.photoCoverage,thumbnail:!!photo.thumbnail,incomplete:incomplete.photoCoverage,triage:triage.analysisDepth,disabled:completeSourceAnalysis(disabled),missingVideo:completeSourceAnalysis(missingVideo)};},{v3,imageUrl,c1,c2});assert.equal(staged.photo.complete,true);assert.equal(staged.thumbnail,true);assert.equal(staged.incomplete.complete,false);assert.equal(staged.triage,'text-triage');assert.equal(staged.disabled,false);assert.equal(staged.missingVideo,false);console.log('PASS local preview, carousel coverage, thumbnails and adaptive text triage (mock models).');
   const forcedFull=await page.evaluate(async({v3,imageUrl,c1,c2})=>{

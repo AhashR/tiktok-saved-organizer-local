@@ -6,6 +6,7 @@ import {prepareManual,reconcileManual} from './placement.mjs';
 import {createEvidenceArchive} from './archive.mjs';
 import {tr,initializeLanguage} from './i18n.mjs';
 import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark,collectBlindLabels} from './benchmark.mjs';
+import {awaitOwnFavoritesProfile,requireVisibleFavoritesEnd} from './favorites-guards.mjs';
 import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,pendingAnalysis,invalidatePrediction,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',device:'wasm',batchLimit:'10',intervalSeconds:1};
@@ -569,7 +570,7 @@ async function collectFavorites(signal,{scheduled=false}={}){
         const status=favoritesCompletion(checkpoint);
         // A hidden/inactive source may have throttled lazy loading. Never report
         // an exhausted list on that basis; leave the saved checkpoint resumable.
-        if(status!=='completed'&&(step.visibility!=='visible'||!(await chrome.tabs.get(state.tabId)).active))throw Error('Favorites scan interrupted: the TikTok tab was not active and visible at the apparent end. Resume with that tab visible; all previously observed IDs are retained.');
+        requireVisibleFavoritesEnd(step,await chrome.tabs.get(state.tabId));
         const passSummary=favoritesPassSummary(checkpoint,checkpoint.previousPass);
         const terminal={...checkpoint,status,passSummary,bestPass:Math.max(checkpoint.bestPass||0,checkpoint.count),cumulativeAtEnd:ever.size,completedAt:new Date().toISOString(),completionBasis:status==='completed'?'stable-visible-end-and-matching-favorites-count':'stable-visible-end-without-matching-count'};
         const notObserved=status==='completed'?await reconcileFavorites(state.account,checkpoint.observedIds,terminal):null;
@@ -874,8 +875,7 @@ bind('fresh-favorites-retry',()=>withTask('Recover additional Favorites',async s
   const initial=cumulativeFavorites(state.videos,state.favoritesImport).everObserved;let last=initial,passes=0;
   for(let i=0;i<2;i++){
     if(signal.aborted)break;await ensureOwnFavorites(signal);await chrome.tabs.reload(state.tabId);await waitForTabComplete(state.tabId,signal);
-    let recognized=false;for(let j=0;j<20&&!recognized;j++){if(signal.aborted)throw signal.reason;const info=await call('account').catch(()=>null);if(info?.owner===state.account&&info.profile===state.account)recognized=true;else await new Promise(r=>setTimeout(r,500));}
-    if(!recognized)throw Error('Own profile not recognized after reload; stopped safely.');
+    await awaitOwnFavoritesProfile(()=>call('account'),state.account,signal);
     await collectFavorites(signal);if(signal.aborted)break;await reload(false);const current=cumulativeFavorites(state.videos,state.favoritesImport);passes++;if(current.latestCountMatched||current.everObserved<=last){last=current.everObserved;break;}last=current.everObserved;
   }
   if(!signal.aborted)setNotice('Finished '+passes+' fresh scan(s): '+(last-initial)+' additional directly observed IDs; '+last+' historical unique IDs. Current membership is not verified by the historical union.');
