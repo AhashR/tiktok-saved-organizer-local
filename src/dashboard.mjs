@@ -6,7 +6,7 @@ import {prepareManual,reconcileManual} from './placement.mjs';
 import {createEvidenceArchive} from './archive.mjs';
 import {tr,initializeLanguage} from './i18n.mjs';
 import {makeBenchmark,recordBenchmarkDecision,summarizeBenchmark,collectBlindLabels} from './benchmark.mjs';
-import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
+import {membershipSnapshotMatches,membershipRetryTargets,incompleteAnalysis,pendingAnalysis,invalidatePrediction,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource,isSourceAccessBlock,isSystemicModelError} from './core.mjs';
 const APP='tiktok-organizer-local-v1';
 const DEFAULT={ocr:true,vision:true,speech:true,deep:false,strategy:'adaptive',device:'wasm',batchLimit:'10',intervalSeconds:1};
 const $=id=>document.getElementById(id);
@@ -143,6 +143,7 @@ async function reload(redraw=true){
   ]);
   state.videos=v;state.collections=c.filter(x=>x.active!==false).sort((a,b)=>a.name.localeCompare(b.name));state.journal=j;state.legacyJournal=legacyJournal;state.legacyMemberships=legacyMemberships;state.legacyExceptions=legacyExceptions;state.scopeExclusions=scopeExclusions;state.photoDecisions=photoDecisions;state.memberships=memberships;state.batchRuns=batchRuns;state.legacyAudit=legacyAudit||null;state.membershipAudit=membershipAudit||null;state.favoritesImport=favoritesImport||null;state.inventory=inv?.snapshot||null;state.model=model?.value||null;state.settings={...DEFAULT,...(settings?.value||{})};
   benchmarkRuns=benchmarks.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));benchmark=benchmarkRuns[0]||null;
+  state.analysisKey=await analysisKeyFor(state.collections,state.settings);
   archivedByVideo=new Map();for(const r of archived){const rows=archivedByVideo.get(r.videoId)||[];rows.push(r);archivedByVideo.set(r.videoId,rows);}
   syncSchedule=(await chrome.storage.local.get('favoritesSyncSchedule')).favoritesSyncSchedule||null;
   if(redraw){updateSettings();render();}
@@ -210,7 +211,7 @@ function render(){
   $('queue-active').disabled=state.busy||!state.videos.some(v=>!v.excluded&&!v.confirmed&&!v.authentic&&v.favoriteObservation!=='not-seen-in-count-matched-scan');
   $('recover-interrupted').disabled=state.busy||!state.videos.some(v=>v.status==='analyzing')&&!state.batchRuns.some(r=>r.status==='running');
   $('retry-errors').disabled=state.busy||!state.videos.some(v=>v.status==='error'&&!v.excluded);$('retry-missing').disabled=state.busy||!state.videos.some(v=>v.status==='needs_content'&&!v.excluded);
-  $('retry-incomplete').disabled=state.busy||!state.videos.some(incompleteAnalysis);
+  $('retry-incomplete').disabled=state.busy||!state.videos.some(v=>incompleteAnalysis(v,state.analysisKey));
   const collectionSelect=$('library-collection'),selectedCollection=collectionSelect.value;collectionSelect.replaceChildren(el('option',tr('All collections')));collectionSelect.firstChild.value='';
   for(const c of state.collections){const option=el('option',c.name);option.value=c.id;collectionSelect.append(option);}collectionSelect.value=state.collections.some(c=>c.id===selectedCollection)?selectedCollection:'';
   $('selection-count').textContent=state.selectedIds.size+' selected';$('queue-selected').disabled=state.busy||!state.selectedIds.size;
@@ -480,10 +481,10 @@ function renderJournal(){
 async function invalidateModel(reason){
   await put(state.account,'model','latest',{value:null,invalidatedReason:reason});
   state.model=null;
-  const changed=state.videos.filter(v=>v.prediction?.confidence!=null||v.prediction?.automaticEligible||v.status==='suggested').map(v=>({...v,status:v.confirmed?'confirmed':v.status==='suggested'?'review':v.status,prediction:v.prediction?{...v.prediction,confidence:null,automaticEligible:false,modelSignature:null}:null}));
+  const changed=state.videos.filter(v=>v.prediction?.confidence!=null||v.prediction?.automaticEligible||v.status==='suggested');
   if(changed.length){
     const current=new Map((await list(state.account,'video')).map(v=>[v.id,v]));
-    await putMany(state.account,'video',changed.map(v=>{const old=current.get(v.id);return {...old,status:old.confirmed?'confirmed':old.status==='suggested'?'review':old.status,prediction:old.prediction?{...old.prediction,confidence:null,automaticEligible:false,modelSignature:null}:null};}));
+    await putMany(state.account,'video',changed.filter(v=>current.has(v.id)).map(v=>invalidatePrediction(current.get(v.id))));
   }
 }
 async function syncCollections(signal){
@@ -697,7 +698,7 @@ async function runAnalysis(signal){
     await put(state.account,'batchRun',runId,{...run,status:signal.aborted?'paused':'stopped',processed:0,analyzed:0,unavailable:0,failed:0,finishedAt:new Date().toISOString(),error:errorText(e)});
     throw e;
   }
-  const blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels);
+  const blindLabels=collectBlindLabels(benchmarkRuns,state.videos,state.account),signature=await modelSignature(profiles,state.videos,blindLabels),analysisKey=await analysisKeyFor(profiles,state.settings);
   let analyzed=0,complete=0,partial=0,unavailable=0,failed=0,processed=0,consecutiveErrors=0,stopReason='';
   for(const v of queue){
     if(signal.aborted||state.stop)break;
@@ -717,9 +718,10 @@ async function runAnalysis(signal){
     }
     let committed=false;
     try{
-      const data=await analyzeEvidence({...source,manualFrame:original.manualFrame},profiles,state.settings,models,signal,progress);
+      const forceFull=original.forceFullAnalysis===true||incompleteAnalysis({...original,status:'review'},analysisKey);
+      const data=await analyzeEvidence({...source,manualFrame:original.manualFrame},profiles,state.settings,models,signal,progress,{forceFull});
       if(signal.aborted)throw signal.reason;
-      const next=applyNativeFavoriteCheck({...mergeAnalyzedSource(original,data),url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''},{...source,availability:'available'});
+      const next=applyNativeFavoriteCheck({...mergeAnalyzedSource(original,data),forceFullAnalysis:forceFull&&!completeSourceAnalysis(data),url:videoLink(source.resolvedUrl)?.url||original.url,processedAt:new Date().toISOString(),error:''},{...source,availability:'available'});
       const prediction=predict(next,profiles,state.videos,state.model,signature);
       const status=next.confirmed?'confirmed':!evidenceText(next)&&!Object.keys(next.visual||{}).length?'needs_content':prediction.automaticEligible?'suggested':'review';
       await commitAnalyzedVideo(state.account,original,{...next,prediction,status});
@@ -750,7 +752,7 @@ async function train(signal){
   progress({message:'Evaluating grouped training, tuning, calibration and independent test sets'});
   const model=validateModel(state.videos,profiles,signature,analysisKey,blindLabels);
   await put(state.account,'model','latest',{value:model});
-  const updated=state.videos.filter(v=>!v.excluded&&v.authentic&&!v.confirmed&&v.prediction).map(v=>{
+  const updated=state.videos.filter(v=>!v.excluded&&v.authentic&&!v.confirmed&&v.prediction&&!pendingAnalysis(v)).map(v=>{
     const prediction=predict(v,profiles,state.videos,model,signature);
     return {...v,prediction,status:prediction.automaticEligible?'suggested':'review'};
   });
@@ -910,9 +912,9 @@ bind('retry-missing',()=>withTask('Queue missing content',async()=>{
   const rows=state.videos.filter(v=>!v.excluded&&v.status==='needs_content').map(v=>({...v,status:'queued',error:''}));
   await putMany(state.account,'video',rows);setNotice(rows.length+' posts with missing content queued for a fresh read-only check.');
 }));
-bind('retry-incomplete',()=>withTask('Queue incomplete source analyses',async()=>{
-  const rows=state.videos.filter(incompleteAnalysis).map(v=>({...v,status:'queued',error:''}));
-  await putMany(state.account,'video',rows);setNotice(rows.length+' incomplete analyses queued for fresh full evidence. Existing source records and confirmed labels retained; complete analyses untouched.');
+bind('retry-incomplete',()=>withTask('Queue incomplete or outdated source analyses',async()=>{
+  const rows=state.videos.filter(v=>incompleteAnalysis(v,state.analysisKey)).map(v=>({...v,status:'queued',forceFullAnalysis:true,error:''}));
+  await putMany(state.account,'video',rows);setNotice(rows.length+' incomplete or outdated analyses queued for fresh full evidence. Existing source records and confirmed labels retained; compatible complete analyses untouched.');
 }));
 bind('export-native-evidence',async()=>{
   if(state.busy)return;

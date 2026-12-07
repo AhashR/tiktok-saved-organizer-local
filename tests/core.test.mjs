@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {videoLink,collectionLink,parseLegacy,parseScopeExclusions,parsePhotoDecisionPlan,parseLegacyJournal,inventoryStatus,exactAddition,placementGate,rank,predict,validateModel,groupedSplit,wilsonLower,modelSignature} from '../src/core.mjs';
 import {manualPlacementGate,executeSingleAddition,NATIVE_WRITE_RELEASED,exactBeforeState,exactVerifiedAddition} from '../src/placement.mjs';
-import {collectionIdentityStatus,membershipSnapshotMatches,membershipRetryTargets,mediaUrlAllowed,incompleteAnalysis,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from '../src/core.mjs';
+import {collectionIdentityStatus,membershipSnapshotMatches,membershipRetryTargets,mediaUrlAllowed,incompleteAnalysis,pendingAnalysis,invalidatePrediction,applyNativeFavoriteCheck,completeSourceAnalysis,reviewedTrainingExample,mergeAnalyzedSource} from '../src/core.mjs';
 import {createEvidenceArchive} from '../src/archive.mjs';
 import {unzipSync,strFromU8} from 'fflate';
 import {boundedOcrEvidence,evidenceText,modelTextInput,OCR_TEXT_LIMIT,EVIDENCE_TEXT_LIMIT,MODEL_TEXT_LIMIT} from '../src/core.mjs';
@@ -16,6 +16,26 @@ const video={id,url:'https://www.tiktok.com/@demo/video/'+id,mediaType:'video',f
 const target={id:col,name:'Programming'};
 const prediction={collectionId:col,sourceHash:'abc',confidence:.95,modelSignature:'s',automaticEligible:true};
 const model={validationVersion:3,analysisKey:'key',passed:true,signature:'s',classes:[col]};
+test('full-evidence retry detects stale and missing keys without requeueing compatible complete or historical evidence',()=>{
+  const row={...video,prediction,status:'confirmed'};
+  assert.equal(completeSourceAnalysis(row),true);
+  assert.equal(incompleteAnalysis(row,'key'),false);
+  assert.equal(incompleteAnalysis(row,'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,analysisKey:undefined},'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,prediction:null},'new-key'),true);
+  assert.equal(incompleteAnalysis({...row,analysisDepth:'text-triage'},'key'),true);
+  for(const override of [{historicalOnly:true},{excluded:true},{status:'queued'},{status:'analyzing'},{favorite:false}])assert.equal(incompleteAnalysis({...row,...override},'new-key'),false);
+  assert.equal(incompleteAnalysis(row,0),false);
+});
+test('invalidating predictions preserves pending and interrupted work and prior source review',()=>{
+  for(const status of ['queued','analyzing','error','needs_content']){
+    const row={...video,prediction,status,forceFullAnalysis:true},next=invalidatePrediction(row);
+    assert.equal(pendingAnalysis(row),true);
+    assert.equal(next.status,status);assert.equal(next.forceFullAnalysis,true);assert.equal(next.sourceReview,row.sourceReview);assert.equal(next.prediction.confidence,null);assert.equal(next.prediction.automaticEligible,false);
+  }
+  assert.equal(invalidatePrediction({...video,confirmed:false,status:'suggested',prediction}).status,'review');
+  assert.equal(invalidatePrediction({...video,status:'confirmed',prediction}).status,'confirmed');
+});
 const gate={snapshot:inventory,account:a,video,collection:target,prediction,model,journal:[],authorization:true};
 test('long OCR is preserved within explicit limits and old silently capped results cannot authorize full evidence',()=>{
   const raw='a'.repeat(20427),ocr=boundedOcrEvidence([raw]);assert.equal(ocr.text,raw);assert.equal(ocr.complete,true);

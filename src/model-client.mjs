@@ -170,7 +170,7 @@ function visualLabels(profiles){
     used.add(label);return {id:p.id,label};
   });
 }
-export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{}){
+export async function analyzeEvidence(source,profiles,settings,models,signal,onProgress=()=>{},{forceFull=false}={}){
   if(!source?.authentic||!source.id)throw Error('No verified source');
   const output={description:clean(source.description),creator:source.creator,mediaType:source.mediaType,authentic:true,sourceCheckedAt:source.checkedAt,sourceHash:'',transcript:'',ocr:'',visual:{},analysisIssues:[],mediaHashes:[]};
   const warn=e=>{
@@ -191,7 +191,7 @@ export async function analyzeEvidence(source,profiles,settings,models,signal,onP
   }
   const strategy=settings.strategy||'adaptive',earlyText=evidenceText(output);
   output.analysisDepth='full';
-  if(strategy==='text'||(strategy==='adaptive'&&source.mediaType==='video'&&earlyText.length>=60)){
+  if(!forceFull&&(strategy==='text'||(strategy==='adaptive'&&source.mediaType==='video'&&earlyText.length>=60))){
     guard();if(earlyText){onProgress({message:'Text-first local analysis'});output.embedding=await models.text(earlyText);output.embeddingKey=TEXT_KEY;}
     const ranking=rank(output,profiles),strong=ranking.length>=2&&ranking[0].score>=.72&&ranking[0].score-ranking[1].score>=.15;
     if(strategy==='text'||strong){

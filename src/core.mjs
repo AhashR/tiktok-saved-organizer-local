@@ -19,7 +19,13 @@ export function isSystemicModelError(error){
 export function mediaUrlAllowed(raw){
   try{const u=new URL(raw);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(['v16-webapp-prime.tiktok.com','v19-webapp-prime.tiktok.com'].includes(u.hostname)||['tiktokcdn.com','tiktokcdn-eu.com','tiktokcdn-us.com','tiktokv.com','byteoversea.com','ibytedtos.com','muscdn.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)));}catch{return false;}
 }
-export function incompleteAnalysis(v){return !!(v?.favorite&&!v.excluded&&v.authentic&&v.prediction&&v.status!=='queued'&&v.status!=='analyzing'&&!completeSourceAnalysis(v));}
+export function incompleteAnalysis(v,currentAnalysisKey=null){
+  return !!(v?.favorite&&!v.excluded&&!v.historicalOnly&&v.authentic&&(v.prediction||v.sourceHash||v.analysisDepth)&&v.status!=='queued'&&v.status!=='analyzing'&&(!completeSourceAnalysis(v)||(typeof currentAnalysisKey==='string'&&currentAnalysisKey.length>0&&v.analysisKey!==currentAnalysisKey)));
+}
+export function pendingAnalysis(v){return ['queued','analyzing','error','needs_content'].includes(v?.status);}
+export function invalidatePrediction(v){
+  return {...v,status:pendingAnalysis(v)?v.status:v.confirmed?'confirmed':v.status==='suggested'?'review':v.status,prediction:v.prediction?{...v.prediction,confidence:null,automaticEligible:false,modelSignature:null}:null};
+}
 // A direct authenticated exact-post response is a distinct membership source.
 // It must never be represented as a DOM Favorites observation.
 export function applyNativeFavoriteCheck(video,result){
