@@ -2,6 +2,19 @@
 
 **Development preview 0.2.13.** A privacy-first Chromium extension that proposes existing TikTok collections using local multilingual text embeddings, optional OCR, visual classification and speech recognition. No ChatGPT, companion helper, external AI inference, API keys, server, or telemetry.
 
+## How a suggestion works
+
+This example uses fictional videos. [Try the interactive example without installing anything](https://ahash.nl/en/projects/tiktok-saved-organizer-local/#example).
+
+| Saved video | Local evidence | Suggested review |
+| --- | --- | --- |
+| A squat tutorial | Caption and frames both indicate strength training | Check the suggested Sport collection |
+| A workout with a recipe in the caption | Text and visual cues disagree | Choose between Sport and Recipes or defer |
+
+A ranking score describes a proposed match. It does not measure real-world accuracy. Native automatic placement is locked in this preview. A review decision alone does not move a video on TikTok.
+
+To check the behaviour, run the unit tests, browser fixtures and synthetic scale test described below. Keep calibration and evaluation data separate. Real model inference has a separate test that downloads model files. Synthetic checks cannot establish accuracy on your own saved videos.
+
 ## Install
 
 - Windows: download the Windows setup executable and checksum from a verified build artifact/release. Run it, select Chrome, Brave or Edge, and follow the instructions in the extension manager. The unsigned installer prepares a stable per-user extension directory; it cannot silently install a non-store Chrome extension.
